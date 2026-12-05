@@ -71,7 +71,7 @@
 2. 打开 **设置 → BRAT → Add Beta Plugin**。
 3. 粘贴本仓库地址：
    ```text
-   https://github.com/air-yan/smoked-prism
+   https://github.com/air-yan/orrery-smoked-prism
    ```
 4. 点击 **Add Plugin** 安装完成后，前往 **设置 → 第三方插件** 启用 **Orrery Smoked Prism**。
 5. 点击左侧栏仪表盘图标（或按 `Ctrl/Cmd + P` 搜索 `Orrery Dashboard`）即可打开看板，并在 **设置 → Orrery Smoked Prism** 中自由调整配色、光效与界面语言。

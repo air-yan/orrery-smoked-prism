@@ -71,7 +71,7 @@ The **Knowledge Orbit**, Vault Health diagnostics, Writing Rhythm analytics, and
 2. Open **Settings → BRAT → Add Beta Plugin**.
 3. Paste this repository URL:
    ```text
-   https://github.com/air-yan/smoked-prism
+   https://github.com/air-yan/orrery-smoked-prism
    ```
 4. Click **Add Plugin**, then enable **Orrery Smoked Prism** under **Settings → Community Plugins**.
 5. Click the dashboard icon on the left ribbon (or press `Ctrl/Cmd + P` → `Orrery Dashboard`) and customize visuals or language in **Settings → Orrery Smoked Prism**.

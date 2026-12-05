@@ -8,7 +8,7 @@
 
 ## 1. Project License
 
-**Smoked Prism** (`https://github.com/air-yan/smoked-prism`, Copyright (C) 2026 air-yan) is licensed under the **GNU General Public License v3.0 (`GPL-3.0`)**.
+**Orrery Smoked Prism** (`https://github.com/air-yan/orrery-smoked-prism`, Copyright (C) 2026 air-yan) is licensed under the **GNU General Public License v3.0 (`GPL-3.0`)**.
 
 See [`LICENSE`](./LICENSE) for the complete license text. Any derivative work or modified redistribution must remain licensed under **GPL-3.0** and preserve these attribution notices.
 
