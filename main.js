@@ -1,10 +1,11 @@
 /*
- * Smoked Prism — Smoked Obsidian Optical UI & Cosmic Horizon for Obsidian
- * Copyright (C) 2026 air-yan
+ * Orrery Smoked Prism — Smoked Obsidian Optical UI, Cosmic Horizon & Orrery Vault Dashboard
+ * Copyright (C) 2026 Orrery AI (air-yan) — https://orrery-ai.site
  *
  * Inspired by and adapted from:
  * - RMvdesi/obsidian-prism (GPL-3.0-only): https://github.com/RMvdesi/obsidian-prism
  * - 0DNANCY/agy-claude-style (MIT): https://github.com/0DNANCY/agy-claude-style
+ * - Vault Analytics Framework: Orrery Desktop (https://orrery-ai.site)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -12,7 +13,10 @@
  */
 'use strict';
 
-const { Plugin, PluginSettingTab, Setting } = require('obsidian');
+const { Plugin, PluginSettingTab, Setting, ItemView } = require('obsidian');
+
+const ORRERY_DASHBOARD_VIEW_TYPE = 'orrery-prism-dashboard';
+const ORRERY_URL = 'https://orrery-ai.site';
 
 const DEFAULT_SETTINGS = {
   palette: 'obsidian',     // 'obsidian' | 'warm'
@@ -25,7 +29,10 @@ const DEFAULT_SETTINGS = {
   enableRimLight: true,
   enableSidebarGlide: true,
   enableProgressHud: true,
-  reducedMotion: false
+  reducedMotion: false,
+  showDashboardRibbon: true,
+  showDashboardEmptyAction: true,
+  dashboardDefaultTab: 'overview'
 };
 
 const MANAGED_BODY_CLASSES = [
@@ -44,7 +51,8 @@ const RIM_SELECTORS = [
   '.popover.hover-popover',
   '.metadata-container',
   '.callout',
-  '.search-input-container'
+  '.search-input-container',
+  '.op-dash-card'
 ].join(',');
 
 const PROXIMITY_PAD = 200;
@@ -492,6 +500,1520 @@ class CosmicHorizonRenderer {
   }
 }
 
+/* === ORRERY_DASHBOARD_START === */
+function opEsc(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function opTrunc(str, max) {
+  const s = String(str == null ? '' : str);
+  return s.length > max ? s.slice(0, Math.max(1, max - 1)) + '…' : s;
+}
+
+function opFmtNum(n) {
+  const v = Number(n) || 0;
+  if (v >= 1000000) return `${(v / 1000000).toFixed(1)}M`;
+  if (v >= 10000) return `${(v / 1000).toFixed(1)}k`;
+  if (v >= 1000) return `${(v / 1000).toFixed(2).replace(/\.00$/, '')}k`;
+  return String(Math.round(v));
+}
+
+function opFmtBytes(bytes) {
+  const b = Number(bytes) || 0;
+  if (b >= 1024 * 1024 * 1024) return `${(b / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+  if (b >= 1024) return `${(b / 1024).toFixed(0)} KB`;
+  return `${b} B`;
+}
+
+function opDateKey(ms) {
+  const d = new Date(ms);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function opWeekStartKey(ms) {
+  const d = new Date(ms);
+  const dow = (d.getDay() + 6) % 7;
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - dow);
+  return opDateKey(d.getTime());
+}
+
+function opCountWords(markdown) {
+  if (!markdown) return 0;
+  const body = String(markdown).replace(/^---[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
+  const cjkMatches = body.match(/[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u30ff\uac00-\ud7af]/g);
+  const cjk = cjkMatches ? cjkMatches.length : 0;
+  const stripped = body.replace(/[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u30ff\uac00-\ud7af]/g, ' ');
+  const latinMatches = stripped.match(/[A-Za-z0-9_'-]+/g);
+  return cjk + (latinMatches ? latinMatches.length : 0);
+}
+
+class VaultAnalyticsEngine {
+  constructor(app) {
+    this.app = app;
+    this._wordCache = new Map();
+    this._records = [];
+    this._folders = [];
+    this._lastScanAt = 0;
+  }
+
+  async scanVault(force = false) {
+    const files = this.app.vault.getMarkdownFiles();
+    const resolved = this.app.metadataCache.resolvedLinks || {};
+    const unresolved = this.app.metadataCache.unresolvedLinks || {};
+
+    const incoming = Object.create(null);
+    for (const src of Object.keys(resolved)) {
+      const targets = resolved[src] || {};
+      for (const dst of Object.keys(targets)) {
+        incoming[dst] = (incoming[dst] || 0) + (Number(targets[dst]) || 1);
+      }
+    }
+
+    const activePaths = new Set();
+    for (let i = 0; i < files.length; i++) {
+      activePaths.add(files[i].path);
+    }
+    for (const key of this._wordCache.keys()) {
+      if (!activePaths.has(key)) this._wordCache.delete(key);
+    }
+
+    const BATCH = 40;
+    const records = new Array(files.length);
+    for (let start = 0; start < files.length; start += BATCH) {
+      const slice = files.slice(start, start + BATCH);
+      const chunk = await Promise.all(
+        slice.map(async (file) => {
+          const stat = file.stat || { ctime: Date.now(), mtime: Date.now(), size: 0 };
+          const cached = this._wordCache.get(file.path);
+          let words = 0;
+          if (!force && cached && cached.mtime === stat.mtime) {
+            words = cached.words;
+          } else {
+            try {
+              const txt = await this.app.vault.cachedRead(file);
+              words = opCountWords(txt);
+            } catch {
+              words = Math.max(0, Math.round((stat.size || 0) / 5));
+            }
+            this._wordCache.set(file.path, { mtime: stat.mtime, words });
+          }
+
+          const parts = file.path.split('/');
+          const topFolder = parts.length > 1 ? parts[0] : 'Root';
+
+          const cache = this.app.metadataCache.getFileCache(file);
+          const tagSet = new Set();
+          if (cache && Array.isArray(cache.tags)) {
+            for (const t of cache.tags) {
+              const norm = String(t.tag || '').replace(/^#/, '').trim();
+              if (norm) tagSet.add(norm);
+            }
+          }
+          if (cache && cache.frontmatter) {
+            const fmTags = cache.frontmatter.tags ?? cache.frontmatter.tag;
+            const list = Array.isArray(fmTags)
+              ? fmTags
+              : typeof fmTags === 'string'
+                ? fmTags.split(/[,\s]+/)
+                : [];
+            for (const t of list) {
+              const norm = String(t || '').replace(/^#/, '').trim();
+              if (norm) tagSet.add(norm);
+            }
+          }
+
+          const outObj = resolved[file.path] || {};
+          let outLinks = 0;
+          for (const k of Object.keys(outObj)) outLinks += Number(outObj[k]) || 1;
+          const inLinks = incoming[file.path] || 0;
+
+          const unresObj = unresolved[file.path] || {};
+          let brokenLinks = 0;
+          for (const k of Object.keys(unresObj)) brokenLinks += Number(unresObj[k]) || 1;
+
+          return {
+            path: file.path,
+            name: file.basename,
+            folder: topFolder,
+            ctime: stat.ctime || stat.mtime || Date.now(),
+            mtime: stat.mtime || stat.ctime || Date.now(),
+            size: stat.size || 0,
+            words,
+            outLinks,
+            inLinks,
+            brokenLinks,
+            tags: Array.from(tagSet)
+          };
+        })
+      );
+      for (let j = 0; j < chunk.length; j++) {
+        records[start + j] = chunk[j];
+      }
+      if (start + BATCH < files.length) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    }
+
+    const folderCount = new Map();
+    for (const r of records) {
+      folderCount.set(r.folder, (folderCount.get(r.folder) || 0) + 1);
+    }
+    this._folders = Array.from(folderCount.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([name]) => name);
+    this._records = records;
+    this._lastScanAt = Date.now();
+    return records;
+  }
+
+  getFolders() {
+    return this._folders.slice();
+  }
+
+  compute(filters = {}) {
+    const now = Date.now();
+    const DAY = 86400000;
+    const range = filters.timeRange || 'all';
+    const folderFilter = filters.folder || 'all';
+    const cutoff =
+      range === '30d' ? now - 30 * DAY :
+      range === '90d' ? now - 90 * DAY :
+      range === '1y' ? now - 365 * DAY :
+      0;
+
+    const list = this._records.filter((r) => {
+      if (folderFilter !== 'all' && r.folder !== folderFilter) return false;
+      if (cutoff > 0 && r.mtime < cutoff) return false;
+      return true;
+    });
+
+    const totalNotes = list.length;
+    let totalWords = 0;
+    let totalFileSize = 0;
+    let totalLinks = 0;
+    let brokenLinkCount = 0;
+    let islandNotes = 0;
+    let taggedNotes = 0;
+    let staleNotes = 0;
+    let fresh90Notes = 0;
+
+    const uniqueTags = new Map();
+    const folderAgg = new Map();
+    const dayNotes = new Map();
+    const dayWords = new Map();
+    const weekAgg = new Map();
+    const dowAgg = Array.from({ length: 7 }, (_, i) => ({ dow: i, count: 0, words: 0 }));
+
+    const freshBands = [0, 0, 0, 0, 0]; // <=7, 8-30, 31-90, 91-180, >180
+    const wordHist = [0, 0, 0, 0, 0];   // <100, 100-300, 300-1k, 1k-3k, >3k
+
+    let minTime = now;
+    let weeklyWords = 0;
+    let monthlyNotes = 0;
+    const weekAgo = now - 7 * DAY;
+    const monthAgo = now - 30 * DAY;
+
+    for (const r of list) {
+      totalWords += r.words;
+      totalFileSize += r.size;
+      const deg = r.outLinks + r.inLinks;
+      totalLinks += r.outLinks;
+      brokenLinkCount += r.brokenLinks;
+      if (deg === 0) islandNotes++;
+      if (r.tags.length > 0) taggedNotes++;
+      if (r.ctime < minTime) minTime = r.ctime;
+
+      const ageDays = Math.max(0, (now - r.mtime) / DAY);
+      if (ageDays <= 7) freshBands[0]++;
+      else if (ageDays <= 30) freshBands[1]++;
+      else if (ageDays <= 90) freshBands[2]++;
+      else if (ageDays <= 180) freshBands[3]++;
+      else freshBands[4]++;
+
+      if (ageDays <= 90) fresh90Notes++;
+      if (ageDays > 180) staleNotes++;
+
+      if (r.words < 100) wordHist[0]++;
+      else if (r.words < 300) wordHist[1]++;
+      else if (r.words < 1000) wordHist[2]++;
+      else if (r.words < 3000) wordHist[3]++;
+      else wordHist[4]++;
+
+      if (r.mtime >= weekAgo) weeklyWords += r.words;
+      if (r.mtime >= monthAgo) monthlyNotes++;
+
+      const dk = opDateKey(r.mtime);
+      dayNotes.set(dk, (dayNotes.get(dk) || 0) + 1);
+      dayWords.set(dk, (dayWords.get(dk) || 0) + r.words);
+
+      const wk = opWeekStartKey(r.mtime);
+      const wPrev = weekAgg.get(wk) || { notes: 0, words: 0 };
+      wPrev.notes += 1;
+      wPrev.words += r.words;
+      weekAgg.set(wk, wPrev);
+
+      const d = new Date(r.mtime);
+      const dow = (d.getDay() + 6) % 7;
+      dowAgg[dow].count += 1;
+      dowAgg[dow].words += r.words;
+
+      const fPrev = folderAgg.get(r.folder) || { count: 0, links: 0 };
+      fPrev.count += 1;
+      fPrev.links += deg;
+      folderAgg.set(r.folder, fPrev);
+
+      for (const tag of r.tags) {
+        const tPrev = uniqueTags.get(tag) || { count: 0, ageSum: 0 };
+        tPrev.count += 1;
+        tPrev.ageSum += ageDays;
+        uniqueTags.set(tag, tPrev);
+      }
+    }
+
+    const spanWeeks = Math.max(1, (now - minTime) / (7 * DAY));
+    const notesPerWeek = totalNotes > 0 ? Number((totalNotes / spanWeeks).toFixed(1)) : 0;
+    const linkedRate = totalNotes > 0 ? Math.round(((totalNotes - islandNotes) / totalNotes) * 100) : 0;
+    const orphanRate = totalNotes > 0 ? Math.round((islandNotes / totalNotes) * 100) : 0;
+    const staleRate = totalNotes > 0 ? Math.round((staleNotes / totalNotes) * 100) : 0;
+    const linkDensity = totalNotes > 0 ? Number((totalLinks / totalNotes).toFixed(1)) : 0;
+
+    // Last 16 & 24 weeks
+    const weeks24 = [];
+    const curWeekStartMs = (() => {
+      const d = new Date(now);
+      const dow = (d.getDay() + 6) % 7;
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - dow);
+      return d.getTime();
+    })();
+    for (let i = 23; i >= 0; i--) {
+      const ms = curWeekStartMs - i * 7 * DAY;
+      const wk = opDateKey(ms);
+      const agg = weekAgg.get(wk) || { notes: 0, words: 0 };
+      weeks24.push({
+        week: wk.slice(5),
+        notesCount: agg.notes,
+        wordsCount: agg.words
+      });
+    }
+    const trend = weeks24.slice(-16);
+    const weeklyTrend24 = weeks24.map((w) => ({ week: w.week, words: w.wordsCount }));
+
+    // 365-day heatmap series
+    const heatmap = [];
+    const heatmapWords = [];
+    const today0 = new Date(now);
+    today0.setHours(0, 0, 0, 0);
+    for (let i = 364; i >= 0; i--) {
+      const dKey = opDateKey(today0.getTime() - i * DAY);
+      heatmap.push([dKey, dayNotes.get(dKey) || 0]);
+      heatmapWords.push([dKey, dayWords.get(dKey) || 0]);
+    }
+
+    // Folder distribution (top 5 + Other)
+    const sortedFolders = Array.from(folderAgg.entries()).sort((a, b) => b[1].count - a[1].count);
+    const distribution = [];
+    let otherCount = 0;
+    for (let i = 0; i < sortedFolders.length; i++) {
+      if (i < 5) distribution.push({ name: sortedFolders[i][0], value: sortedFolders[i][1].count });
+      else otherCount += sortedFolders[i][1].count;
+    }
+    if (otherCount > 0) distribution.push({ name: 'Other', value: otherCount });
+
+    // Tag Pareto (top 10)
+    const sortedTags = Array.from(uniqueTags.entries()).sort((a, b) => b[1].count - a[1].count);
+    let totalTagUsages = 0;
+    for (const [, v] of sortedTags) totalTagUsages += v.count;
+    let cum = 0;
+    const pareto = sortedTags.slice(0, 10).map(([tag, info]) => {
+      cum += info.count;
+      return {
+        tag,
+        count: info.count,
+        cumulativePercent: totalTagUsages > 0 ? Math.round((cum / totalTagUsages) * 100) : 0
+      };
+    });
+
+    // Health score (0-100)
+    const linkScore = totalNotes > 0 ? ((totalNotes - islandNotes) / totalNotes) * 40 : 0;
+    const freshScore = totalNotes > 0 ? (fresh90Notes / totalNotes) * 30 : 0;
+    const brokenPenalty = totalNotes > 0 ? Math.min(20, (brokenLinkCount / Math.max(1, totalNotes)) * 40) : 0;
+    const cleanLinkScore = 20 - brokenPenalty;
+    const tagScore = totalNotes > 0 ? (taggedNotes / totalNotes) * 10 : 0;
+    const healthScore = totalNotes > 0 ? Math.max(0, Math.min(100, Math.round(linkScore + freshScore + cleanLinkScore + tagScore))) : 0;
+
+    const linkDensityByFolder = sortedFolders.slice(0, 7).map(([folder, info]) => ({
+      folder,
+      density: Number((info.links / Math.max(1, info.count)).toFixed(2)),
+      count: info.count
+    }));
+
+    const tagHealth = sortedTags.slice(0, 8).map(([tag, info]) => ({
+      tag,
+      count: info.count,
+      avgFreshnessDays: Math.round(info.ageSum / Math.max(1, info.count))
+    }));
+
+    const orphanNotes = list
+      .filter((r) => r.outLinks + r.inLinks === 0)
+      .sort((a, b) => b.words - a.words || b.mtime - a.mtime)
+      .slice(0, 12)
+      .map((r) => ({
+        path: r.path,
+        name: r.name,
+        folder: r.folder,
+        wordCount: r.words,
+        updatedAt: opDateKey(r.mtime)
+      }));
+
+    // Streaks from active dates
+    const activeDates = Array.from(dayNotes.keys()).sort();
+    let currentStreak = 0;
+    let longestStreak = 0;
+    if (activeDates.length > 0) {
+      let run = 1;
+      longestStreak = 1;
+      for (let i = 1; i < activeDates.length; i++) {
+        const prevMs = new Date(activeDates[i - 1] + 'T00:00:00').getTime();
+        const curMs = new Date(activeDates[i] + 'T00:00:00').getTime();
+        if (Math.round((curMs - prevMs) / DAY) === 1) {
+          run++;
+          if (run > longestStreak) longestStreak = run;
+        } else {
+          run = 1;
+        }
+      }
+      const todayKey = opDateKey(now);
+      const yestKey = opDateKey(now - DAY);
+      let checkMs = dayNotes.has(todayKey)
+        ? new Date(todayKey + 'T00:00:00').getTime()
+        : dayNotes.has(yestKey)
+          ? new Date(yestKey + 'T00:00:00').getTime()
+          : 0;
+      while (checkMs > 0 && dayNotes.has(opDateKey(checkMs))) {
+        currentStreak++;
+        checkMs -= DAY;
+      }
+    }
+
+    const activeDayCount = Math.max(1, dayNotes.size);
+    const dailyAvgWords = totalNotes > 0 ? Math.round(totalWords / activeDayCount) : 0;
+
+    const creationTimeline = list
+      .slice()
+      .sort((a, b) => b.mtime - a.mtime)
+      .slice(0, 10)
+      .map((r) => ({
+        path: r.path,
+        date: opDateKey(r.mtime),
+        name: r.name,
+        words: r.words,
+        folder: r.folder
+      }));
+
+    return {
+      metrics: {
+        totalNotes,
+        totalWords,
+        islandNotes,
+        linkDensity,
+        notesPerWeek,
+        totalFileSize,
+        totalLinks,
+        totalUniqueTags: uniqueTags.size,
+        linkedRate,
+        orphanRate,
+        brokenLinkCount,
+        staleRate
+      },
+      trend,
+      heatmap,
+      heatmapWords,
+      distribution,
+      pareto,
+      freshnessBar: [
+        { band: '≤7d', count: freshBands[0] },
+        { band: '8-30d', count: freshBands[1] },
+        { band: '31-90d', count: freshBands[2] },
+        { band: '91-180d', count: freshBands[3] },
+        { band: '>180d', count: freshBands[4] }
+      ],
+      health: {
+        healthScore,
+        wordCountHistogram: [
+          { range: '<100', count: wordHist[0] },
+          { range: '100-300', count: wordHist[1] },
+          { range: '300-1k', count: wordHist[2] },
+          { range: '1k-3k', count: wordHist[3] },
+          { range: '>3k', count: wordHist[4] }
+        ],
+        linkDensityByFolder,
+        tagHealth,
+        orphanNotes
+      },
+      writing: {
+        currentStreak,
+        longestStreak,
+        weeklyWords,
+        monthlyNotes,
+        dailyAvgWords,
+        weeklyTrend24,
+        dayOfWeek: dowAgg,
+        creationTimeline
+      }
+    };
+  }
+}
+
+const OrrerySvgCharts = {
+  renderRingGauge(pct, subText, colorExpr, size = 152) {
+    const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+    const cx = 80;
+    const cy = 80;
+    const r = 60;
+    const circ = 2 * Math.PI * r;
+    const offset = circ * (1 - clamped / 100);
+    return `
+      <svg class="op-dash-svg" style="max-width:${size}px;margin:0 auto;" viewBox="0 0 160 160" role="img">
+        <defs>
+          <linearGradient id="opDashRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="var(--op-prism-cobalt)"/>
+            <stop offset="55%" stop-color="${colorExpr || 'var(--op-accent)'}"/>
+            <stop offset="100%" stop-color="var(--op-prism-iris)"/>
+          </linearGradient>
+        </defs>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--op-border-1)" stroke-width="12"/>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#opDashRingGrad)" stroke-width="12"
+          stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
+          transform="rotate(-90 ${cx} ${cy})" data-tip="${opEsc(clamped + '%')}"/>
+        <text x="${cx}" y="77" text-anchor="middle" fill="var(--op-fg)" font-size="28" font-weight="700">${clamped}%</text>
+        <text x="${cx}" y="99" text-anchor="middle" fill="var(--op-fg-muted)" font-size="11">${opEsc(subText)}</text>
+      </svg>`;
+  },
+
+  renderMiniScoreRing(score) {
+    const clamped = Math.max(0, Math.min(100, Number(score) || 0));
+    const cx = 44;
+    const cy = 44;
+    const r = 34;
+    const circ = 2 * Math.PI * r;
+    const offset = circ * (1 - clamped / 100);
+    return `
+      <svg width="88" height="88" viewBox="0 0 88 88" style="flex-shrink:0;" role="img">
+        <defs>
+          <linearGradient id="opDashScoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="var(--op-prism-cobalt)"/>
+            <stop offset="50%" stop-color="var(--op-accent)"/>
+            <stop offset="100%" stop-color="var(--op-prism-amber)"/>
+          </linearGradient>
+        </defs>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--op-border-1)" stroke-width="8"/>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#opDashScoreGrad)" stroke-width="8"
+          stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
+          transform="rotate(-90 ${cx} ${cy})"/>
+        <text x="${cx}" y="49" text-anchor="middle" fill="var(--op-fg)" font-size="21" font-weight="700">${clamped}</text>
+      </svg>`;
+  },
+
+  renderTrendChart(trend, labels) {
+    const W = 640;
+    const H = 220;
+    const pad = { l: 38, r: 44, t: 20, b: 30 };
+    const iw = W - pad.l - pad.r;
+    const ih = H - pad.t - pad.b;
+    const list = trend && trend.length ? trend : [{ week: '--', notesCount: 0, wordsCount: 0 }];
+    const maxNotes = Math.max(4, ...list.map((d) => d.notesCount));
+    const maxWords = Math.max(200, ...list.map((d) => d.wordsCount));
+    const step = iw / list.length;
+    const barW = Math.max(8, Math.min(20, step * 0.44));
+
+    const gridLines = [0, 0.25, 0.5, 0.75, 1].map((f) => {
+      const y = (pad.t + ih * (1 - f)).toFixed(1);
+      const val = Math.round(maxNotes * f);
+      return `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="var(--op-border-1)" stroke-dasharray="3 4"/>` +
+        `<text x="${pad.l - 6}" y="${Number(y) + 3}" text-anchor="end" fill="var(--op-fg-faint)" font-size="10">${val}</text>`;
+    }).join('');
+
+    const rightLabels = [0, 0.5, 1].map((f) => {
+      const y = (pad.t + ih * (1 - f)).toFixed(1);
+      return `<text x="${W - pad.r + 6}" y="${Number(y) + 3}" fill="var(--op-fg-faint)" font-size="10">${opFmtNum(Math.round(maxWords * f))}</text>`;
+    }).join('');
+
+    const pts = [];
+    const bars = [];
+    const xTicks = [];
+
+    for (let i = 0; i < list.length; i++) {
+      const d = list[i];
+      const cx = pad.l + step * (i + 0.5);
+      const bh = (d.notesCount / maxNotes) * ih;
+      const by = pad.t + ih - bh;
+      const tip = `${d.week} · ${d.notesCount} ${labels.notes} · ${opFmtNum(d.wordsCount)} ${labels.words}`;
+      bars.push(
+        `<rect x="${(cx - barW / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, bh).toFixed(1)}" rx="4" ` +
+        `fill="url(#opDashBarGrad)" opacity="0.88" data-tip="${opEsc(tip)}"/>`
+      );
+      const wy = pad.t + ih - (d.wordsCount / maxWords) * ih;
+      pts.push({ x: cx, y: wy, tip });
+      if (i % 3 === 0 || i === list.length - 1) {
+        xTicks.push(`<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--op-fg-faint)" font-size="10">${opEsc(d.week)}</text>`);
+      }
+    }
+
+    let lineD = '';
+    for (let i = 0; i < pts.length; i++) {
+      if (i === 0) {
+        lineD += `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      } else {
+        const p0 = pts[i - 1];
+        const p1 = pts[i];
+        const mx = ((p0.x + p1.x) / 2).toFixed(1);
+        lineD += ` C ${mx} ${p0.y.toFixed(1)}, ${mx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      }
+    }
+    const baseY = (pad.t + ih).toFixed(1);
+    const areaD = pts.length > 0
+      ? `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${baseY} L ${pts[0].x.toFixed(1)} ${baseY} Z`
+      : '';
+    const dots = pts.map((p) =>
+      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="var(--op-prism-iris)" stroke="var(--op-bg)" stroke-width="1.5" data-tip="${opEsc(p.tip)}"/>`
+    ).join('');
+
+    return `
+      <svg class="op-dash-svg" viewBox="0 0 ${W} ${H}" role="img">
+        <defs>
+          <linearGradient id="opDashBarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="var(--op-prism-cobalt)" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="var(--op-prism-cobalt)" stop-opacity="0.22"/>
+          </linearGradient>
+          <linearGradient id="opDashAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="var(--op-prism-iris)" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="var(--op-prism-iris)" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        ${gridLines}
+        ${rightLabels}
+        ${areaD ? `<path d="${areaD}" fill="url(#opDashAreaGrad)"/>` : ''}
+        ${bars.join('')}
+        ${lineD ? `<path d="${lineD}" fill="none" stroke="var(--op-prism-iris)" stroke-width="2.2" stroke-linecap="round"/>` : ''}
+        ${dots}
+        ${xTicks.join('')}
+      </svg>`;
+  },
+
+  renderHeatmap(entries, unitLabel, monthNames) {
+    const list = entries || [];
+    const cols = Math.max(1, Math.ceil(list.length / 7));
+    const cell = 11.5;
+    const gap = 3;
+    const pitch = cell + gap;
+    const ox = 28;
+    const oy = 20;
+    const W = ox + cols * pitch + 6;
+    const H = oy + 7 * pitch + 6;
+
+    let maxVal = 1;
+    for (const [, v] of list) if (v > maxVal) maxVal = v;
+
+    const firstDate = list.length ? new Date(list[0][0] + 'T00:00:00') : new Date();
+    const startOffset = (firstDate.getDay() + 6) % 7;
+
+    const rects = [];
+    const monthLabels = [];
+    let lastMonth = -1;
+
+    for (let i = 0; i < list.length; i++) {
+      const [dateStr, val] = list[i];
+      const idx = i + startOffset;
+      const col = Math.floor(idx / 7);
+      const row = idx % 7;
+      const x = (ox + col * pitch).toFixed(1);
+      const y = (oy + row * pitch).toFixed(1);
+
+      const d = new Date(dateStr + 'T00:00:00');
+      const m = d.getMonth();
+      if (row === 0 && m !== lastMonth) {
+        lastMonth = m;
+        monthLabels.push(`<text x="${x}" y="12" fill="var(--op-fg-faint)" font-size="10">${opEsc(monthNames[m] || (m + 1))}</text>`);
+      }
+
+      let fill = 'color-mix(in srgb, var(--op-fg) 6%, transparent)';
+      if (val > 0) {
+        const ratio = val / maxVal;
+        const pct = ratio > 0.75 ? 92 : ratio > 0.45 ? 70 : ratio > 0.2 ? 48 : 28;
+        fill = `color-mix(in srgb, var(--op-accent) ${pct}%, transparent)`;
+      }
+      const tip = `${dateStr} · ${opFmtNum(val)} ${unitLabel}`;
+      rects.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2.6" fill="${fill}" stroke="var(--op-border-1)" stroke-width="0.6" data-tip="${opEsc(tip)}"/>`);
+    }
+
+    const dowLabels = [0, 2, 4].map((r) => {
+      const names = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+      return `<text x="16" y="${(oy + r * pitch + 9).toFixed(1)}" text-anchor="end" fill="var(--op-fg-faint)" font-size="9.5">${names[r]}</text>`;
+    }).join('');
+
+    return `
+      <svg class="op-dash-svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img">
+        ${monthLabels.join('')}
+        ${dowLabels}
+        ${rects.join('')}
+      </svg>`;
+  },
+
+  renderFolderDonut(distribution) {
+    const items = distribution && distribution.length ? distribution : [{ name: 'Vault', value: 1 }];
+    const palette = [
+      'var(--op-prism-cobalt)',
+      'var(--op-prism-iris)',
+      'var(--op-prism-amber)',
+      'var(--op-prism-coral)',
+      'color-mix(in srgb, var(--op-prism-cobalt) 55%, var(--op-prism-iris))',
+      'var(--op-fg-muted)'
+    ];
+    let total = 0;
+    for (const it of items) total += it.value;
+    total = Math.max(1, total);
+
+    const cx = 86;
+    const cy = 86;
+    const r = 62;
+    const circ = 2 * Math.PI * r;
+    let acc = 0;
+
+    const segs = items.map((it, idx) => {
+      const frac = it.value / total;
+      const len = Math.max(2, frac * circ);
+      const offset = -acc * circ;
+      acc += frac;
+      const color = palette[idx % palette.length];
+      const pct = Math.round(frac * 100);
+      return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="18" ` +
+        `stroke-dasharray="${len.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" ` +
+        `transform="rotate(-90 ${cx} ${cy})" data-tip="${opEsc(it.name + ': ' + it.value + ' (' + pct + '%)')}"/>`;
+    }).join('');
+
+    const svg = `
+      <svg class="op-dash-donut-svg" viewBox="0 0 172 172" role="img">
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--op-border-1)" stroke-width="18"/>
+        ${segs}
+        <text x="${cx}" y="82" text-anchor="middle" fill="var(--op-fg)" font-size="20" font-weight="700">${opFmtNum(total)}</text>
+        <text x="${cx}" y="100" text-anchor="middle" fill="var(--op-fg-muted)" font-size="10.5">Notes</text>
+      </svg>`;
+
+    const legend = items.map((it, idx) => {
+      const pct = Math.round((it.value / total) * 100);
+      const color = palette[idx % palette.length];
+      return `
+        <div class="op-dash-donut-item">
+          <span class="op-dash-donut-name">
+            <span class="op-dash-legend-dot" style="background:${color};"></span>
+            <span>${opEsc(opTrunc(it.name, 22))}</span>
+          </span>
+          <span class="op-dash-donut-val">${it.value} · ${pct}%</span>
+        </div>`;
+    }).join('');
+
+    return `<div class="op-dash-donut-row">${svg}<div class="op-dash-donut-list">${legend}</div></div>`;
+  },
+
+  renderParetoChart(pareto, emptyLabel) {
+    if (!pareto || pareto.length === 0) {
+      return `<div class="op-dash-empty-msg">${opEsc(emptyLabel)}</div>`;
+    }
+    const W = 480;
+    const H = 224;
+    const pad = { l: 34, r: 36, t: 18, b: 42 };
+    const iw = W - pad.l - pad.r;
+    const ih = H - pad.t - pad.b;
+    const maxC = Math.max(1, ...pareto.map((d) => d.count));
+    const step = iw / pareto.length;
+    const barW = Math.max(12, Math.min(26, step * 0.56));
+
+    const bars = [];
+    const pts = [];
+    const labels = [];
+
+    for (let i = 0; i < pareto.length; i++) {
+      const d = pareto[i];
+      const cx = pad.l + step * (i + 0.5);
+      const bh = (d.count / maxC) * ih;
+      const by = pad.t + ih - bh;
+      const tip = `#${d.tag}: ${d.count} (${d.cumulativePercent}%)`;
+      bars.push(
+        `<rect x="${(cx - barW / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, bh).toFixed(1)}" rx="4" ` +
+        `fill="url(#opDashParetoGrad)" data-tip="${opEsc(tip)}"/>`
+      );
+      const py = pad.t + ih - (d.cumulativePercent / 100) * ih;
+      pts.push(`${cx.toFixed(1)},${py.toFixed(1)}`);
+      labels.push(
+        `<text x="${cx.toFixed(1)}" y="${H - 18}" text-anchor="middle" fill="var(--op-fg-faint)" font-size="9.5">${opEsc(opTrunc('#' + d.tag, 8))}</text>`
+      );
+    }
+
+    const linePts = pareto.map((d, i) => {
+      const cx = pad.l + step * (i + 0.5);
+      const py = pad.t + ih - (d.cumulativePercent / 100) * ih;
+      return `<circle cx="${cx.toFixed(1)}" cy="${py.toFixed(1)}" r="3" fill="var(--op-prism-amber)" stroke="var(--op-bg)" stroke-width="1.2" data-tip="${opEsc('#' + d.tag + ': ' + d.cumulativePercent + '%')}"/>`;
+    }).join('');
+
+    return `
+      <svg class="op-dash-svg" viewBox="0 0 ${W} ${H}" role="img">
+        <defs>
+          <linearGradient id="opDashParetoGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="var(--op-accent)" stop-opacity="0.92"/>
+            <stop offset="100%" stop-color="var(--op-prism-cobalt)" stop-opacity="0.24"/>
+          </linearGradient>
+        </defs>
+        <line x1="${pad.l}" y1="${pad.t + ih}" x2="${W - pad.r}" y2="${pad.t + ih}" stroke="var(--op-border-1)"/>
+        <text x="${W - pad.r + 5}" y="${pad.t + 4}" fill="var(--op-fg-faint)" font-size="9.5">100%</text>
+        <text x="${W - pad.r + 5}" y="${pad.t + ih + 3}" fill="var(--op-fg-faint)" font-size="9.5">0%</text>
+        ${bars.join('')}
+        ${pts.length > 1 ? `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--op-prism-amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${linePts}
+        ${labels.join('')}
+      </svg>`;
+  },
+
+  renderHistogram(buckets) {
+    const W = 460;
+    const H = 205;
+    const pad = { l: 34, r: 16, t: 20, b: 30 };
+    const iw = W - pad.l - pad.r;
+    const ih = H - pad.t - pad.b;
+    const list = buckets || [];
+    const maxC = Math.max(1, ...list.map((d) => d.count));
+    const step = iw / Math.max(1, list.length);
+    const barW = Math.max(22, Math.min(44, step * 0.56));
+
+    const grid = [0, 0.5, 1].map((f) => {
+      const y = (pad.t + ih * (1 - f)).toFixed(1);
+      return `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="var(--op-border-1)" stroke-dasharray="3 4"/>` +
+        `<text x="${pad.l - 6}" y="${Number(y) + 3}" text-anchor="end" fill="var(--op-fg-faint)" font-size="10">${Math.round(maxC * f)}</text>`;
+    }).join('');
+
+    const bars = list.map((d, i) => {
+      const cx = pad.l + step * (i + 0.5);
+      const bh = (d.count / maxC) * ih;
+      const by = pad.t + ih - bh;
+      const tip = `${d.range}: ${d.count}`;
+      return `<rect x="${(cx - barW / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, bh).toFixed(1)}" rx="5" fill="url(#opDashHistGrad)" data-tip="${opEsc(tip)}"/>` +
+        `<text x="${cx.toFixed(1)}" y="${(by - 5).toFixed(1)}" text-anchor="middle" fill="var(--op-fg-2)" font-size="10">${d.count}</text>` +
+        `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--op-fg-faint)" font-size="10.5">${opEsc(d.range)}</text>`;
+    }).join('');
+
+    return `
+      <svg class="op-dash-svg" viewBox="0 0 ${W} ${H}" role="img">
+        <defs>
+          <linearGradient id="opDashHistGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="var(--op-prism-iris)" stop-opacity="0.92"/>
+            <stop offset="100%" stop-color="var(--op-prism-cobalt)" stop-opacity="0.24"/>
+          </linearGradient>
+        </defs>
+        ${grid}
+        ${bars}
+      </svg>`;
+  },
+
+  renderWeeklyBars(weeklyTrend24, unitLabel) {
+    const W = 560;
+    const H = 212;
+    const pad = { l: 40, r: 14, t: 18, b: 30 };
+    const iw = W - pad.l - pad.r;
+    const ih = H - pad.t - pad.b;
+    const list = weeklyTrend24 || [];
+    const maxW = Math.max(100, ...list.map((d) => d.words));
+    const step = iw / Math.max(1, list.length);
+    const barW = Math.max(6, Math.min(14, step * 0.58));
+
+    const grid = [0, 0.5, 1].map((f) => {
+      const y = (pad.t + ih * (1 - f)).toFixed(1);
+      return `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="var(--op-border-1)" stroke-dasharray="3 4"/>` +
+        `<text x="${pad.l - 6}" y="${Number(y) + 3}" text-anchor="end" fill="var(--op-fg-faint)" font-size="10">${opFmtNum(Math.round(maxW * f))}</text>`;
+    }).join('');
+
+    const bars = [];
+    const ticks = [];
+    for (let i = 0; i < list.length; i++) {
+      const d = list[i];
+      const cx = pad.l + step * (i + 0.5);
+      const bh = (d.words / maxW) * ih;
+      const by = pad.t + ih - bh;
+      const tip = `${d.week}: ${opFmtNum(d.words)} ${unitLabel}`;
+      bars.push(
+        `<rect x="${(cx - barW / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, bh).toFixed(1)}" rx="3" fill="url(#opDashWeekGrad)" data-tip="${opEsc(tip)}"/>`
+      );
+      if (i % 4 === 0 || i === list.length - 1) {
+        ticks.push(`<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--op-fg-faint)" font-size="9.5">${opEsc(d.week)}</text>`);
+      }
+    }
+
+    return `
+      <svg class="op-dash-svg" viewBox="0 0 ${W} ${H}" role="img">
+        <defs>
+          <linearGradient id="opDashWeekGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="var(--op-accent)" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="var(--op-prism-cobalt)" stop-opacity="0.2"/>
+          </linearGradient>
+        </defs>
+        ${grid}
+        ${bars.join('')}
+        ${ticks.join('')}
+      </svg>`;
+  },
+
+  renderRadarChart(dayOfWeek, dowLabels, unitLabel) {
+    const W = 320;
+    const H = 228;
+    const cx = W / 2;
+    const cy = H / 2 + 4;
+    const R = 76;
+    const items = dayOfWeek && dayOfWeek.length === 7 ? dayOfWeek : Array.from({ length: 7 }, (_, i) => ({ dow: i, count: 0, words: 0 }));
+    const maxV = Math.max(1, ...items.map((d) => d.count));
+
+    const rings = [0.33, 0.66, 1].map((s) => {
+      const pts = items.map((_, i) => {
+        const ang = (Math.PI * 2 * i) / 7 - Math.PI / 2;
+        return `${(cx + R * s * Math.cos(ang)).toFixed(1)},${(cy + R * s * Math.sin(ang)).toFixed(1)}`;
+      }).join(' ');
+      return `<polygon points="${pts}" fill="none" stroke="var(--op-border-1)" stroke-width="1"/>`;
+    }).join('');
+
+    const spokes = items.map((d, i) => {
+      const ang = (Math.PI * 2 * i) / 7 - Math.PI / 2;
+      const lx = cx + R * Math.cos(ang);
+      const ly = cy + R * Math.sin(ang);
+      const tx = cx + (R + 18) * Math.cos(ang);
+      const ty = cy + (R + 16) * Math.sin(ang) + 3;
+      return `<line x1="${cx}" y1="${cy}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="var(--op-border-1)" stroke-width="1"/>` +
+        `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" fill="var(--op-fg-muted)" font-size="10.5">${opEsc(dowLabels[i] || '')}</text>`;
+    }).join('');
+
+    const polyPts = [];
+    const dots = [];
+    for (let i = 0; i < 7; i++) {
+      const d = items[i];
+      const frac = Math.max(0.08, d.count / maxV);
+      const ang = (Math.PI * 2 * i) / 7 - Math.PI / 2;
+      const px = cx + R * frac * Math.cos(ang);
+      const py = cy + R * frac * Math.sin(ang);
+      polyPts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+      const tip = `${dowLabels[i]}: ${d.count} · ${opFmtNum(d.words)} ${unitLabel}`;
+      dots.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.4" fill="var(--op-accent)" stroke="var(--op-bg)" stroke-width="1.3" data-tip="${opEsc(tip)}"/>`);
+    }
+
+    return `
+      <svg class="op-dash-svg" style="max-width:320px;margin:0 auto;" viewBox="0 0 ${W} ${H}" role="img">
+        ${rings}
+        ${spokes}
+        <polygon points="${polyPts.join(' ')}" fill="color-mix(in srgb, var(--op-accent) 26%, transparent)" stroke="var(--op-accent)" stroke-width="2" stroke-linejoin="round"/>
+        ${dots.join('')}
+      </svg>`;
+  }
+};
+
+const DASH_COPY = {
+  zh: {
+    title: 'Orrery Vault Dashboard',
+    subtitle: '知识库分析框架源自 Orrery Desktop · 100% 本地实时统计',
+    ctaDesktop: 'Orrery Desktop',
+    tabs: { overview: '总览', health: '健康度', writing: '写作节奏' },
+    ranges: { all: '全部', '30d': '近 30 天', '90d': '近 90 天', '1y': '近 1 年' },
+    allFolders: '全部目录',
+    refresh: '刷新',
+    scanning: '正在扫描知识库笔记…',
+    notes: '笔记数',
+    words: '总字数',
+    links: '双向链接',
+    tags: '唯一标签',
+    vaultSize: '库体积',
+    notesPerWeek: '每周产出',
+    perNoteAvg: '篇均',
+    linkDensitySub: '篇均链接',
+    linkedRatio: '已建链',
+    totalSpan: '全库估算',
+    weeklyAvgSub: '近30天',
+    trendTitle: '近 16 周产出趋势',
+    trendMeta: '柱状：笔记数 / 曲线：字数',
+    coverageTitle: '知识连接覆盖率',
+    linkedLabel: '已建链笔记',
+    orphanLabel: '孤立笔记',
+    heatmapTitle: '365 天创作热力图',
+    heatmapModeNotes: '按篇数',
+    heatmapModeWords: '按字数',
+    less: '少',
+    more: '多',
+    folderTitle: '目录结构分布',
+    paretoTitle: '标签帕累托分布',
+    paretoEmpty: '当前筛选下暂无标签数据',
+    healthScoreTitle: '第二大脑健康分',
+    gradeBest: '状态极佳',
+    gradeGood: '健康良好',
+    gradeCare: '建议整理',
+    orphanRate: '孤立笔记率',
+    brokenLinks: '未解析断链',
+    staleRate: '半年未更新率',
+    freshnessTitle: '知识新鲜度分布',
+    freshLabels: ['7天内', '8-30天', '31-90天', '91-180天', '180天以上'],
+    histTitle: '单篇字数分布',
+    linkFolderTitle: '各目录链接密度',
+    avgLinksUnit: '链/篇',
+    tagVitalityTitle: '高频标签活力',
+    daysAgoAvg: '天前均更',
+    orphanTableTitle: '待连接孤立笔记（点击直达）',
+    orphanEmpty: '当前条件下没有孤立笔记，知识网络很紧实！',
+    currentStreak: '当前连续写作',
+    longestStreak: '历史最长连续',
+    weeklyWords: '近 7 天字数',
+    monthlyNotes: '近 30 天活跃',
+    dailyAvg: '活跃日均字数',
+    daysUnit: '天',
+    weekly24Title: '近 24 周字数产出',
+    radarTitle: '一周创作节律雷达',
+    dow: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+    timelineTitle: '最近创作与更新（点击打开）',
+    timelineEmpty: '当前筛选下暂无笔记记录',
+    footerLeft: 'Orrery Smoked Prism · 知识库分析方法与多维看板源自 Orrery Desktop',
+    months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
+  },
+  en: {
+    title: 'Orrery Vault Dashboard',
+    subtitle: 'Local Vault Analytics Framework from Orrery Desktop · 100% Local',
+    ctaDesktop: 'Orrery Desktop',
+    tabs: { overview: 'Overview', health: 'Health', writing: 'Writing' },
+    ranges: { all: 'All Time', '30d': '30D', '90d': '90D', '1y': '1Y' },
+    allFolders: 'All Folders',
+    refresh: 'Refresh',
+    scanning: 'Scanning vault markdown files…',
+    notes: 'Notes',
+    words: 'Words',
+    links: 'Links',
+    tags: 'Tags',
+    vaultSize: 'Vault Size',
+    notesPerWeek: 'Notes / Wk',
+    perNoteAvg: 'avg',
+    linkDensitySub: 'links/note',
+    linkedRatio: 'linked',
+    totalSpan: 'total files',
+    weeklyAvgSub: '30d:',
+    trendTitle: '16-Week Output Trend',
+    trendMeta: 'Bars: Notes / Curve: Words',
+    coverageTitle: 'Link Coverage',
+    linkedLabel: 'Linked Notes',
+    orphanLabel: 'Orphan Notes',
+    heatmapTitle: '365-Day Activity Heatmap',
+    heatmapModeNotes: 'Notes',
+    heatmapModeWords: 'Words',
+    less: 'Less',
+    more: 'More',
+    folderTitle: 'Folder Distribution',
+    paretoTitle: 'Tag Pareto Distribution',
+    paretoEmpty: 'No tags found in current filter',
+    healthScoreTitle: 'Vault Health Score',
+    gradeBest: 'Excellent',
+    gradeGood: 'Healthy',
+    gradeCare: 'Needs Care',
+    orphanRate: 'Orphan Rate',
+    brokenLinks: 'Broken Links',
+    staleRate: 'Stale (>180d)',
+    freshnessTitle: 'Vault Freshness Breakdown',
+    freshLabels: ['≤7d', '8-30d', '31-90d', '91-180d', '>180d'],
+    histTitle: 'Word Count Histogram',
+    linkFolderTitle: 'Link Density by Folder',
+    avgLinksUnit: 'links/note',
+    tagVitalityTitle: 'Top Tag Vitality',
+    daysAgoAvg: 'd avg age',
+    orphanTableTitle: 'Orphan Notes (Click to Open)',
+    orphanEmpty: 'Zero orphan notes match the current filter.',
+    currentStreak: 'Current Streak',
+    longestStreak: 'Longest Streak',
+    weeklyWords: 'Weekly Words',
+    monthlyNotes: 'Monthly Active',
+    dailyAvg: 'Daily Avg Words',
+    daysUnit: 'd',
+    weekly24Title: '24-Week Word Output',
+    radarTitle: 'Day-of-Week Rhythm Radar',
+    dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    timelineTitle: 'Recent Activity Timeline (Click to Open)',
+    timelineEmpty: 'No notes match the current filter.',
+    footerLeft: 'Orrery Smoked Prism · Knowledge analytics inspired by Orrery Desktop',
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  }
+};
+
+function opDetectLang() {
+  try {
+    const loc = (window.moment && typeof window.moment.locale === 'function' && window.moment.locale()) ||
+      window.localStorage.getItem('language') ||
+      navigator.language ||
+      'en';
+    return String(loc).toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+class OrreryDashboardView extends ItemView {
+  constructor(leaf, plugin) {
+    super(leaf);
+    this.plugin = plugin;
+    this.activeTab = (plugin.settings && plugin.settings.dashboardDefaultTab) || 'overview';
+    this.filters = { timeRange: 'all', folder: 'all' };
+    this.heatmapMode = 'notes';
+    this._tooltipEl = null;
+    this._mounted = false;
+  }
+
+  getViewType() {
+    return ORRERY_DASHBOARD_VIEW_TYPE;
+  }
+
+  getDisplayText() {
+    return 'Orrery Vault Dashboard';
+  }
+
+  getIcon() {
+    return 'layout-dashboard';
+  }
+
+  async onOpen() {
+    this._mounted = true;
+    const root = this.contentEl;
+    root.empty();
+    const t = DASH_COPY[opDetectLang()];
+    root.innerHTML = `<div class="op-dash-shell"><div class="op-dash-card op-dash-empty-msg">${opEsc(t.scanning)}</div></div>`;
+    await this.plugin.analytics.scanVault(false);
+    if (this._mounted) this.render();
+  }
+
+  async onClose() {
+    this._mounted = false;
+    this._removeTooltip();
+  }
+
+  setTab(tab) {
+    if (tab && (tab === 'overview' || tab === 'health' || tab === 'writing')) {
+      this.activeTab = tab;
+      if (this._mounted) this.render();
+    }
+  }
+
+  _ensureTooltip() {
+    if (!this._tooltipEl || !this._tooltipEl.isConnected) {
+      const tip = document.createElement('div');
+      tip.className = 'op-dash-tooltip';
+      document.body.appendChild(tip);
+      this._tooltipEl = tip;
+    }
+    return this._tooltipEl;
+  }
+
+  _removeTooltip() {
+    if (this._tooltipEl && this._tooltipEl.parentNode) {
+      this._tooltipEl.parentNode.removeChild(this._tooltipEl);
+    }
+    this._tooltipEl = null;
+  }
+
+  render() {
+    const t = DASH_COPY[opDetectLang()];
+    const root = this.contentEl;
+    const data = this.plugin.analytics.compute(this.filters);
+    const folders = this.plugin.analytics.getFolders();
+    const vaultName = this.app.vault.getName ? this.app.vault.getName() : 'Vault';
+    const m = data.metrics;
+    const avgWordsPerNote = m.totalNotes > 0 ? Math.round(m.totalWords / m.totalNotes) : 0;
+
+    const tabBtn = (id, label) =>
+      `<button type="button" class="op-dash-tab ${this.activeTab === id ? 'is-active' : ''}" data-dash-tab="${id}">${opEsc(label)}</button>`;
+    const rangeBtn = (id, label) =>
+      `<button type="button" class="op-dash-range-btn ${this.filters.timeRange === id ? 'is-active' : ''}" data-dash-range="${id}">${opEsc(label)}</button>`;
+
+    const folderOptions = [`<option value="all">${opEsc(t.allFolders)}</option>`]
+      .concat(folders.map((f) => `<option value="${opEsc(f)}" ${this.filters.folder === f ? 'selected' : ''}>${opEsc(opTrunc(f, 24))}</option>`))
+      .join('');
+
+    let bodyHtml = '';
+    if (this.activeTab === 'overview') {
+      const hmEntries = this.heatmapMode === 'words' ? data.heatmapWords : data.heatmap;
+      const hmUnit = this.heatmapMode === 'words' ? t.words : t.notes;
+      bodyHtml = `
+        <div class="op-dash-kpi-6">
+          ${this._kpiCard(t.notes, opFmtNum(m.totalNotes), `${t.perNoteAvg} ${opFmtNum(avgWordsPerNote)} ${t.words}`, 'notes')}
+          ${this._kpiCard(t.words, opFmtNum(m.totalWords), `${m.totalNotes} ${t.notes}`, 'words')}
+          ${this._kpiCard(t.links, opFmtNum(m.totalLinks), `${m.linkDensity} ${t.linkDensitySub}`, 'links')}
+          ${this._kpiCard(t.tags, opFmtNum(m.totalUniqueTags), `${m.linkedRate}% ${t.linkedRatio}`, 'tags')}
+          ${this._kpiCard(t.vaultSize, opFmtBytes(m.totalFileSize), t.totalSpan, 'size')}
+          ${this._kpiCard(t.notesPerWeek, String(m.notesPerWeek), `${t.weeklyAvgSub} ${data.writing.monthlyNotes}`, 'pace')}
+        </div>
+        <div class="op-dash-grid">
+          <div class="op-dash-card op-dash-col-8">
+            <div class="op-dash-card-head">
+              <h3 class="op-dash-card-title">${opEsc(t.trendTitle)}</h3>
+              <span class="op-dash-card-meta">${opEsc(t.trendMeta)}</span>
+            </div>
+            <div class="op-dash-svg-wrap">${OrrerySvgCharts.renderTrendChart(data.trend, t)}</div>
+          </div>
+          <div class="op-dash-card op-dash-col-4">
+            <div class="op-dash-card-head">
+              <h3 class="op-dash-card-title">${opEsc(t.coverageTitle)}</h3>
+              <span class="op-dash-card-meta">${m.linkDensity} ${opEsc(t.avgLinksUnit)}</span>
+            </div>
+            ${OrrerySvgCharts.renderRingGauge(m.linkedRate, t.linkedRatio)}
+            <div class="op-dash-fresh-legend" style="justify-content:center;margin-top:8px;">
+              <span class="op-dash-legend-item"><span class="op-dash-legend-dot" style="background:var(--op-accent);"></span>${opEsc(t.linkedLabel)} ${Math.max(0, m.totalNotes - m.islandNotes)}</span>
+              <span class="op-dash-legend-item"><span class="op-dash-legend-dot" style="background:var(--op-border-2);"></span>${opEsc(t.orphanLabel)} ${m.islandNotes}</span>
+            </div>
+          </div>
+          <div class="op-dash-card op-dash-col-12">
+            <div class="op-dash-card-head">
+              <h3 class="op-dash-card-title">${opEsc(t.heatmapTitle)}</h3>
+              <div class="op-dash-mode-pills">
+                <button type="button" class="op-dash-mode-btn ${this.heatmapMode === 'notes' ? 'is-active' : ''}" data-hm-mode="notes">${opEsc(t.heatmapModeNotes)}</button>
+                <button type="button" class="op-dash-mode-btn ${this.heatmapMode === 'words' ? 'is-active' : ''}" data-hm-mode="words">${opEsc(t.heatmapModeWords)}</button>
+              </div>
+            </div>
+            <div class="op-dash-svg-wrap">${OrrerySvgCharts.renderHeatmap(hmEntries, hmUnit, t.months)}</div>
+            <div class="op-dash-fresh-legend" style="justify-content:flex-end;margin-top:6px;">
+              <span>${opEsc(t.less)}</span>
+              <span class="op-dash-legend-dot" style="background:color-mix(in srgb, var(--op-fg) 6%, transparent);border:1px solid var(--op-border-1);border-radius:2px;"></span>
+              <span class="op-dash-legend-dot" style="background:color-mix(in srgb, var(--op-accent) 30%, transparent);border-radius:2px;"></span>
+              <span class="op-dash-legend-dot" style="background:color-mix(in srgb, var(--op-accent) 56%, transparent);border-radius:2px;"></span>
+              <span class="op-dash-legend-dot" style="background:color-mix(in srgb, var(--op-accent) 82%, transparent);border-radius:2px;"></span>
+              <span class="op-dash-legend-dot" style="background:var(--op-accent);border-radius:2px;"></span>
+              <span>${opEsc(t.more)}</span>
+            </div>
+          </div>
+          <div class="op-dash-card op-dash-col-6">
+            <div class="op-dash-card-head">
+              <h3 class="op-dash-card-title">${opEsc(t.folderTitle)}</h3>
+            </div>
+            ${OrrerySvgCharts.renderFolderDonut(data.distribution)}
+          </div>
+          <div class="op-dash-card op-dash-col-6">
+            <div class="op-dash-card-head">
+              <h3 class="op-dash-card-title">${opEsc(t.paretoTitle)}</h3>
+            </div>
+            <div class="op-dash-svg-wrap">${OrrerySvgCharts.renderParetoChart(data.pareto, t.paretoEmpty)}</div>
+          </div>
+        </div>`;
+    } else if (this.activeTab === 'health') {
+      const score = data.health.healthScore;
+      const grade = score >= 80 ? t.gradeBest : score >= 55 ? t.gradeGood : t.gradeCare;
+      const freshColors = [
+        'var(--op-prism-cobalt)',
+        'var(--op-accent)',
+        'var(--op-prism-iris)',
+        'var(--op-prism-amber)',
+        'var(--op-prism-coral)'
+      ];
+      const freshTotal = Math.max(1, m.totalNotes);
+      const freshBarHtml = data.freshnessBar.map((b, i) => {
+        const w = Math.max(b.count > 0 ? 2 : 0, (b.count / freshTotal) * 100);
+        return b.count > 0
+          ? `<div class="op-dash-fresh-seg" style="width:${w.toFixed(1)}%;background:${freshColors[i]};" data-tip="${opEsc(t.freshLabels[i] + ': ' + b.count)}"></div>`
+          : '';
+      }).join('');
+      const freshLegendHtml = data.freshnessBar.map((b, i) =>
+        `<span class="op-dash-legend-item"><span class="op-dash-legend-dot" style="background:${freshColors[i]};"></span>${opEsc(t.freshLabels[i])} <b>${b.count}</b></span>`
+      ).join('');
+
+      const maxDens = Math.max(1, ...data.health.linkDensityByFolder.map((d) => d.density));
+      const folderDensHtml = data.health.linkDensityByFolder.length
+        ? `<div class="op-dash-list">${data.health.linkDensityByFolder.map((d) => {
+            const w = Math.max(6, Math.round((d.density / maxDens) * 100));
+            return `
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;">
+                  <span>${opEsc(opTrunc(d.folder, 24))} <span style="color:var(--op-fg-faint);">(${d.count})</span></span>
+                  <span style="color:var(--op-fg-2);font-variant-numeric:tabular-nums;">${d.density} ${opEsc(t.avgLinksUnit)}</span>
+                </div>
+                <div style="height:6px;border-radius:999px;background:var(--op-k0);border:1px solid var(--op-border-1);overflow:hidden;">
+                  <div style="height:100%;width:${w}%;border-radius:999px;background:linear-gradient(90deg,var(--op-prism-cobalt),var(--op-accent));"></div>
+                </div>
+              </div>`;
+          }).join('')}</div>`
+        : `<div class="op-dash-empty-msg">${opEsc(t.paretoEmpty)}</div>`;
+
+      const maxTagC = Math.max(1, ...data.health.tagHealth.map((d) => d.count));
+      const tagVitalHtml = data.health.tagHealth.length
+        ? `<div class="op-dash-list">${data.health.tagHealth.map((d) => {
+            const w = Math.max(8, Math.round((d.count / maxTagC) * 100));
+            return `
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px;">
+                <span class="op-dash-chip" style="min-width:86px;">#${opEsc(opTrunc(d.tag, 14))}</span>
+                <div style="flex:1;height:6px;border-radius:999px;background:var(--op-k0);overflow:hidden;">
+                  <div style="height:100%;width:${w}%;border-radius:999px;background:var(--op-prism-iris);"></div>
+                </div>
+                <span style="min-width:74px;text-align:right;color:var(--op-fg-muted);font-variant-numeric:tabular-nums;">${d.count} · ${d.avgFreshnessDays}${opEsc(t.daysUnit)}</span>
+              </div>`;
+          }).join('')}</div>`
+        : `<div class="op-dash-empty-msg">${opEsc(t.paretoEmpty)}</div>`;
+
+      const orphanRowsHtml = data.health.orphanNotes.length
+        ? `<div class="op-dash-list">${data.health.orphanNotes.map((n) => `
+            <div class="op-dash-note-row" data-open-note="${opEsc(n.path)}">
+              <div class="op-dash-note-main">
+                <span class="op-dash-chip">${opEsc(opTrunc(n.folder, 14))}</span>
+                <span class="op-dash-note-name">${opEsc(opTrunc(n.name, 36))}</span>
+              </div>
+              <div class="op-dash-note-meta">
+                <span>${opFmtNum(n.wordCount)} ${opEsc(t.words)}</span>
+                <span>${opEsc(n.updatedAt)}</span>
+              </div>
+            </div>`).join('')}</div>`
+        : `<div class="op-dash-empty-msg">${opEsc(t.orphanEmpty)}</div>`;
+
+      bodyHtml = `
+        <div class="op-dash-kpi-4">
+          <div class="op-dash-card op-dash-score-card">
+            ${OrrerySvgCharts.renderMiniScoreRing(score)}
+            <div class="op-dash-kpi-body">
+              <span class="op-dash-kpi-label">${opEsc(t.healthScoreTitle)}</span>
+              <span class="op-dash-score-badge">${opEsc(grade)}</span>
+            </div>
+          </div>
+          ${this._kpiCard(t.orphanRate, `${m.orphanRate}%`, `${m.islandNotes} ${t.orphanLabel}`, 'orphan')}
+          ${this._kpiCard(t.brokenLinks, opFmtNum(m.brokenLinkCount), t.links, 'broken')}
+          ${this._kpiCard(t.staleRate, `${m.staleRate}%`, t.freshLabels[4], 'stale')}
+        </div>
+        <div class="op-dash-grid">
+          <div class="op-dash-card op-dash-col-12">
+            <div class="op-dash-card-head">
+              <h3 class="op-dash-card-title">${opEsc(t.freshnessTitle)}</h3>
+              <span class="op-dash-card-meta">${m.totalNotes} ${opEsc(t.notes)}</span>
+            </div>
+            <div class="op-dash-fresh-bar">${freshBarHtml}</div>
+            <div class="op-dash-fresh-legend">${freshLegendHtml}</div>
+          </div>
+          <div class="op-dash-card op-dash-col-6">
+            <div class="op-dash-card-head"><h3 class="op-dash-card-title">${opEsc(t.histTitle)}</h3></div>
+            <div class="op-dash-svg-wrap">${OrrerySvgCharts.renderHistogram(data.health.wordCountHistogram)}</div>
+          </div>
+          <div class="op-dash-card op-dash-col-6">
+            <div class="op-dash-card-head"><h3 class="op-dash-card-title">${opEsc(t.linkFolderTitle)}</h3></div>
+            ${folderDensHtml}
+          </div>
+          <div class="op-dash-card op-dash-col-5">
+            <div class="op-dash-card-head"><h3 class="op-dash-card-title">${opEsc(t.tagVitalityTitle)}</h3></div>
+            ${tagVitalHtml}
+          </div>
+          <div class="op-dash-card op-dash-col-7">
+            <div class="op-dash-card-head"><h3 class="op-dash-card-title">${opEsc(t.orphanTableTitle)}</h3></div>
+            ${orphanRowsHtml}
+          </div>
+        </div>`;
+    } else {
+      const w = data.writing;
+      const hmEntries = this.heatmapMode === 'notes' ? data.heatmap : data.heatmapWords;
+      const hmUnit = this.heatmapMode === 'notes' ? t.notes : t.words;
+      const timelineHtml = w.creationTimeline.length
+        ? `<div class="op-dash-list">${w.creationTimeline.map((n) => `
+            <div class="op-dash-note-row" data-open-note="${opEsc(n.path)}">
+              <div class="op-dash-note-main">
+                <span class="op-dash-note-meta">${opEsc(n.date)}</span>
+                <span class="op-dash-note-name">${opEsc(opTrunc(n.name, 44))}</span>
+              </div>
+              <div class="op-dash-note-meta">
+                <span class="op-dash-chip">${opEsc(opTrunc(n.folder, 16))}</span>
+                <span>${opFmtNum(n.words)} ${opEsc(t.words)}</span>
+              </div>
+            </div>`).join('')}</div>`
+        : `<div class="op-dash-empty-msg">${opEsc(t.timelineEmpty)}</div>`;
+
+      bodyHtml = `
+        <div class="op-dash-kpi-5">
+          ${this._kpiCard(t.currentStreak, `${w.currentStreak}${t.daysUnit}`, `${t.longestStreak} ${w.longestStreak}${t.daysUnit}`, 'pace')}
+          ${this._kpiCard(t.longestStreak, `${w.longestStreak}${t.daysUnit}`, t.writing || t.tabs.writing, 'tags')}
+          ${this._kpiCard(t.weeklyWords, opFmtNum(w.weeklyWords), t.words, 'words')}
+          ${this._kpiCard(t.monthlyNotes, opFmtNum(w.monthlyNotes), t.notes, 'notes')}
+          ${this._kpiCard(t.dailyAvg, opFmtNum(w.dailyAvgWords), t.words, 'links')}
+        </div>
+        <div class="op-dash-grid">
+          <div class="op-dash-card op-dash-col-12">
+            <div class="op-dash-card-head">
+              <h3 class="op-dash-card-title">${opEsc(t.heatmapTitle)}</h3>
+              <div class="op-dash-mode-pills">
+                <button type="button" class="op-dash-mode-btn ${this.heatmapMode === 'words' ? 'is-active' : ''}" data-hm-mode="words">${opEsc(t.heatmapModeWords)}</button>
+                <button type="button" class="op-dash-mode-btn ${this.heatmapMode === 'notes' ? 'is-active' : ''}" data-hm-mode="notes">${opEsc(t.heatmapModeNotes)}</button>
+              </div>
+            </div>
+            <div class="op-dash-svg-wrap">${OrrerySvgCharts.renderHeatmap(hmEntries, hmUnit, t.months)}</div>
+          </div>
+          <div class="op-dash-card op-dash-col-7">
+            <div class="op-dash-card-head"><h3 class="op-dash-card-title">${opEsc(t.weekly24Title)}</h3></div>
+            <div class="op-dash-svg-wrap">${OrrerySvgCharts.renderWeeklyBars(w.weeklyTrend24, t.words)}</div>
+          </div>
+          <div class="op-dash-card op-dash-col-5">
+            <div class="op-dash-card-head"><h3 class="op-dash-card-title">${opEsc(t.radarTitle)}</h3></div>
+            <div class="op-dash-svg-wrap">${OrrerySvgCharts.renderRadarChart(w.dayOfWeek, t.dow, t.words)}</div>
+          </div>
+          <div class="op-dash-card op-dash-col-12">
+            <div class="op-dash-card-head"><h3 class="op-dash-card-title">${opEsc(t.timelineTitle)}</h3></div>
+            ${timelineHtml}
+          </div>
+        </div>`;
+    }
+
+    root.innerHTML = `
+      <div class="op-dash-shell">
+        <header class="op-dash-header">
+          <div class="op-dash-brand">
+            <div class="op-dash-logo" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 21 8.5 21 15.5 12 22 3 15.5 3 8.5 12 2"/>
+                <line x1="12" y1="22" x2="12" y2="12"/>
+                <line x1="21" y1="8.5" x2="12" y2="12"/>
+                <line x1="3" y1="8.5" x2="12" y2="12"/>
+              </svg>
+            </div>
+            <div class="op-dash-title-wrap">
+              <div class="op-dash-title-row">
+                <h1 class="op-dash-title">${opEsc(t.title)}</h1>
+                <span class="op-dash-vault-pill">${opEsc(vaultName)}</span>
+              </div>
+              <span class="op-dash-sub">${opEsc(t.subtitle)}</span>
+            </div>
+          </div>
+          <div class="op-dash-actions">
+            <a class="op-dash-orrery-pill" href="${ORRERY_URL}" target="_blank" rel="noopener">
+              <span class="op-dash-orrery-dot"></span>
+              <span>${opEsc(t.ctaDesktop)} ↗</span>
+            </a>
+          </div>
+        </header>
+
+        <div class="op-dash-toolbar">
+          <div class="op-dash-tabs" role="tablist">
+            ${tabBtn('overview', t.tabs.overview)}
+            ${tabBtn('health', t.tabs.health)}
+            ${tabBtn('writing', t.tabs.writing)}
+          </div>
+          <div class="op-dash-filters">
+            <div class="op-dash-range-group">
+              ${rangeBtn('all', t.ranges.all)}
+              ${rangeBtn('30d', t.ranges['30d'])}
+              ${rangeBtn('90d', t.ranges['90d'])}
+              ${rangeBtn('1y', t.ranges['1y'])}
+            </div>
+            <select class="op-dash-select" data-dash-folder>${folderOptions}</select>
+            <button type="button" class="op-dash-refresh-btn" data-dash-refresh>↻ ${opEsc(t.refresh)}</button>
+          </div>
+        </div>
+
+        ${bodyHtml}
+
+        <footer class="op-dash-footer">
+          <span>${opEsc(t.footerLeft)}</span>
+          <a href="${ORRERY_URL}" target="_blank" rel="noopener">orrery-ai.site ↗</a>
+        </footer>
+      </div>`;
+
+    this._bindEvents(root);
+  }
+
+  _kpiCard(label, value, sub, kind) {
+    const icons = {
+      notes: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+      words: '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>',
+      links: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+      tags: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
+      size: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+      pace: '<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>',
+      orphan: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+      broken: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/>',
+      stale: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'
+    };
+    const svg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[kind] || icons.notes}</svg>`;
+    return `
+      <div class="op-dash-card op-dash-kpi">
+        <div class="op-dash-kpi-icon">${svg}</div>
+        <div class="op-dash-kpi-body">
+          <div class="op-dash-kpi-value">${opEsc(value)}</div>
+          <div class="op-dash-kpi-label">${opEsc(label)}</div>
+          <div class="op-dash-kpi-sub">${opEsc(sub)}</div>
+        </div>
+      </div>`;
+  }
+
+  _bindEvents(root) {
+    root.querySelectorAll('[data-dash-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.activeTab = btn.getAttribute('data-dash-tab');
+        if (this.activeTab === 'writing') this.heatmapMode = 'words';
+        if (this.activeTab === 'overview') this.heatmapMode = 'notes';
+        this.render();
+      });
+    });
+
+    root.querySelectorAll('[data-dash-range]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.filters.timeRange = btn.getAttribute('data-dash-range');
+        this.render();
+      });
+    });
+
+    const folderSel = root.querySelector('[data-dash-folder]');
+    if (folderSel) {
+      folderSel.addEventListener('change', () => {
+        this.filters.folder = folderSel.value || 'all';
+        this.render();
+      });
+    }
+
+    const refreshBtn = root.querySelector('[data-dash-refresh]');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', async () => {
+        await this.plugin.analytics.scanVault(true);
+        if (this._mounted) this.render();
+      });
+    }
+
+    root.querySelectorAll('[data-hm-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.heatmapMode = btn.getAttribute('data-hm-mode') || 'notes';
+        this.render();
+      });
+    });
+
+    root.querySelectorAll('[data-open-note]').forEach((row) => {
+      row.addEventListener('click', () => {
+        const notePath = row.getAttribute('data-open-note');
+        if (notePath) this.app.workspace.openLinkText(notePath, '', false);
+      });
+    });
+
+    const shell = root.querySelector('.op-dash-shell');
+    if (shell) {
+      shell.addEventListener('pointermove', (evt) => {
+        const target = evt.target && evt.target.closest ? evt.target.closest('[data-tip]') : null;
+        if (!target) {
+          if (this._tooltipEl) this._tooltipEl.classList.remove('is-visible');
+          return;
+        }
+        const tip = this._ensureTooltip();
+        tip.textContent = target.getAttribute('data-tip') || '';
+        tip.style.left = `${Math.min(window.innerWidth - 220, evt.clientX + 12)}px`;
+        tip.style.top = `${Math.max(12, evt.clientY - 34)}px`;
+        tip.classList.add('is-visible');
+      });
+      shell.addEventListener('pointerleave', () => {
+        if (this._tooltipEl) this._tooltipEl.classList.remove('is-visible');
+      });
+    }
+  }
+}
+/* === ORRERY_DASHBOARD_END === */
+
 class SmokedPrismSettingTab extends PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
@@ -502,11 +2024,62 @@ class SmokedPrismSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
 
-    containerEl.createEl('h2', { text: 'Smoked Prism' });
+    containerEl.createEl('h2', { text: 'Orrery Smoked Prism' });
     containerEl.createEl('p', {
-      text: 'Smoked Obsidian optical UI, WebGL2 cosmic horizon aurora & damped-spring motion. Inspired by RMvdesi/obsidian-prism.',
+      text: 'Smoked Obsidian optical UI, cosmic horizon aurora & built-in Orrery Vault Analytics Dashboard. Inspired by RMvdesi/obsidian-prism & Orrery Desktop.',
       cls: 'setting-item-description'
     });
+
+    containerEl.createEl('h3', { text: 'Orrery Vault Dashboard / 知识库数据仪表盘' });
+
+    new Setting(containerEl)
+      .setName('Open Orrery Vault Dashboard / 打开知识库仪表盘')
+      .setDesc('Inspect overview KPIs, 365-day activity heatmap, vault health score, orphan notes, and writing cadence.')
+      .addButton((btn) =>
+        btn
+          .setButtonText('Open Dashboard')
+          .setCta()
+          .onClick(() => {
+            this.plugin.activateDashboard(this.plugin.settings.dashboardDefaultTab);
+          })
+      );
+
+    new Setting(containerEl)
+      .setName('Default Dashboard Tab / 仪表盘默认页签')
+      .setDesc('Choose which analytics tab opens first.')
+      .addDropdown((dd) =>
+        dd
+          .addOption('overview', 'Overview / 总览')
+          .addOption('health', 'Health / 健康度')
+          .addOption('writing', 'Writing / 写作节奏')
+          .setValue(this.plugin.settings.dashboardDefaultTab)
+          .onChange(async (value) => {
+            this.plugin.settings.dashboardDefaultTab = value;
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName('Left Ribbon Shortcut / 左侧栏快捷图标')
+      .setDesc('Show the Orrery Vault Dashboard icon in the Obsidian left ribbon (reload Obsidian if toggled).')
+      .addToggle((t) =>
+        t.setValue(this.plugin.settings.showDashboardRibbon).onChange(async (value) => {
+          this.plugin.settings.showDashboardRibbon = value;
+          await this.plugin.saveSettings();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName('Empty Tab Quick Button / 空白新标签快捷入口')
+      .setDesc('Show a quick "Open Orrery Vault Dashboard" pill inside new empty tabs.')
+      .addToggle((t) =>
+        t.setValue(this.plugin.settings.showDashboardEmptyAction).onChange(async (value) => {
+          this.plugin.settings.showDashboardEmptyAction = value;
+          await this.plugin.saveSettings();
+        })
+      );
+
+    containerEl.createEl('h3', { text: 'Appearance / 外观与配色' });
 
     new Setting(containerEl)
       .setName('Surface Palette / 材质色板')
@@ -647,12 +2220,54 @@ class SmokedPrismSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         })
       );
+
+    const orreryBox = containerEl.createDiv({ cls: 'op-settings-orrery-card' });
+    orreryBox.createEl('h4', { text: 'Built by Orrery AI · orrery-ai.site' });
+    orreryBox.createEl('p', {
+      text: 'Orrery Smoked Prism brings the local knowledge analytics & visual health framework from Orrery Desktop directly into Obsidian — 100% free, local-first, and open source.'
+    });
+    const linkEl = orreryBox.createEl('a', {
+      text: 'Explore Orrery Desktop (orrery-ai.site) ↗',
+      href: ORRERY_URL
+    });
+    linkEl.setAttr('target', '_blank');
+    linkEl.setAttr('rel', 'noopener');
   }
 }
 
 class SmokedPrismPlugin extends Plugin {
   async onload() {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    this.analytics = new VaultAnalyticsEngine(this.app);
+
+    this.registerView(
+      ORRERY_DASHBOARD_VIEW_TYPE,
+      (leaf) => new OrreryDashboardView(leaf, this)
+    );
+
+    if (this.settings.showDashboardRibbon) {
+      this._ribbonEl = this.addRibbonIcon('layout-dashboard', 'Open Orrery Vault Dashboard', () => {
+        this.activateDashboard();
+      });
+    }
+
+    this.addCommand({
+      id: 'open-orrery-dashboard',
+      name: 'Open Orrery Vault Dashboard / 打开 Orrery 知识库仪表盘',
+      callback: () => this.activateDashboard()
+    });
+
+    this.addCommand({
+      id: 'open-orrery-dashboard-health',
+      name: 'Open Orrery Vault Health / 打开 Orrery 知识库健康度',
+      callback: () => this.activateDashboard('health')
+    });
+
+    this.addCommand({
+      id: 'open-orrery-dashboard-writing',
+      name: 'Open Orrery Writing Analytics / 打开 Orrery 写作节奏分析',
+      callback: () => this.activateDashboard('writing')
+    });
 
     this._rimRafId = 0;
     this._horizonRafId = 0;
@@ -709,7 +2324,7 @@ class SmokedPrismPlugin extends Plugin {
       const now = performance.now();
       const activeView = this.app.workspace.activeLeaf && this.app.workspace.activeLeaf.view;
       const viewType = activeView && typeof activeView.getViewType === 'function' ? activeView.getViewType() : '';
-      const isTextOrEmpty = viewType === 'markdown' || viewType === 'empty';
+      const isTextOrEmpty = viewType === 'markdown' || viewType === 'empty' || viewType === ORRERY_DASHBOARD_VIEW_TYPE;
 
       if (isTextOrEmpty && (this.settings.enableWebGL || (this.settings.interactiveHorizon && now - this._lastHorizonMoveAt >= 80))) {
         const rootEl = this._cosmicHost || this._getRootSplit();
@@ -874,7 +2489,21 @@ class SmokedPrismPlugin extends Plugin {
     if (!this.settings.enableRimLight) {
       this._clearAllRims();
     }
+    this._syncEmptyStateClass();
     this._updateProgressHud();
+  }
+
+  async activateDashboard(tab) {
+    const existing = this.app.workspace.getLeavesOfType(ORRERY_DASHBOARD_VIEW_TYPE);
+    let leaf = existing && existing.length > 0 ? existing[0] : null;
+    if (!leaf) {
+      leaf = this.app.workspace.getLeaf(false);
+      await leaf.setViewState({ type: ORRERY_DASHBOARD_VIEW_TYPE, active: true });
+    }
+    this.app.workspace.revealLeaf(leaf);
+    if (tab && leaf.view && typeof leaf.view.setTab === 'function') {
+      leaf.view.setTab(tab);
+    }
   }
 
   _getRootSplit() {
@@ -1037,6 +2666,26 @@ class SmokedPrismPlugin extends Plugin {
     const activeView = this.app.workspace.activeLeaf && this.app.workspace.activeLeaf.view;
     const isEmpty = Boolean(activeView && activeView.getViewType() === 'empty');
     document.body.classList.toggle('op-empty-active', isEmpty);
+
+    const leaves = this.app.workspace.getLeavesOfType('empty') || [];
+    for (const leaf of leaves) {
+      const container = leaf.view && leaf.view.contentEl;
+      if (!container) continue;
+      const list = container.querySelector('.empty-state-action-list');
+      if (!list) continue;
+      const existingBtn = list.querySelector('.op-empty-dash-btn');
+      if (!this.settings.showDashboardEmptyAction) {
+        if (existingBtn) existingBtn.remove();
+        continue;
+      }
+      if (!existingBtn) {
+        const btn = document.createElement('div');
+        btn.className = 'empty-state-action op-empty-dash-btn';
+        btn.textContent = 'Orrery Vault Dashboard';
+        btn.addEventListener('click', () => this.activateDashboard());
+        list.appendChild(btn);
+      }
+    }
   }
 
   _readSpectrumCode() {
@@ -1259,12 +2908,16 @@ class SmokedPrismPlugin extends Plugin {
       el.style.removeProperty('--op-px');
       el.style.removeProperty('--op-py');
     }
-    for (const el of document.querySelectorAll('.op-sidebar-glide-pill')) {
+    for (const el of document.querySelectorAll('.op-sidebar-glide-pill, .op-empty-dash-btn, .op-dash-tooltip')) {
       el.remove();
     }
 
     document.body.classList.remove(...MANAGED_BODY_CLASSES);
   }
 }
+
+SmokedPrismPlugin.VaultAnalyticsEngine = VaultAnalyticsEngine;
+SmokedPrismPlugin.OrrerySvgCharts = OrrerySvgCharts;
+SmokedPrismPlugin.OrreryDashboardView = OrreryDashboardView;
 
 module.exports = SmokedPrismPlugin;
