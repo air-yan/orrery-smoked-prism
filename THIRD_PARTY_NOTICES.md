@@ -2,7 +2,7 @@
 
 > **Non-Affiliation & Trademark Disclaimer**
 >
-> **Smoked Prism** is an independent open-source plugin for Obsidian and is not affiliated with, endorsed by, or sponsored by Obsidian.md, Google LLC, or any upstream project listed below.
+> **Orrery Smoked Prism** is an independent open-source plugin for Obsidian and is not affiliated with, endorsed by, or sponsored by Obsidian.md, Google LLC, or any upstream project listed below.
 
 ---
 
@@ -20,13 +20,13 @@ See [`LICENSE`](./LICENSE) for the complete license text. Any derivative work or
 - **Repository**: <https://github.com/RMvdesi/obsidian-prism>
 - **Copyright**: `Copyright (C) 2026 RMvdesi`
 - **License**: GNU General Public License v3.0 (`GPL-3.0-only`)
-- **Scope in Smoked Prism**: Inspired the *Smoked Obsidian* faceted surface standard, 4-palette tonal & daylight system, 5 accent spectrum tones, WebGL2 cosmic horizon FBM aurora + perspective halftone stardust shader architecture, 1.25px cursor-tracking prismatic rim sheen, damped-spring sidebar glide pill, and smooth caret choreography, all re-architected as a native zero-dependency Obsidian plugin.
+- **Scope in Orrery Smoked Prism**: Inspired the *Smoked Obsidian* faceted surface standard, 4-palette tonal & daylight system, 5 accent spectrum tones, WebGL2 cosmic horizon FBM aurora + perspective halftone stardust shader architecture, 1.5px cursor-tracking prismatic rim sheen, damped-spring sidebar glide pill, and smooth caret choreography, all re-architected as a native zero-dependency Obsidian plugin.
 
 ### 2.2 `0DNANCY/agy-claude-style` (`MIT`)
 - **Repository**: <https://github.com/0DNANCY/agy-claude-style>
 - **Copyright**: `Copyright (c) 2026 0DNANCY`
 - **License**: MIT License (GPL-3.0 compatible)
-- **Scope in Smoked Prism**: Foundational optical UI tokens, spring motion curves, and horizon glow / glyph ripple design heritage absorbed via `RMvdesi/obsidian-prism`.
+- **Scope in Orrery Smoked Prism**: Foundational optical UI tokens, spring motion curves, and horizon glow / glyph ripple design heritage absorbed via `RMvdesi/obsidian-prism`.
 
 ---
 
