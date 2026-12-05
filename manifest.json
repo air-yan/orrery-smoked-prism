@@ -1,7 +1,7 @@
 {
   "id": "smoked-prism",
   "name": "Smoked Prism",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "minAppVersion": "1.6.0",
   "description": "Smoked Obsidian optical UI, interactive cosmic horizon aurora, cursor-tracking 1.5px prismatic rim sheen, and damped-spring motion for Obsidian — inspired by Obsidian Prism.",
   "author": "air-yan",
