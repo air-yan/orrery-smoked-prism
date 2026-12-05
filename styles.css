@@ -1653,6 +1653,53 @@ input[type="checkbox"].task-list-item-checkbox:checked {
 }
 
 /* Vertical Tabs */
+.obsidian-vertical-tabs-container .is-tab {
+  margin-left: 0;
+}
+
+.obsidian-vertical-tabs-container .tree-item:not(.is-tab-slot) > .tree-item-self,
+.obsidian-vertical-tabs-container .tree-item.is-tab-slot.as-new-tab-button > .tree-item-self {
+  display: flex;
+  align-items: flex-start;
+  padding: 5px 8px 5px 32px;
+  border-radius: var(--op-r-md);
+  position: relative;
+}
+
+.obsidian-vertical-tabs-container .tree-item:not(.is-tab-slot) > .tree-item-self > .tree-item-icon,
+.obsidian-vertical-tabs-container .tree-item.is-tab-slot.as-new-tab-button > .tree-item-self > .tree-item-icon {
+  position: absolute;
+  left: 11px;
+  top: 5px;
+  height: 19px;
+  width: 16px;
+  margin-inline-start: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--op-fg-muted);
+  opacity: 0.88;
+}
+
+.obsidian-vertical-tabs-container .tree-item > .tree-item-self.is-active > .tree-item-icon,
+.obsidian-vertical-tabs-container .tree-item > .tree-item-self:hover > .tree-item-icon {
+  color: var(--op-fg);
+  opacity: 1;
+}
+
+.obsidian-vertical-tabs-container .tree-item.is-tab.is-highlighted > .tree-item-self:not(.is-active) {
+  background-color: var(--op-hover-row);
+  color: var(--op-fg);
+}
+
+.obsidian-vertical-tabs-container .vt-tab-container .vt-file-handle {
+  left: 8px;
+}
+
+.vertical-tabs.tab-index-view-cue .obsidian-vertical-tabs-container .tree-item.is-group.is-active-group .tree-item.is-tab:not(.is-tab-slot) .tree-item-self[data-index]::before {
+  left: 10px;
+}
+
 .obsidian-vertical-tabs-container .workspace-tab-header {
   margin: 2px 4px;
 }

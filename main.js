@@ -2979,15 +2979,15 @@ class SmokedPrismPlugin extends Plugin {
     this._onSidebarPointerDown = (evt) => {
       if (evt.button !== 0 || !this.settings.enableSidebarGlide || this.settings.reducedMotion) return;
       const target = evt.target && evt.target.closest
-        ? evt.target.closest('.nav-file-title, .vertical-tab-nav-item, .nn-file-item, .nn-nav-item, .nn-navitem')
+        ? evt.target.closest('.nav-file-title, .vertical-tab-nav-item, .obsidian-vertical-tabs-container .tree-item.is-tab:not(.is-slot) > .tree-item-self, .nn-file-item, .nn-nav-item, .nn-navitem')
         : null;
       if (!target || target.classList.contains('is-active') || target.classList.contains('nn-selected')) return;
 
-      const container = target.closest('.nav-files-container, .vertical-tab-header, .nn-list-pane, .nn-navigation-pane');
+      const container = target.closest('.nav-files-container, .vertical-tab-header, .obsidian-vertical-tabs-container, .nn-list-pane, .nn-navigation-pane');
       if (!container) return;
 
       const active = container.querySelector(
-        '.nav-file-title.is-active, .vertical-tab-nav-item.is-active, .nn-file-item.nn-selected, .nn-nav-item.nn-selected, .nn-navitem.nn-selected'
+        '.nav-file-title.is-active, .vertical-tab-nav-item.is-active, .tree-item.is-tab:not(.is-slot) > .tree-item-self.is-active, .nn-file-item.nn-selected, .nn-nav-item.nn-selected, .nn-navitem.nn-selected'
       );
       if (!active || active === target) return;
 
