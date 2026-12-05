@@ -555,6 +555,50 @@ function opMonthKey(ms) {
   return `${y}-${m}`;
 }
 
+function opParseDateVal(val) {
+  if (!val) return 0;
+  if (val instanceof Date) {
+    const ts = val.getTime();
+    return Number.isFinite(ts) && ts > 0 && val.getFullYear() >= 2000 && val.getFullYear() <= 2035 ? ts : 0;
+  }
+  const s = String(val).trim().replace(/^["']|["']$/g, '');
+  const m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s](\d{1,2}):(\d{2}))?/);
+  if (!m) return 0;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (y < 2000 || y > 2035 || mo < 1 || mo > 12 || d < 1 || d > 31) return 0;
+  const ts = new Date(y, mo - 1, d, Number(m[4] || 12), Number(m[5] || 0)).getTime();
+  return Number.isFinite(ts) && ts > 0 ? ts : 0;
+}
+
+function opParseFilenameDate(basename) {
+  if (!basename) return 0;
+  let m = basename.match(/(?:^|[^0-9])(20[12]\d)[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?:[^0-9]|$)/);
+  if (m) {
+    const ts = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0).getTime();
+    return Number.isFinite(ts) && ts > 0 ? ts : 0;
+  }
+  m = basename.match(/^(2[0-9])[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?:\D|$)/);
+  if (m) {
+    const ts = new Date(2000 + Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0).getTime();
+    return Number.isFinite(ts) && ts > 0 ? ts : 0;
+  }
+  return 0;
+}
+
+function opExtractFmDates(cache) {
+  const fm = cache && cache.frontmatter;
+  if (!fm) return { fmCreated: 0, fmUpdated: 0 };
+  const fmCreated = opParseDateVal(
+    fm.created ?? fm.date ?? fm.created_at ?? fm.createdAt ?? fm.create_time ?? fm['创建日期'] ?? fm['创建时间']
+  );
+  const fmUpdated = opParseDateVal(
+    fm.updated ?? fm.modified ?? fm.updated_at ?? fm.updatedAt ?? fm.update_time ?? fm['更新日期'] ?? fm['更新时间']
+  );
+  return { fmCreated, fmUpdated };
+}
+
 function opCountWords(markdown) {
   if (!markdown) return 0;
   const body = String(markdown).replace(/^---[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
@@ -571,6 +615,7 @@ class VaultAnalyticsEngine {
     this._wordCache = new Map();
     this._records = [];
     this._folders = [];
+    this._batchMeta = { batchMinuteCount: 0, recoveredCount: 0, unrecoveredCount: 0 };
     this._lastScanAt = 0;
   }
 
@@ -649,12 +694,21 @@ class VaultAnalyticsEngine {
           let brokenLinks = 0;
           for (const k of Object.keys(unresObj)) brokenLinks += Number(unresObj[k]) || 1;
 
+          const { fmCreated, fmUpdated } = opExtractFmDates(cache);
+          const fnDate = opParseFilenameDate(file.basename);
+          const mtime = stat.mtime || stat.ctime || Date.now();
+          const ctime = stat.ctime || mtime;
+
           return {
             path: file.path,
             name: file.basename,
             folder: topFolder,
-            ctime: stat.ctime || stat.mtime || Date.now(),
-            mtime: stat.mtime || stat.ctime || Date.now(),
+            ctime,
+            mtime,
+            fmCreated,
+            fmUpdated,
+            fnDate,
+            minBucket: Math.floor(mtime / 60000),
             size: stat.size || 0,
             words,
             outLinks,
@@ -671,6 +725,37 @@ class VaultAnalyticsEngine {
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
     }
+
+    // Detect bulk sync / clone timestamp spikes (>= 40 files modified within the same minute)
+    const minCount = new Map();
+    for (const r of records) {
+      minCount.set(r.minBucket, (minCount.get(r.minBucket) || 0) + 1);
+    }
+    const batchMins = new Set();
+    for (const [b, c] of minCount.entries()) {
+      if (c >= 40) batchMins.add(b);
+    }
+
+    let recoveredCount = 0;
+    let unrecoveredCount = 0;
+    for (const r of records) {
+      const isBatch = batchMins.has(r.minBucket);
+      r.createdAt = r.fmCreated || r.fnDate || (isBatch ? (r.fmUpdated || r.ctime) : r.ctime);
+      if (isBatch) {
+        r.activeAt = r.fmUpdated || r.fmCreated || r.fnDate || r.mtime;
+        r.isUnrecoveredBatch = !r.fmUpdated && !r.fmCreated && !r.fnDate;
+        if (!r.isUnrecoveredBatch && r.activeAt !== r.mtime) recoveredCount++;
+        if (r.isUnrecoveredBatch) unrecoveredCount++;
+      } else {
+        r.activeAt = r.fmUpdated ? Math.max(r.fmUpdated, r.mtime) : r.mtime;
+        r.isUnrecoveredBatch = false;
+      }
+    }
+    this._batchMeta = {
+      batchMinuteCount: batchMins.size,
+      recoveredCount,
+      unrecoveredCount
+    };
 
     const folderCount = new Map();
     for (const r of records) {
@@ -693,6 +778,10 @@ class VaultAnalyticsEngine {
     const DAY = 86400000;
     const range = filters.timeRange || 'all';
     const folderFilter = filters.folder || 'all';
+    const dateMode = filters.dateMode === 'created' ? 'created' : 'active';
+    const smartDateGuard = filters.smartDateGuard !== false;
+    const getTime = (r) => (dateMode === 'created' ? r.createdAt : r.activeAt);
+
     const cutoff =
       range === '30d' ? now - 30 * DAY :
       range === '90d' ? now - 90 * DAY :
@@ -701,7 +790,10 @@ class VaultAnalyticsEngine {
 
     const list = this._records.filter((r) => {
       if (folderFilter !== 'all' && r.folder !== folderFilter) return false;
-      if (cutoff > 0 && r.mtime < cutoff) return false;
+      if (cutoff > 0) {
+        if (smartDateGuard && r.isUnrecoveredBatch) return false;
+        if (getTime(r) < cutoff) return false;
+      }
       return true;
     });
 
@@ -727,6 +819,7 @@ class VaultAnalyticsEngine {
     const wordHist = [0, 0, 0, 0, 0];   // <100, 100-300, 300-1k, 1k-3k, >3k
 
     let minTime = now;
+    let hasTemporalSample = false;
     let weeklyWords = 0;
     let monthlyNotes = 0;
     const weekAgo = now - 7 * DAY;
@@ -740,9 +833,10 @@ class VaultAnalyticsEngine {
       brokenLinkCount += r.brokenLinks;
       if (deg === 0) islandNotes++;
       if (r.tags.length > 0) taggedNotes++;
-      if (r.mtime < minTime) minTime = r.mtime;
 
-      const ageDays = Math.max(0, (now - r.mtime) / DAY);
+      const ts = getTime(r);
+      const excludeFromSeries = smartDateGuard && r.isUnrecoveredBatch;
+      const ageDays = Math.max(0, (now - ts) / DAY);
       if (ageDays <= 7) freshBands[0]++;
       else if (ageDays <= 30) freshBands[1]++;
       else if (ageDays <= 90) freshBands[2]++;
@@ -758,34 +852,38 @@ class VaultAnalyticsEngine {
       else if (r.words < 3000) wordHist[3]++;
       else wordHist[4]++;
 
-      if (r.mtime >= weekAgo) weeklyWords += r.words;
-      if (r.mtime >= monthAgo) monthlyNotes++;
+      if (!excludeFromSeries) {
+        hasTemporalSample = true;
+        if (ts < minTime) minTime = ts;
+        if (ts >= weekAgo) weeklyWords += r.words;
+        if (ts >= monthAgo) monthlyNotes++;
 
-      const dk = opDateKey(r.mtime);
-      dayNotes.set(dk, (dayNotes.get(dk) || 0) + 1);
-      dayWords.set(dk, (dayWords.get(dk) || 0) + r.words);
+        const dk = opDateKey(ts);
+        dayNotes.set(dk, (dayNotes.get(dk) || 0) + 1);
+        dayWords.set(dk, (dayWords.get(dk) || 0) + r.words);
 
-      const wk = opWeekStartKey(r.mtime);
-      const wPrev = weekAgg.get(wk) || { notes: 0, words: 0 };
-      wPrev.notes += 1;
-      wPrev.words += r.words;
-      weekAgg.set(wk, wPrev);
+        const wk = opWeekStartKey(ts);
+        const wPrev = weekAgg.get(wk) || { notes: 0, words: 0 };
+        wPrev.notes += 1;
+        wPrev.words += r.words;
+        weekAgg.set(wk, wPrev);
 
-      const mk = opMonthKey(r.mtime);
-      const mPrev = monthAgg.get(mk) || { notes: 0, words: 0 };
-      mPrev.notes += 1;
-      mPrev.words += r.words;
-      monthAgg.set(mk, mPrev);
+        const mk = opMonthKey(ts);
+        const mPrev = monthAgg.get(mk) || { notes: 0, words: 0 };
+        mPrev.notes += 1;
+        mPrev.words += r.words;
+        monthAgg.set(mk, mPrev);
 
-      const d = new Date(r.mtime);
-      const dow = (d.getDay() + 6) % 7;
-      dowAgg[dow].count += 1;
-      dowAgg[dow].words += r.words;
+        const d = new Date(ts);
+        const dow = (d.getDay() + 6) % 7;
+        dowAgg[dow].count += 1;
+        dowAgg[dow].words += r.words;
+      }
 
       const fPrev = folderAgg.get(r.folder) || { count: 0, links: 0, recentCount: 0 };
       fPrev.count += 1;
       fPrev.links += deg;
-      if (ageDays <= 7) fPrev.recentCount += 1;
+      if (!excludeFromSeries && ageDays <= 7) fPrev.recentCount += 1;
       folderAgg.set(r.folder, fPrev);
 
       for (const tag of r.tags) {
@@ -796,7 +894,7 @@ class VaultAnalyticsEngine {
       }
     }
 
-    const spanDays = Math.max(1, Math.ceil((now - minTime) / DAY));
+    const spanDays = hasTemporalSample ? Math.max(1, Math.ceil((now - minTime) / DAY)) : 1;
     const effectiveDays = range === '30d' ? 30 : range === '90d' ? 90 : range === '1y' ? 365 : spanDays;
     const spanWeeks = Math.max(1, effectiveDays / 7);
     const notesPerWeek = totalNotes > 0 ? Number((totalNotes / spanWeeks).toFixed(1)) : 0;
@@ -944,14 +1042,14 @@ class VaultAnalyticsEngine {
 
     const orphanNotes = list
       .filter((r) => r.outLinks + r.inLinks === 0)
-      .sort((a, b) => b.words - a.words || b.mtime - a.mtime)
+      .sort((a, b) => b.words - a.words || getTime(b) - getTime(a))
       .slice(0, 12)
       .map((r) => ({
         path: r.path,
         name: r.name,
         folder: r.folder,
         wordCount: r.words,
-        updatedAt: opDateKey(r.mtime)
+        updatedAt: opDateKey(getTime(r))
       }));
 
     // Streaks from active dates
@@ -988,12 +1086,13 @@ class VaultAnalyticsEngine {
     const dailyAvgWords = totalNotes > 0 ? Math.round(totalWords / activeDayCount) : 0;
 
     const creationTimeline = list
+      .filter((r) => !(smartDateGuard && r.isUnrecoveredBatch))
       .slice()
-      .sort((a, b) => b.mtime - a.mtime)
+      .sort((a, b) => getTime(b) - getTime(a))
       .slice(0, 10)
       .map((r) => ({
         path: r.path,
-        date: opDateKey(r.mtime),
+        date: opDateKey(getTime(r)),
         name: r.name,
         words: r.words,
         folder: r.folder
@@ -1014,6 +1113,8 @@ class VaultAnalyticsEngine {
         brokenLinkCount,
         staleRate
       },
+      batchMeta: Object.assign({}, this._batchMeta),
+      dateMode,
       trend,
       trendGranularity,
       heatmap,
@@ -1383,8 +1484,10 @@ const OrrerySvgCharts = {
     const W = Math.max(260, ox + cols * pitch + 8);
     const H = oy + 7 * pitch + 6;
 
-    let maxVal = 1;
-    for (const [, v] of list) if (v > maxVal) maxVal = v;
+    const nonZero = list.map((d) => d[1]).filter((v) => v > 0).sort((a, b) => a - b);
+    const maxVal = nonZero.length
+      ? Math.max(1, nonZero[Math.min(nonZero.length - 1, Math.floor(nonZero.length * 0.92))])
+      : 1;
 
     const rects = [];
     const monthLabels = [];
@@ -1407,7 +1510,7 @@ const OrrerySvgCharts = {
 
       let fill = 'color-mix(in srgb, var(--op-fg) 6%, transparent)';
       if (val > 0) {
-        const ratio = val / maxVal;
+        const ratio = Math.min(1, val / maxVal);
         const pct = ratio > 0.75 ? 92 : ratio > 0.45 ? 70 : ratio > 0.2 ? 48 : 28;
         fill = `color-mix(in srgb, var(--op-accent) ${pct}%, transparent)`;
       }
@@ -1689,6 +1792,10 @@ const DASH_COPY = {
     ctaDesktop: 'Orrery 官网',
     tabs: { overview: '总览', health: '健康度', writing: '写作节奏' },
     ranges: { all: '全部', '30d': '近 30 天', '90d': '近 90 天', '1y': '近 1 年' },
+    dateModes: { active: '活跃', created: '创建' },
+    dateModeTip: '切换按「最近活跃时间」或「笔记创建日期」统计（已自动纠偏批量同步时间戳）',
+    batchPillPrefix: '日期已纠偏 ',
+    batchPillSuffix: ' 篇',
     allFolders: '全部目录',
     refresh: '刷新',
     scanning: '正在扫描知识库笔记…',
@@ -1765,6 +1872,10 @@ const DASH_COPY = {
     ctaDesktop: 'Orrery',
     tabs: { overview: 'Overview', health: 'Health', writing: 'Writing' },
     ranges: { all: 'All', '30d': '30D', '90d': '90D', '1y': '1Y' },
+    dateModes: { active: 'Active', created: 'Created' },
+    dateModeTip: 'Switch timeline between active updates and original creation dates (batch-sync guard enabled)',
+    batchPillPrefix: 'Recovered ',
+    batchPillSuffix: ' dates',
     allFolders: 'All Folders',
     refresh: 'Refresh',
     scanning: 'Scanning vault notes…',
@@ -1956,7 +2067,7 @@ class OrreryDashboardView extends ItemView {
     super(leaf);
     this.plugin = plugin;
     this.activeTab = (plugin.settings && plugin.settings.dashboardDefaultTab) || 'overview';
-    this.filters = { timeRange: 'all', folder: 'all' };
+    this.filters = { timeRange: 'all', folder: 'all', dateMode: 'active' };
     this.heatmapMode = 'notes';
     this._tooltipEl = null;
     this._mounted = false;
@@ -2028,6 +2139,12 @@ class OrreryDashboardView extends ItemView {
       `<button type="button" class="op-dash-tab ${this.activeTab === id ? 'is-active' : ''}" data-dash-tab="${id}">${opEsc(label)}</button>`;
     const rangeBtn = (id, label) =>
       `<button type="button" class="op-dash-range-btn ${this.filters.timeRange === id ? 'is-active' : ''}" data-dash-range="${id}">${opEsc(label)}</button>`;
+    const modeBtn = (id, label) =>
+      `<button type="button" class="op-dash-range-btn ${this.filters.dateMode === id ? 'is-active' : ''}" data-dash-datemode="${id}" data-tip="${opEsc(t.dateModeTip)}">${opEsc(label)}</button>`;
+    const bm = data.batchMeta || { recoveredCount: 0, unrecoveredCount: 0 };
+    const batchPill = bm.recoveredCount > 0
+      ? `<span class="op-dash-vault-pill" data-tip="${opEsc(t.dateModeTip)}">${opEsc(t.batchPillPrefix + opFmtNum(bm.recoveredCount) + t.batchPillSuffix)}</span>`
+      : '';
 
     const folderOptions = [`<option value="all">${opEsc(t.allFolders)}</option>`]
       .concat(folders.map((f) => `<option value="${opEsc(f)}" ${this.filters.folder === f ? 'selected' : ''}>${opEsc(opTrunc(f, 24))}</option>`))
@@ -2326,6 +2443,7 @@ class OrreryDashboardView extends ItemView {
               <div class="op-dash-title-row">
                 <h1 class="op-dash-title">${opEsc(t.title)}</h1>
                 <span class="op-dash-vault-pill">${opEsc(vaultName)}</span>
+                ${batchPill}
               </div>
               <span class="op-dash-sub">${opEsc(t.subtitle)}</span>
             </div>
@@ -2345,6 +2463,10 @@ class OrreryDashboardView extends ItemView {
             ${tabBtn('writing', t.tabs.writing)}
           </div>
           <div class="op-dash-filters">
+            <div class="op-dash-range-group">
+              ${modeBtn('active', t.dateModes.active)}
+              ${modeBtn('created', t.dateModes.created)}
+            </div>
             <div class="op-dash-range-group">
               ${rangeBtn('all', t.ranges.all)}
               ${rangeBtn('30d', t.ranges['30d'])}
@@ -2404,6 +2526,13 @@ class OrreryDashboardView extends ItemView {
     root.querySelectorAll('[data-dash-range]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.filters.timeRange = btn.getAttribute('data-dash-range');
+        this.render();
+      });
+    });
+
+    root.querySelectorAll('[data-dash-datemode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.filters.dateMode = btn.getAttribute('data-dash-datemode') || 'active';
         this.render();
       });
     });
