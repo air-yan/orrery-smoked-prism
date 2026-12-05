@@ -20,6 +20,8 @@ Click the **left ribbon dashboard icon**, run `Open Orrery Vault Dashboard` from
 | Smoked Obsidian Dark · Knowledge Orbit & Overview | Warm Charcoal Amber · Health & Quadrant Scatter |
 | :---: | :---: |
 | ![Orrery Vault Dashboard — Overview](./assets/preview-dashboard-overview.png) | ![Orrery Vault Dashboard — Health](./assets/preview-dashboard-health.png) |
+| **Iris Purple Dark · Writing Rhythm & 7-Axis Radar** | **Daylight Crystal Light · 30-Day Daily Trend** |
+| ![Orrery Vault Dashboard — Writing](./assets/preview-dashboard-writing.png) | ![Orrery Vault Dashboard — Daylight](./assets/preview-dashboard-daylight.png) |
 
 - **Today in Orbit + Live Pulse Cards / 今日知识轨道与实时脉冲**：Visualizes your top Vault folders as glowing planets orbiting the official **Orrery** emblem (click any planet to filter the entire Dashboard!), paired with live cards for **New Arrivals (7D)**, **Active Links**, **Needs Review**, and 1-click **Continue Writing**.
 - **Dynamic Time-Range X-Axis / 时间轴真联动**：Switching between `30D` / `90D` / `1Y` / `All Time` dynamically re-buckets the X-axis across daily (30 days), weekly (13 weeks), and monthly (12–24 months) granularities and zooms the Activity Heatmap (`35D` / `91D` / `365D`).
