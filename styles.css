@@ -1,0 +1,1936 @@
+/* ==========================================================================
+   Smoked Prism — Smoked Obsidian Optical UI & Cosmic Horizon for Obsidian
+   Inspired by RMvdesi/obsidian-prism (GPL-3.0) & 0DNANCY/agy-claude-style (MIT).
+   Licensed under GNU GPL v3.0. See LICENSE and THIRD_PARTY_NOTICES.md.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Motion, Radius & Typography Foundations
+   -------------------------------------------------------------------------- */
+@property --op-mouse-x {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 54%;
+}
+
+body {
+  /* Authentic Damped-Spring & Optical Easing Curves */
+  --op-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --op-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --op-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --op-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --op-spring-sidebar: cubic-bezier(0.22, 1.08, 0.36, 1);
+
+  /* Corner Scale (Balanced default) */
+  --op-r-sm: 5px;
+  --op-r-md: 8px;
+  --op-r-lg: 12px;
+  --op-r-xl: 16px;
+  --op-r-pill: 999px;
+
+  --radius-s: var(--op-r-sm);
+  --radius-m: var(--op-r-md);
+  --radius-l: var(--op-r-lg);
+  --radius-xl: var(--op-r-xl);
+
+  /* Ambient & Prismatic Rim Multipliers */
+  --op-ambient-mul: 1;
+  --op-accent-prism-mul: 1;
+  --op-prism-strength: calc(var(--op-ambient-mul) * var(--op-accent-prism-mul));
+
+  /* Cosmic Horizon Scale (Calibrated to restrained Smoked Obsidian optics) */
+  --op-horizon-opacity: 1;
+  --op-horizon-h: 30%;
+
+  /* Typography — Respect user's custom text font (e.g., LXGW Wenkai Screen) */
+  --font-interface-theme: 'Google Sans Flex', 'Google Sans', 'Inter', 'Segoe UI Variable', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei UI', system-ui, sans-serif;
+  --font-monospace-theme: 'JetBrains Mono', 'Cascadia Code', 'Google Sans Code', 'Fira Code', Consolas, ui-monospace, monospace;
+  --line-height-normal: 1.72;
+  --line-height-tight: 1.38;
+
+  /* Clean Borders & Metrics */
+  --border-width: 1px;
+  --divider-width: 1px;
+  --divider-width-hover: 2px;
+  --tab-radius-active: var(--op-r-md);
+  --tab-curve: 0px;
+  --tab-outline-width: 1px;
+  --nav-item-radius: var(--op-r-md);
+  --nav-item-padding: 5px 10px 5px 14px;
+  --input-radius: var(--op-r-md);
+  --button-radius: var(--op-r-md);
+  --modal-radius: var(--op-r-xl);
+  --prompt-radius: var(--op-r-xl);
+  --popover-radius: var(--op-r-lg);
+  --callout-radius: 3px;
+  --checkbox-radius: 4px;
+  --checkbox-size: 15px;
+  --tag-radius: var(--op-r-pill);
+  --anim-duration-fast: 140ms;
+  --anim-duration-moderate: 220ms;
+  --anim-motion-smooth: var(--op-ease-out);
+  --anim-motion-swing: var(--op-ease-spring);
+}
+
+/* Corner Presets */
+body.op-corners-sharp {
+  --op-r-sm: 2px;
+  --op-r-md: 4px;
+  --op-r-lg: 7px;
+  --op-r-xl: 11px;
+}
+
+body.op-corners-soft {
+  --op-r-sm: 7px;
+  --op-r-md: 11px;
+  --op-r-lg: 15px;
+  --op-r-xl: 20px;
+}
+
+/* Ambient Intensity Presets */
+body.op-ambient-off { --op-ambient-mul: 0; }
+body.op-ambient-low { --op-ambient-mul: 0.42; }
+body.op-ambient-med { --op-ambient-mul: 0.74; }
+body.op-ambient-full { --op-ambient-mul: 1; }
+
+/* Cosmic Horizon Presets */
+body.op-horizon-off { --op-horizon-opacity: 0; }
+body.op-horizon-subtle { --op-horizon-opacity: 0.55; --op-horizon-h: 24%; }
+body.op-horizon-balanced { --op-horizon-opacity: 1; --op-horizon-h: 30%; }
+body.op-horizon-cosmic { --op-horizon-opacity: 1.55; --op-horizon-h: 40%; }
+
+/* --------------------------------------------------------------------------
+   2. Dark Palette — Smoked Obsidian (Default)
+   -------------------------------------------------------------------------- */
+body.theme-dark {
+  color-scheme: dark;
+
+  /* Tonal Ramp */
+  --op-tonal-0: #08090C;
+  --op-sidebar: #09090B;
+  --op-bg: #0B0B0E;
+  --op-content: #0E0E11;
+  --op-card: #141418;
+  --op-k0: #131418;
+  --op-k1: #090A0D;
+  --op-k2: #20222A;
+  --op-tonal-3: #1A1E29;
+  --op-tonal-4: #202534;
+  --op-code-well: #101116;
+
+  /* Ink */
+  --op-fg: #F2F2F5;
+  --op-fg-2: #C4C4CE;
+  --op-fg-muted: #8A8A98;
+  --op-fg-faint: #626270;
+
+  /* Accents & Prism Spectrum */
+  --op-accent: #669DF6;
+  --op-accent-hover: #8AB4F8;
+  --op-accent-fg: #FFFFFF;
+  --op-link: #8AB4F8;
+  --op-prism-cobalt: #4285F4;
+  --op-prism-iris: #9B72CB;
+  --op-prism-coral: #EA4335;
+  --op-prism-amber: #FBBC04;
+  --op-spectrum: rgba(255, 255, 255, 0.94), var(--op-prism-cobalt) 24%, var(--op-prism-iris) 50%, var(--op-prism-coral) 75%, var(--op-prism-amber) 92%, transparent;
+
+  /* Hairlines, Specular & Optical Surfaces */
+  --op-border-1: rgba(218, 228, 255, 0.056);
+  --op-border-2: rgba(218, 228, 255, 0.098);
+  --op-specular: rgba(255, 255, 255, 0.095);
+  --op-hover-wash: rgba(255, 255, 255, 0.055);
+  --op-hover-row: rgba(255, 255, 255, 0.042);
+  --op-selected-bg: rgba(255, 255, 255, 0.074);
+  --op-selected-shadow: inset 0 1px 0 var(--op-specular), 0 1px 4px rgba(0, 0, 0, 0.36);
+  --op-pill-bg: rgba(28, 29, 36, 0.80);
+
+  /* Active Indicator Glow Bar */
+  --op-bar: linear-gradient(180deg, #5CC6FC 0%, #3186FF 100%);
+  --op-bar-glow: 0 0 8px rgba(92, 198, 252, 0.46);
+
+  /* Glass, Sheen & Shadows */
+  --op-sheen: linear-gradient(172deg, rgba(255, 255, 255, 0.044) 0%, rgba(160, 185, 245, 0.014) 36%, rgba(10, 11, 16, 0.18) 100%);
+  --op-overlay-bg: rgba(13, 14, 18, 0.93);
+  --op-menu-bg: rgba(14, 16, 22, 0.94);
+  --op-menu-sheen: linear-gradient(rgba(164, 196, 255, 0.055) 0%, rgba(255, 255, 255, 0.012) 24%, transparent 52%);
+  --op-menu-bd: rgba(214, 226, 255, 0.11);
+  --op-dlg-bg: #0C0D10;
+  --op-dlg-nav: #07080A;
+  --op-dlg-nav-act: #16171C;
+  --op-scrim: rgba(8, 9, 12, 0.72);
+  --op-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.078), 0 6px 20px -10px rgba(0, 0, 0, 0.48);
+  --op-overlay-shadow: inset 0 1px 0 rgba(232, 240, 255, 0.13), 0 22px 48px -14px rgba(0, 0, 0, 0.72);
+  --op-well-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.46);
+  --op-focus-halo: 0 0 0 2px color-mix(in srgb, var(--op-accent) 38%, transparent), 0 0 0 4px color-mix(in srgb, var(--op-accent) 14%, transparent);
+  --op-scroll: rgba(242, 242, 245, 0.15);
+  --op-scroll-hover: rgba(242, 242, 245, 0.30);
+
+  /* Semantic Colors */
+  --color-red: #E5534B;
+  --color-orange: #E59377;
+  --color-yellow: #F2B84B;
+  --color-green: #50A37B;
+  --color-cyan: #58C4F6;
+  --color-blue: #669DF6;
+  --color-purple: #9B72CB;
+  --color-pink: #E07A9F;
+  --color-red-rgb: 229, 83, 75;
+  --color-orange-rgb: 229, 147, 119;
+  --color-yellow-rgb: 242, 184, 75;
+  --color-green-rgb: 80, 163, 123;
+  --color-cyan-rgb: 88, 196, 246;
+  --color-blue-rgb: 102, 157, 246;
+  --color-purple-rgb: 155, 114, 203;
+  --color-pink-rgb: 224, 122, 159;
+
+  /* Map to Obsidian Native Tokens */
+  --background-primary: var(--op-content);
+  --background-primary-alt: var(--op-card);
+  --background-secondary: var(--op-sidebar);
+  --background-secondary-alt: var(--op-bg);
+  --background-modifier-hover: var(--op-hover-wash);
+  --background-modifier-active-hover: var(--op-selected-bg);
+  --background-modifier-border: var(--op-border-1);
+  --background-modifier-border-hover: var(--op-border-2);
+  --background-modifier-border-focus: color-mix(in srgb, var(--op-accent) 55%, var(--op-border-2));
+  --background-modifier-form-field: var(--op-k0);
+  --background-modifier-cover: var(--op-scrim);
+  --background-modifier-box-shadow: rgba(0, 0, 0, 0.56);
+
+  --text-normal: var(--op-fg);
+  --text-muted: var(--op-fg-muted);
+  --text-faint: var(--op-fg-faint);
+  --text-accent: var(--op-accent);
+  --text-accent-hover: var(--op-accent-hover);
+  --text-on-accent: var(--op-accent-fg);
+  --text-selection: color-mix(in srgb, var(--op-accent) 24%, transparent);
+
+  --interactive-normal: var(--op-pill-bg);
+  --interactive-hover: var(--op-k2);
+  --interactive-accent: var(--op-accent);
+  --interactive-accent-hover: var(--op-accent-hover);
+
+  --titlebar-background: var(--op-sidebar);
+  --titlebar-background-focused: var(--op-sidebar);
+  --ribbon-background: var(--op-tonal-0);
+  --ribbon-background-collapsed: var(--op-sidebar);
+  --status-bar-background: var(--op-bg);
+  --status-bar-border-color: var(--op-border-1);
+  --tab-container-background: var(--op-bg);
+  --tab-background-active: var(--op-content);
+  --tab-text-color: var(--op-fg-muted);
+  --tab-text-color-active: var(--op-fg);
+  --tab-text-color-focused-active: var(--op-fg);
+  --tab-outline-color: var(--op-border-1);
+  --divider-color: var(--op-border-1);
+  --divider-color-hover: color-mix(in srgb, var(--op-accent) 52%, transparent);
+
+  --nav-item-color: var(--op-fg-muted);
+  --nav-item-color-hover: var(--op-fg);
+  --nav-item-color-active: var(--op-fg);
+  --nav-item-background-hover: var(--op-hover-row);
+  --nav-item-background-active: var(--op-selected-bg);
+  --nav-item-weight-active: 500;
+
+  --code-background: var(--op-code-well);
+  --code-normal: var(--op-fg-2);
+  --link-color: var(--op-link);
+  --link-color-hover: var(--op-fg);
+  --link-external-color: var(--op-link);
+  --link-unresolved-color: color-mix(in srgb, var(--op-link) 58%, var(--op-fg-faint));
+  --tag-background: color-mix(in srgb, var(--op-accent) 11%, var(--op-pill-bg));
+  --tag-background-hover: color-mix(in srgb, var(--op-accent) 20%, var(--op-pill-bg));
+  --tag-color: var(--op-link);
+  --tag-border-color: color-mix(in srgb, var(--op-accent) 22%, var(--op-border-1));
+  --tag-border-width: 1px;
+
+  --table-header-background: var(--op-tonal-3);
+  --table-border-color: var(--op-border-1);
+  --table-row-background-hover: color-mix(in srgb, var(--op-accent) 8%, transparent);
+  --checkbox-color: var(--op-accent);
+  --checkbox-color-hover: var(--op-accent-hover);
+  --checkbox-border-color: rgba(242, 242, 245, 0.28);
+  --checkbox-marker-color: var(--op-accent-fg);
+  --hr-color: var(--op-border-2);
+  --graph-line: rgba(218, 228, 255, 0.14);
+  --graph-node: var(--op-fg-2);
+  --graph-node-focused: var(--op-accent);
+  --graph-node-tag: var(--op-prism-iris);
+  --graph-node-attachment: var(--color-green);
+  --scrollbar-thumb-bg: var(--op-scroll);
+  --scrollbar-active-thumb-bg: var(--op-scroll-hover);
+  --scrollbar-bg: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   3. Dark Palette — Warm Charcoal
+   -------------------------------------------------------------------------- */
+body.theme-dark.op-palette-warm {
+  --op-tonal-0: #0E0D0C;
+  --op-sidebar: #10100F;
+  --op-bg: #141413;
+  --op-content: #141413;
+  --op-card: #1B1A18;
+  --op-k0: #191816;
+  --op-k1: #0F0E0D;
+  --op-k2: #262320;
+  --op-tonal-3: #23201D;
+  --op-tonal-4: #2B2723;
+  --op-code-well: #11100F;
+
+  --op-fg: #F2EFE9;
+  --op-fg-2: #CEC8BC;
+  --op-fg-muted: #A39E93;
+  --op-fg-faint: #6E6A61;
+
+  --op-accent: #D97757;
+  --op-accent-hover: #F0A37E;
+  --op-link: #E59377;
+  --op-prism-cobalt: #F6BD60;
+  --op-prism-iris: #F0A37E;
+  --op-prism-coral: #D97757;
+  --op-prism-amber: #FDE68A;
+  --op-spectrum: rgba(255, 246, 238, 0.95), #F6BD60 26%, #F0A37E 54%, #D97757 82%, transparent;
+
+  --op-border-1: rgba(245, 240, 230, 0.06);
+  --op-border-2: rgba(245, 240, 230, 0.105);
+  --op-specular: rgba(255, 248, 236, 0.088);
+  --op-hover-wash: rgba(245, 240, 230, 0.052);
+  --op-hover-row: rgba(245, 240, 230, 0.042);
+  --op-selected-bg: rgba(245, 240, 230, 0.078);
+  --op-pill-bg: rgba(35, 33, 30, 0.82);
+
+  --op-bar: linear-gradient(180deg, #F0A37E 0%, #D97757 100%);
+  --op-bar-glow: 0 0 8px rgba(217, 119, 87, 0.45);
+  --op-sheen: linear-gradient(172deg, rgba(255, 248, 236, 0.042) 0%, rgba(217, 119, 87, 0.016) 38%, rgba(16, 15, 13, 0.20) 100%);
+  --op-overlay-bg: rgba(22, 20, 18, 0.94);
+  --op-menu-bg: rgba(24, 22, 20, 0.95);
+  --op-menu-sheen: linear-gradient(rgba(240, 180, 140, 0.055) 0%, rgba(255, 248, 236, 0.012) 24%, transparent 52%);
+  --op-menu-bd: rgba(245, 235, 220, 0.11);
+  --op-dlg-bg: #151412;
+  --op-dlg-nav: #100F0D;
+  --op-dlg-nav-act: #24211D;
+  --op-scroll: rgba(242, 239, 233, 0.16);
+  --op-scroll-hover: rgba(242, 239, 233, 0.30);
+}
+
+/* --------------------------------------------------------------------------
+   4. Light Palette — Daylight Crystal (Default Light)
+   -------------------------------------------------------------------------- */
+body.theme-light {
+  color-scheme: light;
+
+  --op-tonal-0: #E6EDF7;
+  --op-sidebar: #E8EEF6;
+  --op-bg: #EEF3FA;
+  --op-content: #F6F8FC;
+  --op-card: #FFFFFF;
+  --op-k0: #FFFFFF;
+  --op-k1: rgba(15, 23, 42, 0.048);
+  --op-k2: #FFFFFF;
+  --op-tonal-3: #EDF3FB;
+  --op-tonal-4: #E3ECF8;
+  --op-code-well: #EFF4FB;
+
+  --op-fg: #0F172A;
+  --op-fg-2: #334155;
+  --op-fg-muted: #5B6B82;
+  --op-fg-faint: #7C8CA5;
+
+  --op-accent: #2563EB;
+  --op-accent-hover: #1D4ED8;
+  --op-accent-fg: #FFFFFF;
+  --op-link: #1D4ED8;
+  --op-prism-cobalt: #2563EB;
+  --op-prism-iris: #7C3AED;
+  --op-prism-coral: #EA4335;
+  --op-prism-amber: #D97706;
+  --op-spectrum: var(--op-prism-cobalt), var(--op-prism-iris) 32%, var(--op-prism-coral) 65%, var(--op-prism-amber) 89%, transparent;
+
+  --op-border-1: rgba(15, 23, 42, 0.085);
+  --op-border-2: rgba(15, 23, 42, 0.14);
+  --op-specular: rgba(255, 255, 255, 0.94);
+  --op-hover-wash: rgba(15, 23, 42, 0.052);
+  --op-hover-row: rgba(15, 23, 42, 0.042);
+  --op-selected-bg: #FFFFFF;
+  --op-selected-shadow: 0 1px 3px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(15, 23, 42, 0.065);
+  --op-pill-bg: #EEF3FA;
+
+  --op-bar: linear-gradient(180deg, #2563EB 0%, #4F46E5 100%);
+  --op-bar-glow: 0 0 7px rgba(37, 99, 235, 0.36);
+  --op-sheen: linear-gradient(176deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 246, 255, 0.58) 100%);
+  --op-overlay-bg: rgba(255, 255, 255, 0.95);
+  --op-menu-bg: rgba(255, 255, 255, 0.96);
+  --op-menu-sheen: linear-gradient(rgba(255, 255, 255, 0.92) 0%, rgba(235, 243, 255, 0.35) 100%);
+  --op-menu-bd: rgba(15, 23, 42, 0.11);
+  --op-dlg-bg: #F4F7FB;
+  --op-dlg-nav: #E8EEF6;
+  --op-dlg-nav-act: #FFFFFF;
+  --op-scrim: rgba(15, 23, 42, 0.34);
+  --op-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 22px -8px rgba(30, 58, 138, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --op-overlay-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 18px 42px -10px rgba(30, 58, 138, 0.15), 0 0 0 1px rgba(15, 23, 42, 0.075);
+  --op-well-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.07);
+  --op-focus-halo: 0 0 0 2px color-mix(in srgb, var(--op-accent) 34%, transparent), 0 0 0 4px color-mix(in srgb, var(--op-accent) 12%, transparent);
+  --op-scroll: rgba(15, 23, 42, 0.16);
+  --op-scroll-hover: rgba(15, 23, 42, 0.32);
+
+  --color-red: #DC2626;
+  --color-orange: #EA580C;
+  --color-yellow: #D97706;
+  --color-green: #059669;
+  --color-cyan: #0284C7;
+  --color-blue: #2563EB;
+  --color-purple: #7C3AED;
+  --color-pink: #DB2777;
+  --color-red-rgb: 220, 38, 38;
+  --color-orange-rgb: 234, 88, 12;
+  --color-yellow-rgb: 217, 119, 6;
+  --color-green-rgb: 5, 150, 105;
+  --color-cyan-rgb: 2, 132, 199;
+  --color-blue-rgb: 37, 99, 235;
+  --color-purple-rgb: 124, 58, 237;
+  --color-pink-rgb: 219, 39, 119;
+
+  --background-primary: var(--op-content);
+  --background-primary-alt: var(--op-card);
+  --background-secondary: var(--op-sidebar);
+  --background-secondary-alt: var(--op-bg);
+  --background-modifier-hover: var(--op-hover-wash);
+  --background-modifier-active-hover: var(--op-selected-bg);
+  --background-modifier-border: var(--op-border-1);
+  --background-modifier-border-hover: var(--op-border-2);
+  --background-modifier-border-focus: color-mix(in srgb, var(--op-accent) 55%, var(--op-border-2));
+  --background-modifier-form-field: var(--op-k0);
+  --background-modifier-cover: var(--op-scrim);
+  --background-modifier-box-shadow: rgba(15, 23, 42, 0.14);
+
+  --text-normal: var(--op-fg);
+  --text-muted: var(--op-fg-muted);
+  --text-faint: var(--op-fg-faint);
+  --text-accent: var(--op-accent);
+  --text-accent-hover: var(--op-accent-hover);
+  --text-on-accent: var(--op-accent-fg);
+  --text-selection: color-mix(in srgb, var(--op-accent) 18%, transparent);
+
+  --interactive-normal: var(--op-card);
+  --interactive-hover: var(--op-tonal-3);
+  --interactive-accent: var(--op-accent);
+  --interactive-accent-hover: var(--op-accent-hover);
+
+  --titlebar-background: var(--op-sidebar);
+  --titlebar-background-focused: var(--op-sidebar);
+  --ribbon-background: var(--op-tonal-0);
+  --ribbon-background-collapsed: var(--op-sidebar);
+  --status-bar-background: var(--op-bg);
+  --status-bar-border-color: var(--op-border-1);
+  --tab-container-background: var(--op-bg);
+  --tab-background-active: var(--op-content);
+  --tab-text-color: var(--op-fg-muted);
+  --tab-text-color-active: var(--op-fg);
+  --tab-text-color-focused-active: var(--op-fg);
+  --tab-outline-color: var(--op-border-1);
+  --divider-color: var(--op-border-1);
+  --divider-color-hover: color-mix(in srgb, var(--op-accent) 48%, transparent);
+
+  --nav-item-color: var(--op-fg-2);
+  --nav-item-color-hover: var(--op-fg);
+  --nav-item-color-active: var(--op-fg);
+  --nav-item-background-hover: var(--op-hover-row);
+  --nav-item-background-active: var(--op-selected-bg);
+  --nav-item-weight-active: 600;
+
+  --code-background: var(--op-code-well);
+  --code-normal: var(--op-fg-2);
+  --link-color: var(--op-link);
+  --link-color-hover: var(--op-accent);
+  --link-external-color: var(--op-link);
+  --link-unresolved-color: color-mix(in srgb, var(--op-link) 55%, var(--op-fg-faint));
+  --tag-background: color-mix(in srgb, var(--op-accent) 9%, #FFFFFF);
+  --tag-background-hover: color-mix(in srgb, var(--op-accent) 16%, #FFFFFF);
+  --tag-color: var(--op-link);
+  --tag-border-color: color-mix(in srgb, var(--op-accent) 22%, var(--op-border-1));
+  --tag-border-width: 1px;
+
+  --table-header-background: var(--op-tonal-3);
+  --table-border-color: var(--op-border-1);
+  --table-row-background-hover: color-mix(in srgb, var(--op-accent) 6%, transparent);
+  --checkbox-color: var(--op-accent);
+  --checkbox-color-hover: var(--op-accent-hover);
+  --checkbox-border-color: rgba(15, 23, 42, 0.28);
+  --checkbox-marker-color: var(--op-accent-fg);
+  --hr-color: var(--op-border-2);
+  --graph-line: rgba(15, 23, 42, 0.14);
+  --graph-node: var(--op-fg-muted);
+  --graph-node-focused: var(--op-accent);
+  --scrollbar-thumb-bg: var(--op-scroll);
+  --scrollbar-active-thumb-bg: var(--op-scroll-hover);
+  --scrollbar-bg: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   5. Light Palette — Warm Alabaster
+   -------------------------------------------------------------------------- */
+body.theme-light.op-palette-warm {
+  --op-tonal-0: #EAE4D8;
+  --op-sidebar: #EBE6DC;
+  --op-bg: #F1ECE2;
+  --op-content: #F7F5EF;
+  --op-card: #FFFFFF;
+  --op-k0: #FFFFFF;
+  --op-k1: rgba(42, 32, 20, 0.05);
+  --op-tonal-3: #F1ECE2;
+  --op-tonal-4: #E7E0D2;
+  --op-code-well: #EFEBE2;
+
+  --op-fg: #1C1814;
+  --op-fg-2: #3F3830;
+  --op-fg-muted: #6B6257;
+  --op-fg-faint: #8E8477;
+
+  --op-accent: #C25934;
+  --op-accent-hover: #B54D28;
+  --op-link: #B54D28;
+  --op-prism-cobalt: #9A3412;
+  --op-prism-iris: #C25934;
+  --op-prism-coral: #D97757;
+  --op-prism-amber: #D97706;
+  --op-spectrum: #9A3412, #C25934 34%, #D97757 68%, #D97706 90%, transparent;
+
+  --op-border-1: rgba(42, 32, 20, 0.092);
+  --op-border-2: rgba(42, 32, 20, 0.15);
+  --op-hover-wash: rgba(42, 32, 20, 0.055);
+  --op-hover-row: rgba(42, 32, 20, 0.044);
+  --op-selected-shadow: 0 1px 3px rgba(42, 32, 20, 0.07), 0 0 0 1px rgba(42, 32, 20, 0.075);
+  --op-pill-bg: #F2EFE7;
+
+  --op-bar: linear-gradient(180deg, #D97757 0%, #B54D28 100%);
+  --op-bar-glow: 0 0 7px rgba(194, 89, 52, 0.34);
+  --op-sheen: linear-gradient(176deg, rgba(255, 255, 255, 0.97) 0%, rgba(250, 246, 238, 0.62) 100%);
+  --op-overlay-bg: rgba(253, 251, 247, 0.96);
+  --op-menu-bg: rgba(253, 251, 247, 0.97);
+  --op-menu-bd: rgba(42, 32, 20, 0.12);
+  --op-dlg-bg: #F5F2EA;
+  --op-dlg-nav: #ECE7DC;
+  --op-dlg-nav-act: #FFFFFF;
+  --op-overlay-shadow: 0 1px 3px rgba(42, 32, 20, 0.06), 0 18px 40px -10px rgba(68, 52, 32, 0.14), 0 0 0 1px rgba(42, 32, 20, 0.08);
+  --op-scroll: rgba(42, 32, 20, 0.18);
+  --op-scroll-hover: rgba(42, 32, 20, 0.34);
+}
+
+/* --------------------------------------------------------------------------
+   6. Accent Tone Overrides (Dark & Light)
+   -------------------------------------------------------------------------- */
+body.theme-dark.op-accent-cobalt {
+  --op-accent: #669DF6;
+  --op-accent-hover: #8AB4F8;
+  --op-link: #8AB4F8;
+  --op-bar: linear-gradient(180deg, #5CC6FC 0%, #3186FF 100%);
+  --op-bar-glow: 0 0 8px rgba(92, 198, 252, 0.48);
+  --op-spectrum: rgba(240, 249, 255, 0.96), #7CE2FF 26%, #4285F4 56%, #1B49B2 86%, transparent;
+}
+
+body.theme-dark.op-accent-iris {
+  --op-accent: #A58AF8;
+  --op-accent-hover: #C4B5FD;
+  --op-link: #BBA6FF;
+  --op-bar: linear-gradient(180deg, #C4B5FD 0%, #8B5CF6 100%);
+  --op-bar-glow: 0 0 8px rgba(165, 138, 248, 0.46);
+  --op-spectrum: rgba(245, 243, 255, 0.95), #DDD6FE 26%, #A58AF8 56%, #6D28D9 86%, transparent;
+}
+
+body.theme-dark.op-accent-amber {
+  --op-accent: #F2B84B;
+  --op-accent-hover: #FDE68A;
+  --op-accent-fg: #14120E;
+  --op-link: #F6CB75;
+  --op-bar: linear-gradient(180deg, #FDE68A 0%, #F59E0B 100%);
+  --op-bar-glow: 0 0 8px rgba(242, 184, 75, 0.44);
+  --op-spectrum: rgba(255, 251, 235, 0.95), #FDE68A 26%, #F2B84B 56%, #D97706 86%, transparent;
+}
+
+body.theme-dark.op-accent-mono {
+  --op-accent: #D4D7E0;
+  --op-accent-hover: #F2F4F8;
+  --op-accent-fg: #0E0F14;
+  --op-link: #E2E5EE;
+  --op-accent-prism-mul: 0.34;
+  --op-bar: linear-gradient(180deg, #F2F4F8 0%, #9BA3B4 100%);
+  --op-bar-glow: 0 0 6px rgba(212, 215, 224, 0.28);
+  --op-spectrum: rgba(248, 250, 252, 0.90), #E2E8F0 28%, #94A3B8 60%, #64748B 88%, transparent;
+}
+
+body.theme-light.op-accent-cobalt {
+  --op-accent: #2563EB;
+  --op-accent-hover: #1D4ED8;
+  --op-link: #1D4ED8;
+  --op-bar: linear-gradient(180deg, #2563EB 0%, #4F46E5 100%);
+  --op-bar-glow: 0 0 7px rgba(37, 99, 235, 0.36);
+  --op-spectrum: #1D4ED8, #2563EB 35%, #0284C7 70%, #38BDF8 92%, transparent;
+}
+
+body.theme-light.op-accent-iris {
+  --op-accent: #7C3AED;
+  --op-accent-hover: #6D28D9;
+  --op-link: #6D28D9;
+  --op-bar: linear-gradient(180deg, #8B5CF6 0%, #6D28D9 100%);
+  --op-bar-glow: 0 0 7px rgba(124, 58, 237, 0.34);
+  --op-spectrum: #5B21B6, #7C3AED 36%, #8B5CF6 70%, #A855F7 92%, transparent;
+}
+
+body.theme-light.op-accent-amber {
+  --op-accent: #D97706;
+  --op-accent-hover: #B45309;
+  --op-link: #B45309;
+  --op-bar: linear-gradient(180deg, #F59E0B 0%, #B45309 100%);
+  --op-bar-glow: 0 0 7px rgba(217, 119, 6, 0.34);
+  --op-spectrum: #92400E, #B45309 36%, #D97706 70%, #F59E0B 92%, transparent;
+}
+
+body.theme-light.op-accent-mono {
+  --op-accent: #334155;
+  --op-accent-hover: #0F172A;
+  --op-accent-fg: #F8FAFC;
+  --op-link: #1E293B;
+  --op-accent-prism-mul: 0.34;
+  --op-bar: linear-gradient(180deg, #64748B 0%, #1E293B 100%);
+  --op-bar-glow: 0 0 5px rgba(51, 65, 85, 0.24);
+  --op-spectrum: #1E293B, #475569 40%, #94A3B8 78%, transparent;
+}
+
+/* --------------------------------------------------------------------------
+   7. Keyframes & Reduced Motion
+   -------------------------------------------------------------------------- */
+@keyframes op-modal-in {
+  from {
+    opacity: 0.85;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes op-menu-in {
+  from {
+    opacity: 0.85;
+    transform: translate3d(0, -3px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes op-sonar-pulse {
+  0% {
+    box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent;
+    background-color: transparent;
+  }
+  24% {
+    box-shadow: 0 0 0 1.25px color-mix(in srgb, var(--op-accent) 48%, transparent), 0 0 22px -4px color-mix(in srgb, var(--op-accent) 26%, transparent);
+    background-color: color-mix(in srgb, var(--op-accent) 8%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 1.25px transparent, 0 0 26px 0 transparent;
+    background-color: transparent;
+  }
+}
+
+@keyframes op-glide-fade {
+  0% { opacity: 0.94; }
+  72% { opacity: 0.88; }
+  100% { opacity: 0; }
+}
+
+@keyframes op-check-pop {
+  0% { transform: scale(0.84); }
+  55% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes op-cosmic-drift {
+  0%, 100% {
+    filter: hue-rotate(0deg) brightness(1);
+  }
+  50% {
+    filter: hue-rotate(8deg) brightness(1.06);
+  }
+}
+
+body.op-motion-reduced *,
+body.op-motion-reduced *::before,
+body.op-motion-reduced *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+body.op-win-blur .workspace-split.mod-root::before {
+  animation-play-state: paused !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. Workspace Shell, Titlebar, Tabs & Dividers
+   -------------------------------------------------------------------------- */
+.workspace {
+  position: relative;
+  background-color: var(--op-bg);
+}
+
+.workspace-split.mod-root {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background-color: var(--op-content);
+}
+
+.workspace-split.mod-root > .workspace-tabs,
+.workspace-split.mod-root > .workspace-split {
+  position: relative;
+  z-index: 1;
+  background-color: transparent;
+}
+
+.workspace-split.mod-root .workspace-tabs,
+.workspace-split.mod-root .workspace-tab-container,
+.workspace-split.mod-root .workspace-leaf,
+.workspace-split.mod-root .workspace-leaf-content[data-type="markdown"],
+.workspace-split.mod-root .workspace-leaf-content[data-type="empty"],
+.workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .view-content,
+.workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .markdown-source-view,
+.workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .cm-editor,
+.workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .cm-scroller,
+.workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .markdown-reading-view,
+.workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .markdown-preview-view,
+.workspace-split.mod-root .workspace-leaf-content[data-type="empty"] .view-content,
+.workspace-split.mod-root .empty-state {
+  background-color: transparent !important;
+}
+
+/* Keep non-markdown/non-empty root leaves (Canvas, Excalidraw, Graph, PDF) solid */
+.workspace-split.mod-root .workspace-leaf-content:not([data-type="markdown"]):not([data-type="empty"]) {
+  background-color: var(--op-content);
+}
+
+.workspace-split.mod-left-split,
+.workspace-split.mod-right-split {
+  background-color: var(--op-sidebar);
+  transition: width 260ms var(--op-spring-sidebar);
+}
+
+/* Sleek Sash Dividers with Prism Hover Glow */
+.workspace-leaf-resize-handle {
+  background-color: var(--op-border-1);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.workspace-leaf-resize-handle:hover,
+.workspace-leaf-resize-handle:active {
+  background-color: color-mix(in srgb, var(--op-accent) 62%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--op-accent) 42%, transparent);
+}
+
+/* Tab Bar & Optical Faceted Tabs */
+.workspace-tab-header-container {
+  background-color: var(--op-bg);
+  border-bottom: 1px solid var(--op-border-1);
+  padding-top: 3px;
+  padding-bottom: 3px;
+  height: var(--header-height);
+  box-sizing: border-box;
+}
+
+.workspace-tabs.mod-top .workspace-tab-header-container-inner {
+  gap: 3px;
+  padding: 0 6px;
+}
+
+.workspace-tab-header {
+  position: relative;
+  border-radius: var(--op-r-md) !important;
+  color: var(--op-fg-muted);
+  transition: background-color 140ms var(--op-ease-standard), color 140ms ease, box-shadow 160ms ease, transform 120ms var(--op-ease-spring);
+}
+
+.workspace-tab-header::before,
+.workspace-tab-header::after {
+  display: none !important;
+}
+
+.workspace-tab-header:hover:not(.is-active) {
+  background-color: var(--op-hover-row);
+  color: var(--op-fg);
+}
+
+.workspace-tab-header.is-active {
+  background-color: var(--op-card);
+  background-image: var(--op-sheen);
+  color: var(--op-fg);
+  border: 1px solid var(--op-border-2);
+  box-shadow: inset 0 1px 0 var(--op-specular), 0 2px 8px -3px rgba(0, 0, 0, 0.34);
+}
+
+body.theme-light .workspace-tab-header.is-active {
+  box-shadow: var(--op-selected-shadow);
+}
+
+.workspace-tab-header.is-active .workspace-tab-header-inner-title {
+  font-weight: 550;
+}
+
+/* Subtle bottom prism highlight on active root tab */
+.workspace-split.mod-root .workspace-tab-header.is-active .workspace-tab-header-inner::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--op-accent) 30%, color-mix(in srgb, var(--op-prism-iris) 85%, var(--op-accent)) 70%, transparent);
+  opacity: calc(0.75 * var(--op-prism-strength));
+  pointer-events: none;
+}
+
+.workspace-tab-header-inner-close-button {
+  border-radius: var(--op-r-sm);
+  transition: background-color 120ms ease, transform 120ms var(--op-ease-spring);
+}
+
+.workspace-tab-header-inner-close-button:active {
+  transform: scale(0.9);
+}
+
+/* View Header (Breadcrumb bar inside note) */
+.view-header {
+  background-color: color-mix(in srgb, var(--op-content) 84%, transparent);
+  backdrop-filter: blur(10px) saturate(130%);
+  border-bottom: 1px solid var(--op-border-1);
+}
+
+.view-header-title-container {
+  font-size: 13px;
+  letter-spacing: -0.005em;
+}
+
+.view-header-breadcrumb {
+  padding: 2px 6px;
+  border-radius: var(--op-r-sm);
+  color: var(--op-fg-muted);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.view-header-breadcrumb:hover {
+  background-color: var(--op-hover-wash);
+  color: var(--op-fg);
+}
+
+/* Subtle Top Scroll Dissolve beneath View Header (matches Prism conversation-view::before) */
+.workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .view-content {
+  position: relative;
+  overflow: hidden;
+}
+
+.workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .view-content::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 6px;
+  height: 18px;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--op-content) 88%, transparent) 0%, transparent 100%);
+}
+
+/* Faceted New Tab / Empty State (matches Prism Studio Home & empty-file-open-button) */
+.empty-state-title {
+  font-weight: 520;
+  letter-spacing: -0.02em;
+  color: var(--op-fg);
+}
+
+.empty-state-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.empty-state-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 16px;
+  border-radius: var(--op-r-md);
+  background-color: color-mix(in srgb, var(--op-card) 82%, transparent);
+  background-image: var(--op-sheen);
+  border: 1px solid var(--op-border-1);
+  box-shadow: inset 0 1px 0 var(--op-specular), 0 2px 8px -4px rgba(0, 0, 0, 0.3);
+  color: var(--op-fg-2);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms var(--op-ease-spring), box-shadow 150ms ease;
+}
+
+.empty-state-action:hover {
+  background-color: var(--op-card);
+  border-color: color-mix(in srgb, var(--op-accent) 42%, var(--op-border-2));
+  color: var(--op-fg);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 var(--op-specular), 0 6px 16px -6px color-mix(in srgb, var(--op-accent) 26%, rgba(0, 0, 0, 0.42));
+}
+
+.empty-state-action:active {
+  transform: scale(0.97);
+}
+
+.clickable-icon {
+  border-radius: var(--op-r-sm);
+  transition: background-color 130ms ease, color 130ms ease, transform 120ms var(--op-ease-spring);
+}
+
+.clickable-icon:hover {
+  background-color: var(--op-hover-wash);
+  color: var(--op-fg);
+}
+
+.clickable-icon:active {
+  transform: scale(0.93);
+}
+
+/* --------------------------------------------------------------------------
+   9. Sidebar Navigation & File Tree — Signature Glowing Prism Bar
+   -------------------------------------------------------------------------- */
+.nav-files-container,
+.workspace-leaf-content[data-type="outline"] .view-content,
+.workspace-leaf-content[data-type="backlink"] .view-content,
+.workspace-leaf-content[data-type="tag"] .view-content,
+.workspace-leaf-content[data-type="bookmarks"] .view-content {
+  padding: 6px 8px;
+}
+
+.nav-file-title,
+.nav-folder-title,
+.tree-item-self {
+  position: relative;
+  border-radius: var(--op-r-md);
+  color: var(--op-fg-muted);
+  font-size: 13px;
+  line-height: 1.45;
+  margin-bottom: 1px;
+  transition: background-color 140ms var(--op-ease-standard), color 140ms ease, box-shadow 160ms ease;
+}
+
+.nav-folder-title {
+  color: var(--op-fg-2);
+  font-weight: 500;
+}
+
+.nav-file-title:hover:not(.is-active),
+.nav-folder-title:hover,
+.tree-item-self.is-clickable:hover:not(.is-active) {
+  background-color: var(--op-hover-row);
+  color: var(--op-fg);
+}
+
+.nav-file-title.is-active,
+.tree-item-self.is-active {
+  background-color: var(--op-selected-bg) !important;
+  color: var(--op-fg) !important;
+  font-weight: 550;
+  box-shadow: var(--op-selected-shadow);
+}
+
+/* Signature 2px Glowing Prism Bar on Active Nav Row */
+.nav-file-title.is-active::after,
+.tree-item-self.is-active::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--op-bar);
+  box-shadow: var(--op-bar-glow);
+  pointer-events: none;
+}
+
+.collapse-icon svg {
+  transition: transform 200ms var(--op-ease-spring), color 140ms ease;
+}
+
+/* Sidebar Search Input */
+.search-input-container {
+  position: relative;
+  border-radius: var(--op-r-md);
+}
+
+.search-input-container input {
+  background-color: var(--op-k0);
+  border: 1px solid var(--op-border-1);
+  border-radius: var(--op-r-md);
+  box-shadow: var(--op-well-shadow);
+  font-size: 13px;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.search-input-container input:focus {
+  border-color: color-mix(in srgb, var(--op-accent) 55%, var(--op-border-2));
+  box-shadow: var(--op-focus-halo);
+}
+
+/* --------------------------------------------------------------------------
+   10. Floating Smoked Glass Overlays (Command Palette, Modals, Menus, Popovers)
+   -------------------------------------------------------------------------- */
+.modal-container .modal-bg {
+  background-color: var(--op-scrim);
+  backdrop-filter: blur(4px);
+  z-index: 0;
+}
+
+.prompt,
+.modal {
+  z-index: 2;
+  border-radius: var(--op-r-xl) !important;
+  background-color: var(--op-overlay-bg) !important;
+  background-image: radial-gradient(120% 72px at 50% 0%, rgba(255, 255, 255, 0.045), transparent 72%), linear-gradient(rgba(255, 255, 255, 0.018) 0%, transparent 36%);
+  backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid var(--op-border-2) !important;
+  box-shadow: var(--op-overlay-shadow) !important;
+  animation: op-modal-in 150ms var(--op-ease-out);
+}
+
+.modal {
+  position: relative;
+}
+
+body.theme-light .prompt,
+body.theme-light .modal {
+  background-image: var(--op-sheen);
+}
+
+.prompt-input-container {
+  border-bottom: 1px solid var(--op-border-1);
+  background: transparent;
+}
+
+input.prompt-input {
+  background: transparent !important;
+  font-size: 14.5px;
+  padding: 14px 18px;
+}
+
+.prompt-results {
+  padding: 6px;
+}
+
+.suggestion-item {
+  position: relative;
+  border-radius: var(--op-r-md);
+  padding: 7px 12px;
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 140ms ease;
+}
+
+.suggestion-item.is-selected {
+  background-color: var(--op-selected-bg) !important;
+  color: var(--op-fg);
+  box-shadow: var(--op-selected-shadow);
+}
+
+.suggestion-item.is-selected::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--op-bar);
+  box-shadow: var(--op-bar-glow);
+  pointer-events: none;
+}
+
+.prompt-instructions {
+  border-top: 1px solid var(--op-border-1);
+  background: color-mix(in srgb, var(--op-tonal-0) 40%, transparent);
+  font-size: 11.5px;
+  color: var(--op-fg-muted);
+}
+
+/* Settings Modal — Faithful Prism Two-Pane Optical Dialog */
+.modal.mod-settings {
+  background-color: var(--op-dlg-bg) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  color: var(--op-fg) !important;
+  opacity: 1 !important;
+  animation: none !important;
+}
+
+.modal.mod-settings .vertical-tab-header {
+  background-color: var(--op-dlg-nav);
+  border-right: 1px solid var(--op-border-1);
+  padding: 12px 10px;
+}
+
+.modal.mod-settings .vertical-tab-nav-item {
+  position: relative;
+  border-radius: var(--op-r-md);
+  padding: 6px 10px 6px 12px;
+  font-size: 13px;
+  color: var(--op-fg-muted);
+  transition: background-color 130ms ease, color 130ms ease, box-shadow 140ms ease;
+}
+
+.modal.mod-settings .vertical-tab-nav-item:hover:not(.is-active) {
+  background-color: var(--op-hover-row);
+  color: var(--op-fg);
+}
+
+.modal.mod-settings .vertical-tab-nav-item.is-active {
+  background-color: var(--op-dlg-nav-act);
+  color: var(--op-fg);
+  font-weight: 550;
+  box-shadow: var(--op-selected-shadow);
+}
+
+.modal.mod-settings .vertical-tab-nav-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--op-bar);
+  box-shadow: var(--op-bar-glow);
+}
+
+.modal.mod-settings .vertical-tab-content {
+  background-color: var(--op-dlg-bg);
+}
+
+.modal.mod-settings .setting-item {
+  position: relative;
+  border-top: 0;
+  padding: 13px 12px;
+  border-radius: var(--op-r-md);
+  transition: background-color 120ms ease;
+}
+
+.modal.mod-settings .setting-item:not(.setting-item-heading):hover {
+  background-color: color-mix(in srgb, var(--op-fg) 2.2%, transparent);
+}
+
+.modal.mod-settings .setting-item + .setting-item::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--op-border-1) 8%, var(--op-border-1) 92%, transparent);
+  pointer-events: none;
+}
+
+.modal.mod-settings select.dropdown,
+.modal.mod-settings input[type="text"],
+.modal.mod-settings input[type="search"],
+.modal.mod-settings input[type="number"],
+.modal.mod-settings textarea {
+  background-color: var(--op-card);
+  border: 1px solid var(--op-border-2);
+  border-radius: var(--op-r-md);
+  box-shadow: var(--op-well-shadow);
+  color: var(--op-fg);
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 140ms ease;
+}
+
+.modal.mod-settings select.dropdown option,
+.modal.mod-settings select.dropdown optgroup {
+  background-color: var(--op-card);
+  color: var(--op-fg);
+}
+
+.modal.mod-settings select.dropdown:hover,
+.modal.mod-settings input[type="text"]:hover,
+.modal.mod-settings input[type="search"]:hover {
+  background-color: var(--op-k0);
+  border-color: var(--op-border-2);
+}
+
+.modal.mod-settings select.dropdown:focus,
+.modal.mod-settings input[type="text"]:focus,
+.modal.mod-settings input[type="search"]:focus,
+.modal.mod-settings input[type="number"]:focus,
+.modal.mod-settings textarea:focus {
+  border-color: color-mix(in srgb, var(--op-accent) 55%, var(--op-border-2));
+  box-shadow: var(--op-focus-halo);
+}
+
+/* Menus, Suggestion Popups & Hover Popovers */
+.menu,
+.suggestion-container,
+.popover.hover-popover,
+.notice {
+  border-radius: var(--op-r-lg) !important;
+  background-color: var(--op-menu-bg) !important;
+  background-image: var(--op-menu-sheen);
+  backdrop-filter: blur(16px) saturate(145%);
+  border: 1px solid var(--op-menu-bd) !important;
+  box-shadow: var(--op-overlay-shadow) !important;
+  animation: op-menu-in 140ms var(--op-ease-out);
+}
+
+.notice {
+  position: relative;
+}
+
+.menu {
+  padding: 5px;
+}
+
+.menu-item {
+  border-radius: var(--op-r-md);
+  padding: 5px 10px;
+  font-size: 13px;
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease, transform 120ms var(--op-ease-spring);
+}
+
+.menu-item.selected:not(.is-disabled):not(.is-label) {
+  background-color: var(--op-hover-wash);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--op-specular) 62%, transparent);
+  color: var(--op-fg);
+}
+
+.menu-item:active:not(.is-disabled):not(.is-label) {
+  transform: scale(0.985);
+}
+
+.menu-separator {
+  border: 0;
+  height: 1px;
+  margin: 5px 8px;
+  background: linear-gradient(90deg, transparent, var(--op-border-2) 14%, var(--op-border-2) 86%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   11. Buttons, Switches & Tactile Controls
+   -------------------------------------------------------------------------- */
+button:not(.clickable-icon) {
+  border-radius: var(--op-r-md);
+  border: 1px solid var(--op-border-1);
+  background-color: var(--op-pill-bg);
+  box-shadow: inset 0 1px 0 var(--op-specular);
+  color: var(--op-fg-2);
+  font-weight: 500;
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease, transform 120ms var(--op-ease-spring), box-shadow 140ms ease;
+}
+
+button:not(.clickable-icon):hover {
+  background-color: var(--op-k2);
+  border-color: var(--op-border-2);
+  color: var(--op-fg);
+}
+
+button:not(.clickable-icon):active {
+  transform: scale(0.965);
+}
+
+button.mod-cta {
+  background-color: var(--op-accent);
+  background-image: linear-gradient(rgba(255, 255, 255, 0.18) 0%, transparent 60%);
+  border-color: color-mix(in srgb, var(--op-accent) 82%, #FFFFFF);
+  color: var(--op-accent-fg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px -4px color-mix(in srgb, var(--op-accent) 48%, transparent);
+}
+
+button.mod-cta:hover {
+  background-color: var(--op-accent-hover);
+  color: var(--op-accent-fg);
+}
+
+/* Tactile Prism Toggle Switches */
+.checkbox-container {
+  background-color: var(--op-k1);
+  border: 1px solid var(--op-border-2);
+  box-shadow: var(--op-well-shadow);
+  transition: background-color 170ms ease, border-color 170ms ease;
+}
+
+.checkbox-container.is-enabled {
+  background-color: color-mix(in srgb, var(--op-accent) 82%, var(--op-k2));
+  border-color: color-mix(in srgb, var(--op-accent) 86%, rgba(255, 255, 255, 0.2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.checkbox-container::after {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 180ms var(--op-ease-spring), background-color 150ms ease;
+}
+
+/* --------------------------------------------------------------------------
+   12. Markdown Editor & Reading View — Optical Precision & Zero-Jank Editing
+   -------------------------------------------------------------------------- */
+.markdown-source-view.mod-cm6 .cm-scroller,
+.markdown-preview-view {
+  background-color: var(--op-content);
+}
+
+.workspace-split.mod-root .markdown-source-view.mod-cm6 .cm-scroller,
+.workspace-split.mod-root .markdown-preview-view {
+  background-color: transparent;
+}
+
+/* Active Line Subtle Focus Wash (No heavy borders or filters in CM6) */
+.markdown-source-view.mod-cm6 .cm-active {
+  background-color: color-mix(in srgb, var(--op-fg) 2.2%, transparent);
+  border-radius: 3px;
+}
+
+/* Smooth Gliding Luminous Caret (matches Prism smooth-caret 55ms spring curve) */
+.markdown-source-view.mod-cm6 .cm-cursor,
+.markdown-source-view.mod-cm6 .cm-cursor-primary {
+  border-left: 2px solid var(--op-accent) !important;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--op-accent) 55%, transparent);
+  transition: left 55ms cubic-bezier(0.22, 1, 0.36, 1), top 65ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Optical Sonar Pulse on Jump/Backlink Flash (replaces harsh yellow box) */
+.is-flashing {
+  border-radius: var(--op-r-sm);
+  animation: op-sonar-pulse 760ms ease-out forwards !important;
+}
+
+/* Refined Optical Search Match Highlights */
+.search-result-file-matched-text,
+.obsidian-search-match-highlight,
+.cm-s-obsidian span.obsidian-search-match-highlight {
+  background-color: color-mix(in srgb, var(--op-accent) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--op-accent) 36%, transparent);
+  border-radius: 3px;
+  color: var(--op-fg);
+}
+
+/* Inline Title & Headings */
+.inline-title {
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: var(--op-fg);
+  margin-bottom: 0.65em;
+}
+
+.markdown-rendered h1, .HyperMD-header-1 {
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  color: var(--op-fg);
+}
+
+.markdown-rendered h2, .HyperMD-header-2 {
+  font-weight: 620;
+  letter-spacing: -0.016em;
+  color: var(--op-fg);
+}
+
+.markdown-rendered h3, .HyperMD-header-3 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--op-fg-2);
+}
+
+/* Properties / Metadata Container — Smoked Obsidian Artifact Card */
+.metadata-container {
+  position: relative;
+  border-radius: var(--op-r-lg);
+  background-color: var(--op-k0);
+  background-image: var(--op-sheen);
+  border: 1px solid var(--op-border-1);
+  box-shadow: var(--op-card-shadow);
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  transition: border-color 160ms ease, box-shadow 180ms ease;
+}
+
+.metadata-container:hover {
+  border-color: var(--op-border-2);
+}
+
+.metadata-properties-heading {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--op-fg-muted);
+}
+
+.metadata-property {
+  border-radius: var(--op-r-sm);
+  transition: background-color 120ms ease;
+}
+
+.metadata-property:hover {
+  background-color: var(--op-hover-row);
+}
+
+.multi-select-pill {
+  border-radius: var(--op-r-pill);
+  background-color: var(--op-pill-bg);
+  border: 1px solid var(--op-border-1);
+  box-shadow: inset 0 1px 0 var(--op-specular);
+  font-size: 12px;
+}
+
+/* Blockquotes — Optical Horizontal Veil + 1.5px Glowing Prism Rule */
+.markdown-rendered blockquote {
+  position: relative;
+  margin: 12px 0;
+  padding: 8px 16px 8px 16px;
+  border: none !important;
+  border-radius: 2px var(--op-r-md) var(--op-r-md) 2px;
+  background-color: transparent;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--op-accent) 4.5%, rgba(255, 255, 255, 0.028)) 0%, rgba(255, 255, 255, 0.018) 76%, transparent 98%);
+  color: var(--op-fg-2);
+}
+
+body.theme-light .markdown-rendered blockquote {
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--op-accent) 6.5%, rgba(15, 23, 42, 0.025)) 0%, rgba(15, 23, 42, 0.014) 76%, transparent 98%);
+}
+
+.markdown-rendered blockquote::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--op-accent) 75%, rgba(255, 255, 255, 0.28)) 0%, color-mix(in srgb, var(--op-prism-iris) 65%, var(--op-accent)) 100%);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--op-accent) 30%, transparent);
+  pointer-events: none;
+}
+
+/* Callouts — Translated from Prism .markdown-alert Optical Veil */
+.callout {
+  position: relative;
+  margin: 12px 0;
+  padding: 10px 16px 10px 16px;
+  border: 1px solid color-mix(in srgb, rgb(var(--callout-color)) 14%, var(--op-border-1));
+  border-left: none;
+  border-radius: 3px var(--op-r-md) var(--op-r-md) 3px;
+  background-color: transparent;
+  background-image: linear-gradient(90deg, rgba(var(--callout-color), 0.09) 0%, rgba(var(--callout-color), 0.03) 68%, transparent 100%);
+  box-shadow: inset 0 1px 0 var(--op-specular);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.callout::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(var(--callout-color), 0.92) 0%, rgba(var(--callout-color), 0.45) 100%);
+  box-shadow: 0 0 6px rgba(var(--callout-color), 0.34);
+  pointer-events: none;
+}
+
+.callout-title {
+  gap: 8px;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+/* Code Blocks & Inline Code */
+.markdown-rendered pre,
+.markdown-source-view.mod-cm6 .HyperMD-codeblock-bg {
+  background-color: var(--op-code-well);
+}
+
+.markdown-rendered pre {
+  border-radius: var(--op-r-md);
+  border: 1px solid var(--op-border-1);
+  box-shadow: inset 0 1px 0 var(--op-specular), 0 4px 14px -8px rgba(0, 0, 0, 0.38);
+  padding: 12px 14px;
+}
+
+.markdown-rendered pre button.copy-code-button {
+  border-radius: var(--op-r-pill);
+  padding: 3px 9px;
+  font-size: 11px;
+  background-color: var(--op-pill-bg);
+  border: 1px solid var(--op-border-1);
+  backdrop-filter: blur(8px);
+}
+
+.markdown-rendered :not(pre) > code,
+.cm-s-obsidian span.cm-inline-code {
+  border-radius: var(--op-r-sm);
+  padding: 1px 5px;
+  background-color: color-mix(in srgb, var(--op-fg) 6.5%, transparent);
+  border: 1px solid var(--op-border-1);
+  font-size: 0.88em;
+}
+
+/* Sculpted Graphite Keycaps (<kbd>) */
+.markdown-rendered kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--op-r-sm);
+  font-family: var(--font-monospace-theme);
+  font-size: 0.82em;
+  font-weight: 500;
+  color: var(--op-fg);
+  background: linear-gradient(180deg, var(--op-k2) 0%, var(--op-k0) 100%);
+  border: 1px solid var(--op-border-2);
+  box-shadow: inset 0 1px 0 var(--op-specular), 0 2px 0 var(--op-k1), 0 2px 5px rgba(0, 0, 0, 0.26);
+}
+
+/* Faceted Tables */
+.markdown-rendered table {
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--op-border-1);
+  border-radius: var(--op-r-md);
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--op-card) 62%, transparent);
+  box-shadow: inset 0 1px 0 var(--op-specular);
+  font-variant-numeric: tabular-nums;
+}
+
+.markdown-rendered thead th {
+  background-color: var(--op-tonal-3);
+  border-bottom: 1px solid var(--op-border-2);
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--op-fg);
+  padding: 8px 12px;
+}
+
+.markdown-rendered tbody td {
+  border-top: 1px solid var(--op-border-1);
+  border-left: 0;
+  border-right: 0;
+  padding: 7px 12px;
+  transition: background-color 100ms ease;
+}
+
+.markdown-rendered tbody tr:hover td {
+  background-color: var(--table-row-background-hover);
+}
+
+/* Links & Optical File/Tag Pills */
+.markdown-rendered a:not(.tag),
+.cm-s-obsidian span.cm-hmd-internal-link {
+  text-decoration-color: color-mix(in srgb, var(--op-link) 50%, transparent);
+  text-underline-offset: 3px;
+  transition: color 120ms ease, text-decoration-color 120ms ease;
+}
+
+a.tag {
+  padding: 1.5px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: inset 0 1px 0 var(--op-specular);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+a.tag:hover {
+  border-color: color-mix(in srgb, var(--op-accent) 48%, var(--op-border-2));
+  color: var(--op-fg);
+}
+
+/* Tactile Checkboxes */
+input[type="checkbox"].task-list-item-checkbox {
+  border-radius: 4px;
+  border: 1.35px solid var(--checkbox-border-color);
+  background-color: var(--op-k0);
+  box-shadow: var(--op-well-shadow);
+  transition: background-color 130ms ease, border-color 130ms ease, box-shadow 130ms ease;
+}
+
+input[type="checkbox"].task-list-item-checkbox:checked {
+  background-color: var(--op-accent);
+  border-color: var(--op-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 0 8px color-mix(in srgb, var(--op-accent) 36%, transparent);
+  animation: op-check-pop 200ms var(--op-ease-spring);
+}
+
+/* Tapered Laser Horizontal Rule */
+.markdown-rendered hr,
+.markdown-source-view.mod-cm6 .cm-line hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--op-border-2) 16%, var(--op-border-2) 84%, transparent 100%);
+}
+
+/* --------------------------------------------------------------------------
+   13. Status Bar & Scrollbars
+   -------------------------------------------------------------------------- */
+.status-bar {
+  background-color: var(--op-menu-bg);
+  backdrop-filter: blur(12px) saturate(135%);
+  border-top: 1px solid var(--op-border-1);
+  border-left: 1px solid var(--op-border-1);
+  border-top-left-radius: var(--op-r-md);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  color: var(--op-fg-muted);
+}
+
+.status-bar-item {
+  border-radius: var(--op-r-sm);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.status-bar-item:hover {
+  background-color: var(--op-hover-wash);
+  color: var(--op-fg);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--op-scroll);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--op-scroll-hover);
+}
+
+/* --------------------------------------------------------------------------
+   14. Third-Party Plugin Harmony (Tailored to User's Installed Plugins)
+   -------------------------------------------------------------------------- */
+
+/* Notebook Navigator */
+.nn-split-container,
+.nn-navigation-pane {
+  background-color: var(--op-sidebar) !important;
+}
+
+.nn-list-pane {
+  background-color: color-mix(in srgb, var(--op-bg) 82%, var(--op-sidebar)) !important;
+  border-left: 1px solid var(--op-border-1);
+}
+
+.nn-file-item,
+.nn-navitem {
+  position: relative;
+  border-radius: var(--op-r-md) !important;
+  transition: background-color 140ms ease, box-shadow 150ms ease;
+}
+
+.nn-file-item.nn-selected,
+.nn-navitem.nn-selected {
+  background-color: var(--op-selected-bg) !important;
+  box-shadow: var(--op-selected-shadow);
+}
+
+.nn-file-item.nn-selected::before,
+.nn-navitem.nn-selected::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--op-bar);
+  box-shadow: var(--op-bar-glow);
+  pointer-events: none;
+}
+
+/* Vertical Tabs */
+.obsidian-vertical-tabs-container .workspace-tab-header {
+  margin: 2px 4px;
+}
+
+.obsidian-vertical-tabs-container .workspace-tab-header.is-active {
+  background-color: var(--op-selected-bg) !important;
+  border-color: transparent !important;
+  box-shadow: var(--op-selected-shadow) !important;
+}
+
+.obsidian-vertical-tabs-container .workspace-tab-header.is-active::after {
+  content: "";
+  display: block !important;
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--op-bar);
+  box-shadow: var(--op-bar-glow);
+  pointer-events: none;
+}
+
+/* Quiet Outline */
+.quiet-outline .n-tree-node-content {
+  border-radius: var(--op-r-sm);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.quiet-outline .located .n-tree-node-content {
+  background-color: var(--op-selected-bg);
+  color: var(--op-fg);
+  font-weight: 550;
+}
+
+/* Dataview Tables & Task Progress Bar */
+.dataview.table-view-table {
+  width: 100%;
+  border-radius: var(--op-r-md);
+}
+
+.task-progress-bar-bg {
+  background-color: var(--op-k1);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.task-progress-bar-fill {
+  background: var(--op-bar);
+  box-shadow: var(--op-bar-glow);
+  border-radius: 999px;
+}
+
+/* --------------------------------------------------------------------------
+   15. Cosmic Horizon Light Field, Prismatic Cursor Rim & HUD Pill
+   -------------------------------------------------------------------------- */
+
+/* A. Pure-CSS Cosmic Horizon Aurora Fallback (restrained Smoked Obsidian calibration) */
+body:not(.op-optics-gl) .workspace-split.mod-root::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--op-horizon-h, 30%);
+  pointer-events: none;
+  z-index: 0;
+  opacity: clamp(0, calc(0.40 * var(--op-horizon-opacity) * var(--op-prism-strength)), 0.72);
+  background:
+    radial-gradient(58% 92% at 24% 106%, color-mix(in srgb, var(--op-accent) 34%, transparent) 0%, color-mix(in srgb, var(--op-prism-cobalt) 14%, transparent) 44%, transparent 74%),
+    radial-gradient(54% 92% at var(--op-mouse-x, 54%) 106%, color-mix(in srgb, var(--op-prism-iris) 32%, transparent) 0%, color-mix(in srgb, var(--op-accent) 16%, transparent) 44%, transparent 76%),
+    radial-gradient(46% 78% at 80% 110%, color-mix(in srgb, var(--op-prism-amber) 18%, transparent) 0%, color-mix(in srgb, var(--op-prism-coral) 12%, transparent) 46%, transparent 74%),
+    radial-gradient(92% 108% at 50% 110%, color-mix(in srgb, var(--op-prism-cobalt) 26%, transparent) 0%, transparent 72%);
+  animation: op-cosmic-drift 18s ease-in-out infinite;
+  transition: opacity 420ms var(--op-ease-out), height 420ms var(--op-ease-out);
+}
+
+body.op-empty-active:not(.op-optics-gl) .workspace-split.mod-root::before {
+  height: calc(var(--op-horizon-h, 30%) * 1.35);
+  opacity: clamp(0, calc(0.54 * var(--op-horizon-opacity) * var(--op-prism-strength)), 0.82);
+}
+
+body.op-cosmic-surge:not(.op-optics-gl) .workspace-split.mod-root::before {
+  height: calc(var(--op-horizon-h, 30%) * 1.18);
+  opacity: clamp(0, calc(0.56 * var(--op-horizon-opacity) * var(--op-prism-strength)), 0.84);
+}
+
+body.op-cosmic-surge:not(.op-optics-gl) .workspace-split.mod-root::after {
+  opacity: clamp(0, calc(0.28 * var(--op-horizon-opacity) * var(--op-prism-strength)), 0.48);
+}
+
+/* Subtle Cosmic Halftone Stardust Matrix in Pure-CSS Fallback */
+body:not(.op-optics-gl) .workspace-split.mod-root::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--op-horizon-h, 30%) * 0.78);
+  pointer-events: none;
+  z-index: 0;
+  opacity: clamp(0, calc(0.18 * var(--op-horizon-opacity) * var(--op-prism-strength)), 0.36);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--op-accent) 55%, #FFFFFF) 0.85px, transparent 1.15px);
+  background-size: 9px 9px;
+  -webkit-mask-image: radial-gradient(84% 88% at 50% 104%, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.38) 46%, transparent 76%);
+  mask-image: radial-gradient(84% 88% at 50% 104%, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.38) 46%, transparent 76%);
+  transition: opacity 280ms ease;
+}
+
+body.theme-light:not(.op-optics-gl) .workspace-split.mod-root::before {
+  opacity: clamp(0, calc(0.24 * var(--op-horizon-opacity) * var(--op-prism-strength)), 0.44);
+}
+
+body.theme-light:not(.op-optics-gl) .workspace-split.mod-root::after {
+  opacity: clamp(0, calc(0.14 * var(--op-horizon-opacity) * var(--op-prism-strength)), 0.28);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--op-accent) 70%, transparent) 0.85px, transparent 1.15px);
+}
+
+/* B. WebGL2 Cosmic Horizon Canvas Host (calibrated to Antigravity conv-aura) */
+.op-cosmic-host {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  opacity: clamp(0, var(--op-prism-strength), 1);
+  transition: opacity 280ms ease, height 340ms var(--op-ease-out);
+}
+
+body.op-empty-active .op-cosmic-host {
+  height: 48%;
+}
+
+body.op-horizon-subtle .op-cosmic-host {
+  height: 26%;
+}
+
+body.op-empty-active.op-horizon-subtle .op-cosmic-host {
+  height: 36%;
+}
+
+body.op-horizon-cosmic .op-cosmic-host {
+  height: 46%;
+}
+
+body.op-empty-active.op-horizon-cosmic .op-cosmic-host {
+  height: 58%;
+}
+
+body.op-horizon-off .op-cosmic-host,
+body.op-ambient-off .op-cosmic-host {
+  opacity: 0;
+}
+
+.op-cosmic-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* B2. Damped-Spring Sidebar Glide Pill (matches Prism .ag-cs-sidebar-glide-pill) */
+.op-sidebar-glide-pill {
+  position: fixed;
+  z-index: 40;
+  box-sizing: border-box;
+  border-radius: var(--op-r-md);
+  background-color: var(--op-selected-bg);
+  box-shadow: var(--op-selected-shadow), 0 2px 10px -4px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: op-glide-fade 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.op-sidebar-glide-pill::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--op-bar);
+  box-shadow: var(--op-bar-glow);
+}
+
+/* C. Subtle Static Prismatic Top-Edge Refraction on Floating Overlays */
+.prompt::before,
+.modal:not(.mod-settings)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  pointer-events: none;
+  z-index: 26;
+  opacity: calc(0.72 * var(--op-prism-strength));
+  background: linear-gradient(90deg, transparent, var(--op-prism-cobalt) 24%, var(--op-prism-iris) 50%, var(--op-prism-coral) 74%, var(--op-prism-amber) 90%, transparent);
+}
+
+/* D. Unclipped 1.25px Cursor-Tracking Prismatic Rim Light */
+[data-op-prism-rim="1"] {
+  --op-px: -9999px;
+  --op-py: -9999px;
+}
+
+[data-op-prism-rim="1"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 25;
+  opacity: var(--op-prism-strength);
+  background: radial-gradient(280px circle at var(--op-px, -9999px) var(--op-py, -9999px), var(--op-spectrum));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: opacity 220ms ease;
+}
+
+/* E. Optical Reading Progress HUD Pill (injected in Status Bar) */
+.op-hud-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background-color: var(--op-pill-bg);
+  border: 1px solid var(--op-border-1);
+  box-shadow: inset 0 1px 0 var(--op-specular);
+  font-family: var(--font-monospace-theme);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--op-fg-2);
+}
+
+.op-hud-progress[hidden] {
+  display: none !important;
+}
+
+.op-hud-track {
+  position: relative;
+  width: 44px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--op-k1);
+  box-shadow: var(--op-well-shadow);
+  overflow: hidden;
+}
+
+.op-hud-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--op-prism-cobalt), var(--op-prism-iris), var(--op-accent));
+  box-shadow: var(--op-bar-glow);
+  transition: width 90ms var(--op-ease-out);
+}
+
+/* F. Mobile Graceful Degradation */
+body.is-mobile .workspace-split.mod-root::before,
+body.is-mobile .workspace-split.mod-root::after,
+body.is-mobile .op-cosmic-host {
+  display: none !important;
+}
+
+body.is-mobile .prompt,
+body.is-mobile .modal,
+body.is-mobile .menu,
+body.is-mobile .view-header {
+  backdrop-filter: none !important;
+}
