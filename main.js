@@ -30,6 +30,7 @@ const DEFAULT_SETTINGS = {
   enableSidebarGlide: true,
   enableProgressHud: true,
   reducedMotion: false,
+  language: 'auto',
   showDashboardRibbon: true,
   showDashboardEmptyAction: true,
   dashboardDefaultTab: 'overview'
@@ -1683,25 +1684,25 @@ const OrrerySvgCharts = {
 
 const DASH_COPY = {
   zh: {
-    title: 'Orrery Vault Dashboard',
-    subtitle: '今日知识轨道与多维看板源自 Orrery Desktop · 100% 本地实时统计',
+    title: 'Orrery Dashboard',
+    subtitle: '知识轨道与本地洞察 · 源自 Orrery Desktop',
     ctaDesktop: 'Orrery 官网',
     tabs: { overview: '总览', health: '健康度', writing: '写作节奏' },
     ranges: { all: '全部', '30d': '近 30 天', '90d': '近 90 天', '1y': '近 1 年' },
     allFolders: '全部目录',
     refresh: '刷新',
     scanning: '正在扫描知识库笔记…',
-    orbitTitle: '今日知识轨道 · Knowledge Orbit',
-    orbitHint: '点击行星即可筛选目录（再点重置）',
-    orbitFilteredPrefix: '已聚焦目录：',
-    pulseNewTitle: '近 7 天新进入',
-    pulseNewDesc: '本周活跃新建与修订笔记',
-    pulseLinksTitle: '双向连接脉冲',
-    pulseLinksDesc: '已连接笔记占比',
-    pulseReviewTitle: '待整理与确认',
-    pulseReviewDesc: '收件箱与孤立笔记（点去健康度）',
-    pulseContinueTitle: '最近在写 · 继续表达',
-    pulseContinueBtn: '打开继续写 ↗',
+    orbitTitle: '今日知识轨道',
+    orbitHint: '点击行星筛选目录',
+    orbitFilteredPrefix: '已筛选：',
+    pulseNewTitle: '近 7 天活跃',
+    pulseNewDesc: '本周新建与修订',
+    pulseLinksTitle: '双向连接',
+    pulseLinksDesc: '笔记已建链',
+    pulseReviewTitle: '待整理节点',
+    pulseReviewDesc: '收件箱与孤立笔记',
+    pulseContinueTitle: '继续写作',
+    pulseContinueBtn: '打开笔记 ↗',
     pulseNoNote: '暂无笔记',
     notes: '笔记数',
     words: '总字数',
@@ -1759,25 +1760,25 @@ const DASH_COPY = {
     months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
   },
   en: {
-    title: 'Orrery Vault Dashboard',
-    subtitle: 'Knowledge Orbit & Vault Analytics from Orrery Desktop · 100% Local',
-    ctaDesktop: 'Orrery Desktop',
+    title: 'Orrery Dashboard',
+    subtitle: 'Knowledge Orbit & local insights · by Orrery Desktop',
+    ctaDesktop: 'Orrery',
     tabs: { overview: 'Overview', health: 'Health', writing: 'Writing' },
-    ranges: { all: 'All Time', '30d': '30D', '90d': '90D', '1y': '1Y' },
+    ranges: { all: 'All', '30d': '30D', '90d': '90D', '1y': '1Y' },
     allFolders: 'All Folders',
     refresh: 'Refresh',
-    scanning: 'Scanning vault markdown files…',
-    orbitTitle: 'Today in Orbit · Knowledge Map',
-    orbitHint: 'Click any folder planet to filter (click again to reset)',
+    scanning: 'Scanning vault notes…',
+    orbitTitle: 'Today in Orbit',
+    orbitHint: 'Click a planet to filter',
     orbitFilteredPrefix: 'Focused: ',
-    pulseNewTitle: 'New Arrivals (7D)',
-    pulseNewDesc: 'Created or updated this week',
+    pulseNewTitle: 'New Arrivals',
+    pulseNewDesc: 'Updated in the last 7 days',
     pulseLinksTitle: 'Active Links',
-    pulseLinksDesc: 'Notes connected in graph',
+    pulseLinksDesc: 'notes connected',
     pulseReviewTitle: 'Needs Review',
-    pulseReviewDesc: 'Inbox + orphan notes (click for Health)',
-    pulseContinueTitle: 'Ready to Express',
-    pulseContinueBtn: 'Continue Writing ↗',
+    pulseReviewDesc: 'Inbox & orphan notes',
+    pulseContinueTitle: 'Continue Writing',
+    pulseContinueBtn: 'Open Note ↗',
     pulseNoNote: 'No notes yet',
     notes: 'Notes',
     words: 'Words',
@@ -1836,7 +1837,109 @@ const DASH_COPY = {
   }
 };
 
-function opDetectLang() {
+const SETTINGS_COPY = {
+  zh: {
+    intro: '黑曜石烟熏光学界面、宇宙极光地平线与 Orrery 知识库仪表盘。',
+    langName: '界面语言',
+    langDesc: '控制仪表盘与插件设置页的显示语言。',
+    langOpts: { auto: '跟随 Obsidian（自动）', zh: '简体中文', en: 'English' },
+    dashSection: 'Orrery 仪表盘',
+    openName: '打开仪表盘',
+    openDesc: '查看今日知识轨道、产出趋势、健康度评分与写作节律。',
+    openBtn: '打开',
+    tabName: '默认页签',
+    tabDesc: '打开仪表盘时默认显示的数据页面。',
+    tabOpts: { overview: '总览', health: '健康度', writing: '写作节奏' },
+    ribbonName: '左侧栏图标',
+    ribbonDesc: '在 Obsidian 左侧工具栏显示快捷入口（开关后重载生效）。',
+    emptyBtnName: '新标签页快捷入口',
+    emptyBtnDesc: '在空白新标签页显示 Orrery Dashboard 按钮。',
+    appearanceSection: '外观与配色',
+    paletteName: '材质色板',
+    paletteDesc: '在冷调黑曜石/日光水晶与暖炭黑/暖雪花石之间切换。',
+    paletteOpts: { obsidian: '黑曜石 / 日光水晶', warm: '暖炭黑 / 暖雪花石' },
+    accentName: '棱镜强调色',
+    accentDesc: '调整高亮光条、焦点光晕与扫光边框的色彩基调。',
+    accentOpts: { follow: '棱镜光谱（跟随）', cobalt: '冰晶钴蓝', iris: '鸢尾紫光', amber: '暖珀金', mono: '银灰单色' },
+    cornersName: '圆角几何',
+    cornersDesc: '调整标签页、卡片与浮层的圆角大小。',
+    cornersOpts: { sharp: '利落切角', balanced: '平衡圆角', soft: '柔和曲面' },
+    opticsSection: '光效与动效',
+    horizonName: '宇宙极光地平线',
+    horizonDesc: '控制底部极光层的存在感与高度。',
+    horizonOpts: { balanced: '优雅微光（默认）', subtle: '极微弱呼吸', cosmic: '浓郁极光', off: '关闭' },
+    ambientName: '棱镜光晕强度',
+    ambientDesc: '调节光标扫光与环境氛围光亮度。',
+    ambientOpts: { full: '100% 饱满', med: '74% 适中', low: '42% 轻柔', off: '关闭' },
+    interHorizonName: '宇宙光光标跟随',
+    interHorizonDesc: '底部极光随鼠标位置轻轻偏移，切换笔记时柔和涌动。',
+    webglName: '实验性 WebGL2 宇宙光',
+    webglDesc: '改用显卡实时绘制高级极光（默认关闭，若渲染为空将自动回退）。',
+    rimName: '光标棱镜扫光',
+    rimDesc: '鼠标靠近命令面板、菜单、提示框与仪表盘卡片时折射彩虹细边。',
+    glideName: '侧边栏滑行胶囊',
+    glideDesc: '切换笔记或设置项时显示阻尼弹簧高亮条。',
+    hudName: '阅读进度胶囊',
+    hudDesc: '在底部状态栏显示当前长笔记的滚动进度。',
+    motionName: '减弱动效',
+    motionDesc: '暂停交互动画与过渡效果，保持极简静止专注。',
+    aboutTitle: '由 Orrery AI 开源 · www.orrery-ai.com',
+    aboutBody: '内置的今日知识轨道与多维分析模型源自 Orrery Desktop，完全本地运行且免费开源。',
+    aboutLink: '访问 Orrery Desktop 官网 ↗'
+  },
+  en: {
+    intro: 'Smoked Obsidian optical UI, cosmic horizon aurora, and built-in Orrery Vault Dashboard.',
+    langName: 'Language',
+    langDesc: 'Choose display language for settings and the Orrery Dashboard.',
+    langOpts: { auto: 'Follow Obsidian (Auto)', zh: '简体中文', en: 'English' },
+    dashSection: 'Orrery Dashboard',
+    openName: 'Open Orrery Dashboard',
+    openDesc: 'Inspect Knowledge Orbit, output trends, vault health, and writing cadence.',
+    openBtn: 'Open',
+    tabName: 'Default Tab',
+    tabDesc: 'Choose which dashboard tab opens first.',
+    tabOpts: { overview: 'Overview', health: 'Health', writing: 'Writing' },
+    ribbonName: 'Left Ribbon Icon',
+    ribbonDesc: 'Show the dashboard shortcut in the left ribbon (reload Obsidian if toggled).',
+    emptyBtnName: 'New Tab Quick Button',
+    emptyBtnDesc: 'Show an Orrery Dashboard button inside new empty tabs.',
+    appearanceSection: 'Appearance',
+    paletteName: 'Surface Palette',
+    paletteDesc: 'Switch between Smoked Obsidian / Daylight Crystal and Warm Charcoal / Warm Alabaster.',
+    paletteOpts: { obsidian: 'Smoked Obsidian / Daylight Crystal', warm: 'Warm Charcoal / Warm Alabaster' },
+    accentName: 'Accent Tone',
+    accentDesc: 'Choose chromatic hue for active bars, focus halos, and prismatic rims.',
+    accentOpts: { follow: 'Prism Spectrum (Follow)', cobalt: 'Cobalt', iris: 'Iris', amber: 'Amber', mono: 'Mono' },
+    cornersName: 'Corner Geometry',
+    cornersDesc: 'Adjust corner radius across tabs, cards, inputs, and overlays.',
+    cornersOpts: { sharp: 'Sharp', balanced: 'Balanced', soft: 'Soft' },
+    opticsSection: 'Optics & Motion',
+    horizonName: 'Cosmic Horizon',
+    horizonDesc: 'Control presence and height of the bottom cosmic aurora horizon.',
+    horizonOpts: { balanced: 'Balanced (Default)', subtle: 'Subtle', cosmic: 'Cosmic Immersion', off: 'Off' },
+    ambientName: 'Ambient & Rim Intensity',
+    ambientDesc: 'Scale cursor-tracking rim refraction and ambient glow.',
+    ambientOpts: { full: 'Full (100%)', med: 'Medium (74%)', low: 'Subtle (42%)', off: 'Off' },
+    interHorizonName: 'Interactive Cosmic Horizon',
+    interHorizonDesc: 'Shift aurora focus gently with pointer movement and swell on note switch.',
+    webglName: 'Experimental WebGL2 Shader',
+    webglDesc: 'Use hardware WebGL2 instead of CSS cosmic horizon (auto-falls back if blank).',
+    rimName: 'Cursor Prismatic Rim',
+    rimDesc: 'Chromatic border refraction on modals, menus, callouts, and dashboard cards.',
+    glideName: 'Sidebar Glide Pill',
+    glideDesc: 'Spring-gliding capsule when switching notes or settings tabs.',
+    hudName: 'Reading Progress HUD',
+    hudDesc: 'Show a compact reading progress pill in the status bar.',
+    motionName: 'Reduce Motion',
+    motionDesc: 'Pause animations and transitions for static minimalist focus.',
+    aboutTitle: 'Built by Orrery AI · www.orrery-ai.com',
+    aboutBody: 'The Knowledge Orbit and Vault Analytics framework come from Orrery Desktop — 100% local and open source.',
+    aboutLink: 'Visit Orrery Desktop (www.orrery-ai.com) ↗'
+  }
+};
+
+function opDetectLang(pref) {
+  if (pref === 'zh' || pref === 'en') return pref;
   try {
     const loc = (window.moment && typeof window.moment.locale === 'function' && window.moment.locale()) ||
       window.localStorage.getItem('language') ||
@@ -1864,7 +1967,7 @@ class OrreryDashboardView extends ItemView {
   }
 
   getDisplayText() {
-    return 'Orrery Vault Dashboard';
+    return 'Orrery Dashboard';
   }
 
   getIcon() {
@@ -1875,7 +1978,8 @@ class OrreryDashboardView extends ItemView {
     this._mounted = true;
     const root = this.contentEl;
     root.empty();
-    const t = DASH_COPY[opDetectLang()];
+    const lang = opDetectLang(this.plugin.settings && this.plugin.settings.language);
+    const t = DASH_COPY[lang];
     root.innerHTML = `<div class="op-dash-shell"><div class="op-dash-card op-dash-empty-msg">${opEsc(t.scanning)}</div></div>`;
     await this.plugin.analytics.scanVault(false);
     if (this._mounted) this.render();
@@ -1911,7 +2015,8 @@ class OrreryDashboardView extends ItemView {
   }
 
   render() {
-    const t = DASH_COPY[opDetectLang()];
+    const lang = opDetectLang(this.plugin.settings && this.plugin.settings.language);
+    const t = DASH_COPY[lang];
     const root = this.contentEl;
     const data = this.plugin.analytics.compute(this.filters);
     const folders = this.plugin.analytics.getFolders();
@@ -2383,21 +2488,39 @@ class SmokedPrismSettingTab extends PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
+    const s = SETTINGS_COPY[opDetectLang(this.plugin.settings.language)];
 
     containerEl.createEl('h2', { text: 'Orrery Smoked Prism' });
     containerEl.createEl('p', {
-      text: 'Smoked Obsidian optical UI, cosmic horizon aurora & built-in Orrery Vault Analytics Dashboard. Inspired by RMvdesi/obsidian-prism & Orrery Desktop.',
+      text: s.intro,
       cls: 'setting-item-description'
     });
 
-    containerEl.createEl('h3', { text: 'Orrery Vault Dashboard / 知识库数据仪表盘' });
+    new Setting(containerEl)
+      .setName(s.langName)
+      .setDesc(s.langDesc)
+      .addDropdown((dd) =>
+        dd
+          .addOption('auto', s.langOpts.auto)
+          .addOption('zh', s.langOpts.zh)
+          .addOption('en', s.langOpts.en)
+          .setValue(this.plugin.settings.language || 'auto')
+          .onChange(async (value) => {
+            this.plugin.settings.language = value;
+            await this.plugin.saveSettings();
+            this.plugin.refreshOpenDashboards();
+            this.display();
+          })
+      );
+
+    containerEl.createEl('h3', { text: s.dashSection });
 
     new Setting(containerEl)
-      .setName('Open Orrery Vault Dashboard / 打开知识库仪表盘')
-      .setDesc('Inspect overview KPIs, 365-day activity heatmap, vault health score, orphan notes, and writing cadence.')
+      .setName(s.openName)
+      .setDesc(s.openDesc)
       .addButton((btn) =>
         btn
-          .setButtonText('Open Dashboard')
+          .setButtonText(s.openBtn)
           .setCta()
           .onClick(() => {
             this.plugin.activateDashboard(this.plugin.settings.dashboardDefaultTab);
@@ -2405,13 +2528,13 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Default Dashboard Tab / 仪表盘默认页签')
-      .setDesc('Choose which analytics tab opens first.')
+      .setName(s.tabName)
+      .setDesc(s.tabDesc)
       .addDropdown((dd) =>
         dd
-          .addOption('overview', 'Overview / 总览')
-          .addOption('health', 'Health / 健康度')
-          .addOption('writing', 'Writing / 写作节奏')
+          .addOption('overview', s.tabOpts.overview)
+          .addOption('health', s.tabOpts.health)
+          .addOption('writing', s.tabOpts.writing)
           .setValue(this.plugin.settings.dashboardDefaultTab)
           .onChange(async (value) => {
             this.plugin.settings.dashboardDefaultTab = value;
@@ -2420,8 +2543,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Left Ribbon Shortcut / 左侧栏快捷图标')
-      .setDesc('Show the Orrery Vault Dashboard icon in the Obsidian left ribbon (reload Obsidian if toggled).')
+      .setName(s.ribbonName)
+      .setDesc(s.ribbonDesc)
       .addToggle((t) =>
         t.setValue(this.plugin.settings.showDashboardRibbon).onChange(async (value) => {
           this.plugin.settings.showDashboardRibbon = value;
@@ -2430,8 +2553,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Empty Tab Quick Button / 空白新标签快捷入口')
-      .setDesc('Show a quick "Open Orrery Vault Dashboard" pill inside new empty tabs.')
+      .setName(s.emptyBtnName)
+      .setDesc(s.emptyBtnDesc)
       .addToggle((t) =>
         t.setValue(this.plugin.settings.showDashboardEmptyAction).onChange(async (value) => {
           this.plugin.settings.showDashboardEmptyAction = value;
@@ -2439,15 +2562,15 @@ class SmokedPrismSettingTab extends PluginSettingTab {
         })
       );
 
-    containerEl.createEl('h3', { text: 'Appearance / 外观与配色' });
+    containerEl.createEl('h3', { text: s.appearanceSection });
 
     new Setting(containerEl)
-      .setName('Surface Palette / 材质色板')
-      .setDesc('Switch between Smoked Obsidian / Daylight Crystal and Warm Charcoal / Warm Alabaster.')
+      .setName(s.paletteName)
+      .setDesc(s.paletteDesc)
       .addDropdown((dd) =>
         dd
-          .addOption('obsidian', 'Smoked Obsidian / Daylight Crystal')
-          .addOption('warm', 'Warm Charcoal / Warm Alabaster')
+          .addOption('obsidian', s.paletteOpts.obsidian)
+          .addOption('warm', s.paletteOpts.warm)
           .setValue(this.plugin.settings.palette)
           .onChange(async (value) => {
             this.plugin.settings.palette = value;
@@ -2456,15 +2579,15 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Accent Tone / 光学强调色调')
-      .setDesc('Choose the chromatic hue for active bars, focus halos, and prismatic rims.')
+      .setName(s.accentName)
+      .setDesc(s.accentDesc)
       .addDropdown((dd) =>
         dd
-          .addOption('follow', 'Follow (Full Prism Spectrum)')
-          .addOption('cobalt', 'Cobalt (冰晶钴蓝)')
-          .addOption('iris', 'Iris (鸢尾紫光)')
-          .addOption('amber', 'Amber (暖珀金)')
-          .addOption('mono', 'Mono (银灰单色)')
+          .addOption('follow', s.accentOpts.follow)
+          .addOption('cobalt', s.accentOpts.cobalt)
+          .addOption('iris', s.accentOpts.iris)
+          .addOption('amber', s.accentOpts.amber)
+          .addOption('mono', s.accentOpts.mono)
           .setValue(this.plugin.settings.accent)
           .onChange(async (value) => {
             this.plugin.settings.accent = value;
@@ -2473,13 +2596,13 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Corner Geometry / 圆角几何')
-      .setDesc('Adjust corner radius scale across tabs, cards, inputs, and overlays.')
+      .setName(s.cornersName)
+      .setDesc(s.cornersDesc)
       .addDropdown((dd) =>
         dd
-          .addOption('sharp', 'Sharp (利落切角)')
-          .addOption('balanced', 'Balanced (平衡圆角)')
-          .addOption('soft', 'Soft (柔和曲面)')
+          .addOption('sharp', s.cornersOpts.sharp)
+          .addOption('balanced', s.cornersOpts.balanced)
+          .addOption('soft', s.cornersOpts.soft)
           .setValue(this.plugin.settings.corners)
           .onChange(async (value) => {
             this.plugin.settings.corners = value;
@@ -2487,17 +2610,17 @@ class SmokedPrismSettingTab extends PluginSettingTab {
           })
       );
 
-    containerEl.createEl('h3', { text: 'Optics & Motion / 光效与动效' });
+    containerEl.createEl('h3', { text: s.opticsSection });
 
     new Setting(containerEl)
-      .setName('Cosmic Horizon / 宇宙极光地平线')
-      .setDesc('Control the presence and height of the bottom cosmic aurora horizon.')
+      .setName(s.horizonName)
+      .setDesc(s.horizonDesc)
       .addDropdown((dd) =>
         dd
-          .addOption('balanced', 'Balanced (优雅微光，默认)')
-          .addOption('subtle', 'Subtle (极微弱呼吸)')
-          .addOption('cosmic', 'Cosmic Immersion (浓郁极光)')
-          .addOption('off', 'Off (关闭宇宙光)')
+          .addOption('balanced', s.horizonOpts.balanced)
+          .addOption('subtle', s.horizonOpts.subtle)
+          .addOption('cosmic', s.horizonOpts.cosmic)
+          .addOption('off', s.horizonOpts.off)
           .setValue(this.plugin.settings.horizon)
           .onChange(async (value) => {
             this.plugin.settings.horizon = value;
@@ -2506,14 +2629,14 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Ambient & Rim Intensity / 棱镜光晕强度')
-      .setDesc('Scale cursor-tracking rim refraction and ambient glow intensity.')
+      .setName(s.ambientName)
+      .setDesc(s.ambientDesc)
       .addDropdown((dd) =>
         dd
-          .addOption('full', 'Full (100%)')
-          .addOption('med', 'Medium (74%)')
-          .addOption('low', 'Subtle (42%)')
-          .addOption('off', 'Off (0%)')
+          .addOption('full', s.ambientOpts.full)
+          .addOption('med', s.ambientOpts.med)
+          .addOption('low', s.ambientOpts.low)
+          .addOption('off', s.ambientOpts.off)
           .setValue(this.plugin.settings.ambient)
           .onChange(async (value) => {
             this.plugin.settings.ambient = value;
@@ -2522,8 +2645,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Interactive Cosmic Horizon / 宇宙光光标跟随与切页涌动')
-      .setDesc('Shift the cosmic aurora focus subtly with pointer movement and swell when switching notes.')
+      .setName(s.interHorizonName)
+      .setDesc(s.interHorizonDesc)
       .addToggle((t) =>
         t.setValue(this.plugin.settings.interactiveHorizon).onChange(async (value) => {
           this.plugin.settings.interactiveHorizon = value;
@@ -2532,8 +2655,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Experimental WebGL2 Cosmic Shader / 实验性 WebGL2 宇宙光着色器')
-      .setDesc('Uses hardware WebGL2 instead of the default rock-solid CSS+JS Cosmic Horizon. Disabled by default for Electron GPU compatibility; auto-falls back if blank.')
+      .setName(s.webglName)
+      .setDesc(s.webglDesc)
       .addToggle((t) =>
         t.setValue(this.plugin.settings.enableWebGL).onChange(async (value) => {
           this.plugin.settings.enableWebGL = value;
@@ -2542,8 +2665,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Cursor Prismatic Rim Light / 1.5px 光标棱镜扫光')
-      .setDesc('Chromatic rim refraction following your pointer across modals, command palette, menus, callouts, and cards.')
+      .setName(s.rimName)
+      .setDesc(s.rimDesc)
       .addToggle((t) =>
         t.setValue(this.plugin.settings.enableRimLight).onChange(async (value) => {
           this.plugin.settings.enableRimLight = value;
@@ -2552,8 +2675,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Sidebar Glide Pill / 侧边栏阻尼滑行胶囊')
-      .setDesc('Spring-gliding highlight capsule when switching files or settings tabs.')
+      .setName(s.glideName)
+      .setDesc(s.glideDesc)
       .addToggle((t) =>
         t.setValue(this.plugin.settings.enableSidebarGlide).onChange(async (value) => {
           this.plugin.settings.enableSidebarGlide = value;
@@ -2562,8 +2685,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Reading Progress HUD / 状态栏阅读进度胶囊')
-      .setDesc('Show a compact optical reading progress pill in the status bar for scrollable notes.')
+      .setName(s.hudName)
+      .setDesc(s.hudDesc)
       .addToggle((t) =>
         t.setValue(this.plugin.settings.enableProgressHud).onChange(async (value) => {
           this.plugin.settings.enableProgressHud = value;
@@ -2572,8 +2695,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Reduce Motion / 减弱动效')
-      .setDesc('Pause animations and transitions for static minimalist focus.')
+      .setName(s.motionName)
+      .setDesc(s.motionDesc)
       .addToggle((t) =>
         t.setValue(this.plugin.settings.reducedMotion).onChange(async (value) => {
           this.plugin.settings.reducedMotion = value;
@@ -2582,12 +2705,10 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       );
 
     const orreryBox = containerEl.createDiv({ cls: 'op-settings-orrery-card' });
-    orreryBox.createEl('h4', { text: 'Built by Orrery AI · www.orrery-ai.com' });
-    orreryBox.createEl('p', {
-      text: 'Orrery Smoked Prism brings the local knowledge analytics & Knowledge Orbit framework from Orrery Desktop directly into Obsidian — 100% free, local-first, and open source.'
-    });
+    orreryBox.createEl('h4', { text: s.aboutTitle });
+    orreryBox.createEl('p', { text: s.aboutBody });
     const linkEl = orreryBox.createEl('a', {
-      text: 'Explore Orrery Desktop (https://www.orrery-ai.com/) ↗',
+      text: s.aboutLink,
       href: ORRERY_URL
     });
     linkEl.setAttr('target', '_blank');
@@ -2606,26 +2727,26 @@ class SmokedPrismPlugin extends Plugin {
     );
 
     if (this.settings.showDashboardRibbon) {
-      this._ribbonEl = this.addRibbonIcon('layout-dashboard', 'Open Orrery Vault Dashboard', () => {
+      this._ribbonEl = this.addRibbonIcon('layout-dashboard', 'Orrery Dashboard', () => {
         this.activateDashboard();
       });
     }
 
     this.addCommand({
       id: 'open-orrery-dashboard',
-      name: 'Open Orrery Vault Dashboard / 打开 Orrery 知识库仪表盘',
+      name: 'Orrery Dashboard',
       callback: () => this.activateDashboard()
     });
 
     this.addCommand({
       id: 'open-orrery-dashboard-health',
-      name: 'Open Orrery Vault Health / 打开 Orrery 知识库健康度',
+      name: 'Orrery Health',
       callback: () => this.activateDashboard('health')
     });
 
     this.addCommand({
       id: 'open-orrery-dashboard-writing',
-      name: 'Open Orrery Writing Analytics / 打开 Orrery 写作节奏分析',
+      name: 'Orrery Writing',
       callback: () => this.activateDashboard('writing')
     });
 
@@ -2853,6 +2974,15 @@ class SmokedPrismPlugin extends Plugin {
     this._updateProgressHud();
   }
 
+  refreshOpenDashboards() {
+    const leaves = this.app.workspace.getLeavesOfType(ORRERY_DASHBOARD_VIEW_TYPE) || [];
+    for (const leaf of leaves) {
+      if (leaf.view && typeof leaf.view.render === 'function' && leaf.view._mounted) {
+        leaf.view.render();
+      }
+    }
+  }
+
   async activateDashboard(tab) {
     const existing = this.app.workspace.getLeavesOfType(ORRERY_DASHBOARD_VIEW_TYPE);
     let leaf = existing && existing.length > 0 ? existing[0] : null;
@@ -3041,7 +3171,7 @@ class SmokedPrismPlugin extends Plugin {
       if (!existingBtn) {
         const btn = document.createElement('div');
         btn.className = 'empty-state-action op-empty-dash-btn';
-        btn.textContent = 'Orrery Vault Dashboard';
+        btn.textContent = 'Orrery Dashboard';
         btn.addEventListener('click', () => this.activateDashboard());
         list.appendChild(btn);
       }
