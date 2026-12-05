@@ -1,29 +1,31 @@
 # Orrery Smoked Prism (`v0.2.0`)
 
-> **Smoked Obsidian optical UI, interactive cosmic horizon aurora, 1.5px cursor-tracking prismatic rim sheen, and a built-in Orrery Vault Analytics Dashboard — crafted as a single-repo all-in-one plugin for Obsidian.**
+> **Smoked Obsidian optical UI, interactive cosmic horizon aurora, 1.5px cursor-tracking prismatic rim sheen, and a built-in Orrery Knowledge Orbit & Vault Analytics Dashboard — crafted as a single-repo all-in-one plugin for Obsidian.**
 >
-> **黑曜石烟熏光学界面 × 交互式宇宙极光地平线 × 1.5px 光标棱镜扫光 × 内置 Orrery 第二大脑数据仪表盘 —— 一键启用的 Obsidian 光学视觉与知识库看板套件。**
+> **黑曜石烟熏光学界面 × 交互式宇宙极光地平线 × 1.5px 光标棱镜扫光 × 内置 Orrery 今日知识轨道与第二大脑数据仪表盘 —— 一键启用的 Obsidian 光学视觉与知识库看板套件。**
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](./LICENSE)
 [![Obsidian Desktop](https://img.shields.io/badge/Obsidian-Desktop%201.6%2B-7C3AED.svg)](https://obsidian.md)
-[![Orrery Desktop](https://img.shields.io/badge/Orrery%20AI-orrery--ai.site-F59E0B.svg)](https://orrery-ai.site)
+[![Orrery Desktop](https://img.shields.io/badge/Orrery%20AI-www.orrery--ai.com-F59E0B.svg)](https://www.orrery-ai.com/)
 [![Install via BRAT](https://img.shields.io/badge/Install-BRAT-0EA5E9.svg)](#-installation-via-brat--通过-brat-一键安装)
 
 ---
 
-## 📊 Built-in Orrery Vault Dashboard / 内置 Orrery 第二大脑仪表盘
+## 📊 Built-in Orrery Vault Dashboard & Knowledge Orbit / 内置 Orrery 知识轨道与数据仪表盘
 
 Click the **left ribbon dashboard icon**, run `Open Orrery Vault Dashboard` from Command Palette, or click **Orrery Vault Dashboard** on any new empty tab to inspect your entire Obsidian Vault locally inside the Smoked Prism optical canvas:
 
-点击左侧栏 **仪表盘图标**、在命令面板执行 `Open Orrery Vault Dashboard`，或在新标签页点击 **Orrery Vault Dashboard**，即可在烟熏玻璃与宇宙极光画布上查看纯本地知识库三维指标看板：
+点击左侧栏 **仪表盘图标**、在命令面板执行 `Open Orrery Vault Dashboard`，或在新标签页点击 **Orrery Vault Dashboard**，即可在烟熏玻璃与宇宙极光画布上查看纯本地知识轨道与三维指标看板：
 
-| Smoked Obsidian Dark · Overview Tab | Warm Charcoal Amber · Health Diagnostics |
+| Smoked Obsidian Dark · Knowledge Orbit & Overview | Warm Charcoal Amber · Health & Quadrant Scatter |
 | :---: | :---: |
 | ![Orrery Vault Dashboard — Overview](./assets/preview-dashboard-overview.png) | ![Orrery Vault Dashboard — Health](./assets/preview-dashboard-health.png) |
 
-- **Overview / 总览**：6 KPI cards (Notes, Words, Links, Tags, Vault Size, Weekly Pace), 16-week dual-metric trend, Link Coverage donut, 365-day activity heatmap (`Notes` / `Words` switch), Folder Distribution donut, and Tag Pareto curve.
-- **Health / 健康度**：Composite Vault Health Score (0–100), Orphan Rate, Broken Links, Stale Rate (>180d), Freshness Heatbar, Word Count Histogram, Folder Link Density, Tag Vitality, and clickable **Orphan Notes** table.
-- **Writing / 写作节奏**：Current & Longest Streaks, 7-day / 30-day velocity, 24-week word output bars, Day-of-Week 7-axis Rhythm Radar, and clickable Recent Creation Timeline.
+- **Today in Orbit + Live Pulse Cards / 今日知识轨道与实时脉冲**：Visualizes your top Vault folders as glowing planets orbiting the official **Orrery** emblem (click any planet to filter the entire Dashboard!), paired with live cards for **New Arrivals (7D)**, **Active Links**, **Needs Review**, and 1-click **Continue Writing**.
+- **Dynamic Time-Range X-Axis / 时间轴真联动**：Switching between `30D` / `90D` / `1Y` / `All Time` dynamically re-buckets the X-axis across daily (30 days), weekly (13 weeks), and monthly (12–24 months) granularities and zooms the Activity Heatmap (`35D` / `91D` / `365D`).
+- **Overview / 总览**：6 KPI cards (Notes, Words, Links, Tags, Vault Size, Weekly Pace), dual-metric Output Trend, Link Coverage donut, Activity Heatmap (`Notes` / `Words`), Folder Distribution donut, and Tag Pareto curve.
+- **Health / 健康度**：Composite Vault Health Score (0–100), Orphan Rate, Broken Links, Stale Rate (>180d), Freshness Heatbar, Word Count Histogram, Folder Link Density, **2D Tag Health Quadrant Scatter** (*Popular & Stale vs. Fresh & Sparse*), and clickable **Orphan Notes** table.
+- **Writing / 写作节奏**：Current & Longest Streaks, 7-day / 30-day velocity, word output trend bars, Day-of-Week 7-axis Rhythm Radar, and clickable Recent Creation Timeline.
 - **100% Local & Zero Dependencies**：Scans Markdown files directly via Obsidian's native Vault & MetadataCache APIs — no cloud uploads, no external charting bundle bloat, and every Dashboard card inherits Smoked Prism's **1.5px prismatic cursor rim sheen**.
 
 ---
@@ -40,9 +42,9 @@ Click the **left ribbon dashboard icon**, run `Open Orrery Vault Dashboard` from
 
 ## 🪐 Built by Orrery AI / 来自 Orrery Desktop 的开源献礼
 
-The multi-dimensional Vault Health, Writing Rhythm, and Second Brain taxonomy framework powering **Orrery Vault Dashboard** originates from [**Orrery Desktop**](https://orrery-ai.site) — our AI-native Second Brain desktop workbench built around the **CODE** methodology (*Capture → Organize → Distill → Express*).
+The **Knowledge Orbit**, Vault Health diagnostics, Writing Rhythm analytics, and Second Brain taxonomy framework powering **Orrery Vault Dashboard** originate from [**Orrery Desktop**](https://www.orrery-ai.com/) — our AI-native Second Brain desktop workbench built around the **CODE** methodology (*Capture → Organize → Distill → Express*).
 
-- If you love this dashboard inside Obsidian and want full AI-assisted inbox triage, cross-note distillation, verifiable inline citations, and unified visual knowledge workflows, visit **[orrery-ai.site](https://orrery-ai.site)** to try **Orrery Desktop**!
+- If you love this dashboard inside Obsidian and want full AI-assisted inbox triage, cross-note distillation, verifiable inline citations, and unified visual knowledge workflows, visit **[www.orrery-ai.com](https://www.orrery-ai.com/)** to try **Orrery Desktop**!
 - Inside Obsidian, **Orrery Smoked Prism** remains 100% free, local-first, and open source under `GPL-3.0`.
 
 ---
@@ -57,7 +59,7 @@ Full license texts and upstream copyright notices are preserved in [`LICENSE`](.
 
 ## 🌟 Features / 核心特性
 
-- **Built-in Orrery Vault Analytics Dashboard** (`Overview` / `Health` / `Writing`) with interactive filters by time range and folder.
+- **Built-in Orrery Vault Analytics Dashboard & Knowledge Orbit** (`Overview` / `Health` / `Writing`) with interactive folder planet filtering and dynamic time-range X-axis scaling.
 - **4 Smoked Optical Palettes / 四套光学材质色板**：**Smoked Obsidian** & **Warm Charcoal** (Dark), **Daylight Crystal** & **Warm Alabaster** (Light).
 - **5 Accent Spectrum Tones / 五种棱镜强调色调**：`Follow`, `Cobalt`, `Iris`, `Amber`, `Mono`.
 - **Interactive Cosmic Horizon / 交互式宇宙极光地平线** + optional experimental WebGL2 shader with automatic pixel fallback.

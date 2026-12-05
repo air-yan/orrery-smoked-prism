@@ -3,8 +3,8 @@
   "name": "Orrery Smoked Prism",
   "version": "0.2.0",
   "minAppVersion": "1.6.0",
-  "description": "Smoked Obsidian optical UI, interactive cosmic horizon aurora, 1.5px prismatic rim sheen, and built-in Orrery Vault Analytics Dashboard for Obsidian — by Orrery AI (orrery-ai.site).",
+  "description": "Smoked Obsidian optical UI, cosmic horizon aurora, 1.5px prismatic rim sheen, and built-in Orrery Vault Dashboard & Knowledge Orbit Map for Obsidian — by Orrery AI (https://www.orrery-ai.com/).",
   "author": "Orrery AI (air-yan)",
-  "authorUrl": "https://orrery-ai.site",
+  "authorUrl": "https://www.orrery-ai.com/",
   "isDesktopOnly": true
 }
