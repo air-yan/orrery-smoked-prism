@@ -13,12 +13,13 @@
  */
 'use strict';
 
-const { Plugin, PluginSettingTab, Setting, ItemView } = require('obsidian');
+const { Plugin, PluginSettingTab, Setting, ItemView, Notice } = require('obsidian');
 
 const ORRERY_DASHBOARD_VIEW_TYPE = 'orrery-prism-dashboard';
 const ORRERY_URL = 'https://www.orrery-ai.com/';
 
 const DEFAULT_SETTINGS = {
+  uiMode: 'auto',          // 'auto' | 'always' | 'dashboard-only'
   palette: 'obsidian',     // 'obsidian' | 'warm'
   accent: 'follow',        // 'follow' | 'cobalt' | 'iris' | 'amber' | 'mono'
   corners: 'balanced',     // 'sharp' | 'balanced' | 'soft'
@@ -37,6 +38,7 @@ const DEFAULT_SETTINGS = {
 };
 
 const MANAGED_BODY_CLASSES = [
+  'op-ui-active',
   'op-palette-obsidian', 'op-palette-warm',
   'op-accent-follow', 'op-accent-cobalt', 'op-accent-iris', 'op-accent-amber', 'op-accent-mono',
   'op-corners-sharp', 'op-corners-balanced', 'op-corners-soft',
@@ -55,6 +57,8 @@ const RIM_SELECTORS = [
   '.search-input-container',
   '.op-dash-card'
 ].join(',');
+
+const DASHBOARD_RIM_SELECTOR = '.op-dash-card';
 
 const PROXIMITY_PAD = 200;
 const FRAME_INTERVAL_ACTIVE_MS = 33;
@@ -242,11 +246,11 @@ void main() {
             + (waveA * 0.65 + waveB * 0.35) * 0.24;
 
   float mouseDelta = uv.x - uMouseX;
-  float mouseLift = exp(-mouseDelta * mouseDelta * 18.0) * 0.10;
+  float mouseLift = exp(-mouseDelta * mouseDelta * 14.0) * 0.16;
 
   float h = y + 0.34 * jut + 0.10 * (fbm(vec2(px.x / 92.0 - t * 0.19, t * 0.13 + 3.0)) - 0.5) - mouseLift;
   float edgeMask = mix(0.32, 1.0, smoothstep(0.0, 0.28, uv.x) * (1.0 - smoothstep(0.72, 1.0, uv.x)));
-  float glow = exp(-max(h, 0.0) * max(h, 0.0) * 3.8) * (0.78 + 0.42 * curtain) * edgeMask;
+  float glow = exp(-max(h, 0.0) * max(h, 0.0) * 3.8) * (0.78 + 0.42 * curtain) * (1.0 + mouseLift * 1.4) * edgeMask;
 
   float basePhase = uv.x * 0.92 + t * 0.12 + 0.22 * fbm(q * 1.5);
   vec3 base = spectrumBaseDark(uSpectrum, basePhase);
@@ -360,7 +364,8 @@ class CosmicHorizonRenderer {
       alpha: true,
       premultipliedAlpha: true,
       antialias: false,
-      preserveDrawingBuffer: true,
+      preserveDrawingBuffer: false,
+      failIfMajorPerformanceCaveat: true,
       powerPreference: 'low-power'
     });
     if (!gl) return;
@@ -397,7 +402,9 @@ class CosmicHorizonRenderer {
       gl.deleteShader(vs);
       gl.deleteShader(fs);
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-        throw new Error(gl.getProgramInfoLog(program) || 'program link error');
+        const err = gl.getProgramInfoLog(program) || 'program link error';
+        gl.deleteProgram(program);
+        throw new Error(err);
       }
       gl.useProgram(program);
       const names = ['uRes', 'uDpr', 'uTime', 'uDark', 'uReach', 'uIntensity', 'uPresence', 'uPrism', 'uSurge', 'uSpectrum', 'uMouseX'];
@@ -427,8 +434,8 @@ class CosmicHorizonRenderer {
     if (!this.gl || this.gl.isContextLost()) return;
     const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
     const scale = rawDpr <= 1 ? 0.72 : Math.min(1.25, rawDpr * 0.65);
-    const w = Math.max(1, Math.round(cssWidth * scale));
-    const h = Math.max(1, Math.round(cssHeight * scale));
+    const w = Math.min(1440, Math.max(1, Math.round(cssWidth * scale)));
+    const h = Math.min(600, Math.max(1, Math.round(cssHeight * scale)));
     if (w !== this.width || h !== this.height) {
       this.width = w;
       this.height = h;
@@ -442,24 +449,28 @@ class CosmicHorizonRenderer {
   draw(params) {
     const gl = this.gl;
     if (!gl || !this.program || gl.isContextLost() || this.width <= 0 || this.height <= 0) return;
-    gl.viewport(0, 0, this.width, this.height);
-    gl.disable(gl.BLEND);
-    gl.disable(gl.DEPTH_TEST);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(this.program);
-    gl.uniform2f(this.u.uRes, this.width, this.height);
-    gl.uniform1f(this.u.uDpr, this.dpr);
-    gl.uniform1f(this.u.uTime, params.time);
-    gl.uniform1f(this.u.uDark, params.dark ? 1.0 : 0.0);
-    gl.uniform1f(this.u.uReach, params.reach);
-    gl.uniform1f(this.u.uIntensity, params.intensity);
-    gl.uniform1f(this.u.uPresence, params.presence);
-    gl.uniform1f(this.u.uPrism, params.prism);
-    gl.uniform1f(this.u.uSurge, params.surge);
-    gl.uniform1f(this.u.uSpectrum, params.spectrum);
-    gl.uniform1f(this.u.uMouseX, params.mouseX);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    try {
+      gl.viewport(0, 0, this.width, this.height);
+      gl.disable(gl.BLEND);
+      gl.disable(gl.DEPTH_TEST);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(this.program);
+      gl.uniform2f(this.u.uRes, this.width, this.height);
+      gl.uniform1f(this.u.uDpr, this.dpr);
+      gl.uniform1f(this.u.uTime, params.time);
+      gl.uniform1f(this.u.uDark, params.dark ? 1.0 : 0.0);
+      gl.uniform1f(this.u.uReach, params.reach);
+      gl.uniform1f(this.u.uIntensity, params.intensity);
+      gl.uniform1f(this.u.uPresence, params.presence);
+      gl.uniform1f(this.u.uPrism, params.prism);
+      gl.uniform1f(this.u.uSurge, params.surge);
+      gl.uniform1f(this.u.uSpectrum, params.spectrum);
+      gl.uniform1f(this.u.uMouseX, params.mouseX);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    } catch (e) {
+      console.warn('[Smoked Prism] WebGL2 draw failed:', e);
+    }
   }
 
   clear() {
@@ -491,8 +502,16 @@ class CosmicHorizonRenderer {
   }
 
   dispose() {
-    if (this.gl && this.program) {
-      this.gl.deleteProgram(this.program);
+    if (this.gl) {
+      try {
+        if (this.program && !this.gl.isContextLost()) {
+          this.gl.deleteProgram(this.program);
+        }
+        if (!this.gl.isContextLost()) {
+          const loseExt = this.gl.getExtension('WEBGL_lose_context');
+          if (loseExt) loseExt.loseContext();
+        }
+      } catch {}
     }
     this.canvas.width = 0;
     this.canvas.height = 0;
@@ -640,7 +659,7 @@ class VaultAnalyticsEngine {
       if (!activePaths.has(key)) this._wordCache.delete(key);
     }
 
-    const BATCH = 40;
+    const BATCH = 25;
     const records = new Array(files.length);
     for (let start = 0; start < files.length; start += BATCH) {
       const slice = files.slice(start, start + BATCH);
@@ -652,11 +671,15 @@ class VaultAnalyticsEngine {
           if (!force && cached && cached.mtime === stat.mtime) {
             words = cached.words;
           } else {
-            try {
-              const txt = await this.app.vault.cachedRead(file);
-              words = opCountWords(txt);
-            } catch {
-              words = Math.max(0, Math.round((stat.size || 0) / 5));
+            if ((stat.size || 0) > 200 * 1024) {
+              words = Math.max(1, Math.round(stat.size / 4));
+            } else {
+              try {
+                const txt = await this.app.vault.cachedRead(file);
+                words = opCountWords(txt);
+              } catch {
+                words = Math.max(0, Math.round((stat.size || 0) / 5));
+              }
             }
             this._wordCache.set(file.path, { mtime: stat.mtime, words });
           }
@@ -1954,6 +1977,19 @@ const SETTINGS_COPY = {
     langName: '界面语言',
     langDesc: '控制仪表盘与插件设置页的显示语言。',
     langOpts: { auto: '跟随 Obsidian（自动）', zh: '简体中文', en: 'English' },
+    uiModeName: 'UI 生效模式',
+    uiModeDesc: '控制全局光学界面的生效时机。推荐「自动避让」，切换其他 Obsidian 外观主题时自动退让不冲突。',
+    uiModeOpts: {
+      auto: '自动避让（默认主题 / Orrery 主题时启用）',
+      always: '始终开启 Orrery 光学界面',
+      'dashboard-only': '仅仪表盘（不改动全局外观）'
+    },
+    defaultThemeLabel: 'Default（默认）',
+    uiStatusActive: (theme) => `当前状态：Orrery 光学界面已启用（Obsidian 外观主题：${theme}）`,
+    uiStatusYield: (theme) => `当前状态：已自动避让，仅保留 Orrery 仪表盘（当前 Obsidian 主题：${theme}）`,
+    uiStatusDashOnly: '当前状态：仅仪表盘模式（全局外观与光效已关闭）',
+    toggleNoticeOn: 'Orrery 光学界面已开启',
+    toggleNoticeOff: '已切换为仅仪表盘模式（全局光学界面已关闭）',
     dashSection: 'Orrery 仪表盘',
     openName: '打开仪表盘',
     openDesc: '查看今日知识轨道、产出趋势、健康度评分与写作节律。',
@@ -2003,6 +2039,19 @@ const SETTINGS_COPY = {
     langName: 'Language',
     langDesc: 'Choose display language for settings and the Orrery Dashboard.',
     langOpts: { auto: 'Follow Obsidian (Auto)', zh: '简体中文', en: 'English' },
+    uiModeName: 'Optical UI Scope',
+    uiModeDesc: 'Choose when global optical UI styles apply. Auto yields cleanly whenever another Obsidian theme is active.',
+    uiModeOpts: {
+      auto: 'Auto (Active on Default or Orrery theme)',
+      always: 'Always On (Override Obsidian theme)',
+      'dashboard-only': 'Dashboard Only (Keep current theme)'
+    },
+    defaultThemeLabel: 'Default',
+    uiStatusActive: (theme) => `Status: Orrery Optical UI active (Obsidian theme: ${theme})`,
+    uiStatusYield: (theme) => `Status: Yielding to "${theme}" — Dashboard Only mode active`,
+    uiStatusDashOnly: 'Status: Dashboard Only (global UI & optics disabled)',
+    toggleNoticeOn: 'Orrery Optical UI enabled',
+    toggleNoticeOff: 'Switched to Dashboard Only (global optical UI off)',
     dashSection: 'Orrery Dashboard',
     openName: 'Open Orrery Dashboard',
     openDesc: 'Inspect Knowledge Orbit, output trends, vault health, and writing cadence.',
@@ -2612,6 +2661,27 @@ class SmokedPrismSettingTab extends PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
+    this._statusBannerEl = null;
+  }
+
+  updateUiStatus() {
+    if (!this._statusBannerEl || !this._statusBannerEl.isConnected) return;
+    const s = SETTINGS_COPY[opDetectLang(this.plugin.settings.language)];
+    const mode = this.plugin.settings.uiMode || 'auto';
+    const rawTheme = this.plugin._getObsidianThemeName();
+    const themeLabel = rawTheme || s.defaultThemeLabel;
+    const active = Boolean(this.plugin._uiActive);
+
+    if (mode === 'dashboard-only') {
+      this._statusBannerEl.textContent = s.uiStatusDashOnly;
+      this._statusBannerEl.classList.add('is-yielding');
+    } else if (!active) {
+      this._statusBannerEl.textContent = s.uiStatusYield(themeLabel);
+      this._statusBannerEl.classList.add('is-yielding');
+    } else {
+      this._statusBannerEl.textContent = s.uiStatusActive(themeLabel);
+      this._statusBannerEl.classList.remove('is-yielding');
+    }
   }
 
   display() {
@@ -2641,6 +2711,25 @@ class SmokedPrismSettingTab extends PluginSettingTab {
             this.display();
           })
       );
+
+    new Setting(containerEl)
+      .setName(s.uiModeName)
+      .setDesc(s.uiModeDesc)
+      .addDropdown((dd) =>
+        dd
+          .addOption('auto', s.uiModeOpts.auto)
+          .addOption('always', s.uiModeOpts.always)
+          .addOption('dashboard-only', s.uiModeOpts['dashboard-only'])
+          .setValue(this.plugin.settings.uiMode || 'auto')
+          .onChange(async (value) => {
+            this.plugin.settings.uiMode = value;
+            await this.plugin.saveSettings();
+            this.updateUiStatus();
+          })
+      );
+
+    this._statusBannerEl = containerEl.createDiv({ cls: 'op-settings-ui-status' });
+    this.updateUiStatus();
 
     containerEl.createEl('h3', { text: s.dashSection });
 
@@ -2879,6 +2968,25 @@ class SmokedPrismPlugin extends Plugin {
       callback: () => this.activateDashboard('writing')
     });
 
+    this.addCommand({
+      id: 'toggle-orrery-ui',
+      name: 'Orrery: Toggle Optical UI',
+      callback: async () => {
+        const s = SETTINGS_COPY[opDetectLang(this.settings.language)];
+        if (this._uiActive) {
+          this.settings.uiMode = 'dashboard-only';
+          await this.saveSettings();
+          new Notice(s.toggleNoticeOff);
+        } else {
+          const theme = this._getObsidianThemeName();
+          this.settings.uiMode = (!theme || /orrery/i.test(theme)) ? 'auto' : 'always';
+          await this.saveSettings();
+          new Notice(s.toggleNoticeOn);
+        }
+        if (this._settingTab) this._settingTab.updateUiStatus();
+      }
+    });
+
     this._rimRafId = 0;
     this._horizonRafId = 0;
     this._scrollRafId = 0;
@@ -2890,20 +2998,29 @@ class SmokedPrismPlugin extends Plugin {
     this._lastX = -9999;
     this._lastY = -9999;
     this._mouseNormX = 0.5;
+    this._smoothMouseX = 0.5;
     this._activeTargets = new Set();
     this._surgeAt = 0;
     this._lastCosmicDrawAt = 0;
     this._startAt = performance.now();
     this._focused = typeof document !== 'undefined' ? !document.hidden : true;
 
+    this._uiActive = false;
     this._cosmicHost = null;
     this._cosmicCanvas = null;
+    this._cssHorizonEl = null;
     this._renderer = null;
     this._ro = null;
     this._onContextLost = null;
     this._onContextRestored = null;
+    this._glContextLost = false;
+    this._glLostCount = 0;
+    this._glDisabledForSession = false;
+    this._glRestoreTimer = 0;
+    this._lastBodyVisualKey = '';
 
-    this.addSettingTab(new SmokedPrismSettingTab(this.app, this));
+    this._settingTab = new SmokedPrismSettingTab(this.app, this);
+    this.addSettingTab(this._settingTab);
 
     // Status bar reading progress HUD pill
     this._statusEl = this.addStatusBarItem();
@@ -2915,15 +3032,13 @@ class SmokedPrismPlugin extends Plugin {
 
     document.body.classList.remove('op-optics-gl');
     this._applySettingsToBody();
-    if (this.settings.enableWebGL) {
-      this._mountCosmicHorizon();
-    }
+    this._syncUiActiveState();
 
     this._onPointerMove = (evt) => {
       if (!this._focused && !document.hidden) {
         this._focused = true;
         document.body.classList.remove('op-win-blur');
-        if (this.settings.enableWebGL) this._kickCosmicLoop();
+        if (this._isWebGLActive()) this._kickCosmicLoop();
       }
       // Skip all DOM queries & style writes while dragging, selecting text, or drawing in Excalidraw/Canvas
       if (evt.buttons !== 0) return;
@@ -2932,11 +3047,16 @@ class SmokedPrismPlugin extends Plugin {
       this._lastY = evt.clientY;
 
       const now = performance.now();
-      const activeView = this.app.workspace.activeLeaf && this.app.workspace.activeLeaf.view;
+      const rootLeaf =
+        (this.app.workspace.getMostRecentLeaf && this.app.workspace.rootSplit
+          ? this.app.workspace.getMostRecentLeaf(this.app.workspace.rootSplit)
+          : null) || this.app.workspace.activeLeaf;
+      const activeView = rootLeaf && rootLeaf.view;
       const viewType = activeView && typeof activeView.getViewType === 'function' ? activeView.getViewType() : '';
       const isTextOrEmpty = viewType === 'markdown' || viewType === 'empty' || viewType === ORRERY_DASHBOARD_VIEW_TYPE;
+      const glActive = this._isWebGLActive();
 
-      if (isTextOrEmpty && (this.settings.enableWebGL || (this.settings.interactiveHorizon && now - this._lastHorizonMoveAt >= 80))) {
+      if (this._uiActive && isTextOrEmpty && this.settings.interactiveHorizon && !this.settings.reducedMotion && (glActive || now - this._lastHorizonMoveAt >= 33)) {
         const rootEl = this._cosmicHost || this._getRootSplit();
         if (rootEl) {
           const r = rootEl.getBoundingClientRect();
@@ -2944,15 +3064,15 @@ class SmokedPrismPlugin extends Plugin {
             this._mouseNormX = Math.max(0, Math.min(1, (evt.clientX - r.left) / r.width));
           }
         }
-        if (this.settings.interactiveHorizon && !this.settings.enableWebGL && !this._horizonRafId) {
+        if (!glActive && !this._horizonRafId) {
           this._horizonRafId = window.requestAnimationFrame(() => {
             this._horizonRafId = 0;
             this._lastHorizonMoveAt = performance.now();
-            const nextPct = Math.round(15 + this._mouseNormX * 70);
-            if (Math.abs(nextPct - this._lastMousePct) >= 2) {
-              const split = this._getRootSplit();
-              if (split) {
-                split.style.setProperty('--op-mouse-x', `${nextPct}%`);
+            const nextPct = Math.round((8 + this._mouseNormX * 84) * 10) / 10;
+            if (Math.abs(nextPct - this._lastMousePct) >= 0.5) {
+              const cssLayer = this._ensureCssHorizon();
+              if (cssLayer) {
+                cssLayer.style.setProperty('--op-mouse-x', `${nextPct}%`);
                 this._lastMousePct = nextPct;
               }
             }
@@ -2971,13 +3091,29 @@ class SmokedPrismPlugin extends Plugin {
     this._onFocusChange = () => {
       this._focused = !document.hidden && document.hasFocus();
       document.body.classList.toggle('op-win-blur', !this._focused);
-      if (this._focused && this.settings.enableWebGL) {
-        this._kickCosmicLoop();
+      if (!this._focused) {
+        if (this._cosmicRafId) {
+          window.cancelAnimationFrame(this._cosmicRafId);
+          this._cosmicRafId = 0;
+        }
+        return;
+      }
+      if (this._uiActive && this.settings.enableWebGL && !this._glDisabledForSession) {
+        if (this._renderer && this._renderer.gl && this._renderer.gl.isContextLost() && !this._glContextLost) {
+          this._unmountCosmicHorizon();
+          if (this._glLostCount < 2) {
+            this._mountCosmicHorizon();
+          }
+        } else if (!this._renderer && !this._glContextLost && this._glLostCount < 2) {
+          this._mountCosmicHorizon();
+        } else if (this._isWebGLActive()) {
+          this._kickCosmicLoop();
+        }
       }
     };
 
     this._onSidebarPointerDown = (evt) => {
-      if (evt.button !== 0 || !this.settings.enableSidebarGlide || this.settings.reducedMotion) return;
+      if (!this._uiActive || evt.button !== 0 || !this.settings.enableSidebarGlide || this.settings.reducedMotion) return;
       const target = evt.target && evt.target.closest
         ? evt.target.closest('.nav-file-title, .vertical-tab-nav-item, .obsidian-vertical-tabs-container .tree-item.is-tab:not(.is-slot) > .tree-item-self, .nn-file-item, .nn-nav-item, .nn-navitem')
         : null;
@@ -3026,7 +3162,7 @@ class SmokedPrismPlugin extends Plugin {
     };
 
     this._onScroll = () => {
-      if (!this.settings.enableProgressHud) return;
+      if (!this._uiActive || !this.settings.enableProgressHud) return;
       if (!this._scrollRafId) {
         this._scrollRafId = window.requestAnimationFrame(() => {
           this._scrollRafId = 0;
@@ -3045,17 +3181,31 @@ class SmokedPrismPlugin extends Plugin {
     document.addEventListener('pointerdown', this._onSidebarPointerDown, { passive: true, capture: true });
 
     this._bodyObserver = new MutationObserver(() => {
-      if (this.settings.enableWebGL) {
-        this._resizeCosmic();
-        this._drawCosmicFrame(performance.now(), true);
-        this._kickCosmicLoop();
-      }
+      if (!this._isWebGLActive()) return;
+      const nextKey = this._getBodyVisualKey();
+      if (nextKey === this._lastBodyVisualKey) return;
+      this._lastBodyVisualKey = nextKey;
+      this._resizeCosmic();
+      this._drawCosmicFrame(performance.now(), true);
+      this._kickCosmicLoop();
     });
     this._bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     this.registerEvent(
+      this.app.workspace.on('css-change', () => {
+        this._syncUiActiveState();
+        if (this._settingTab) this._settingTab.updateUiStatus();
+      })
+    );
+
+    this.registerEvent(
       this.app.workspace.on('active-leaf-change', () => {
-        if (this.settings.enableWebGL) this._mountCosmicHorizon();
+        if (this._uiActive) {
+          this._ensureCssHorizon();
+          if (this.settings.enableWebGL && !this._glDisabledForSession && !this._glContextLost) {
+            this._mountCosmicHorizon();
+          }
+        }
         this._syncEmptyStateClass();
         this._triggerCosmicSurge();
         this._updateProgressHud();
@@ -3064,17 +3214,21 @@ class SmokedPrismPlugin extends Plugin {
 
     this.registerEvent(
       this.app.workspace.on('layout-change', () => {
-        if (this.settings.enableWebGL) this._mountCosmicHorizon();
+        if (this._uiActive) {
+          this._ensureCssHorizon();
+          if (this.settings.enableWebGL && !this._glDisabledForSession && !this._glContextLost) {
+            this._mountCosmicHorizon();
+          }
+        }
         this._syncEmptyStateClass();
         this._updateProgressHud();
       })
     );
 
     this.app.workspace.onLayoutReady(() => {
-      if (this.settings.enableWebGL) this._mountCosmicHorizon();
-      this._syncEmptyStateClass();
+      this._syncUiActiveState();
       this._triggerCosmicSurge();
-      this._updateProgressHud();
+      if (this._settingTab) this._settingTab.updateUiStatus();
     });
 
     this._syncEmptyStateClass();
@@ -3084,17 +3238,22 @@ class SmokedPrismPlugin extends Plugin {
   async saveSettings() {
     await this.saveData(this.settings);
     this._applySettingsToBody();
+    if (this.settings.enableWebGL) {
+      this._glDisabledForSession = false;
+      this._glLostCount = 0;
+      this._glContextLost = false;
+    }
+    this._syncUiActiveState();
     if (!this.settings.interactiveHorizon || this.settings.enableWebGL || this.settings.reducedMotion) {
-      const split = this._getRootSplit();
-      if (split) split.style.removeProperty('--op-mouse-x');
+      if (this._cssHorizonEl) this._cssHorizonEl.style.removeProperty('--op-mouse-x');
+      this._lastMousePct = 54;
+      this._mouseNormX = 0.5;
+      this._smoothMouseX = 0.5;
       document.body.classList.remove('op-cosmic-surge');
     }
-    if (this.settings.enableWebGL) {
-      this._mountCosmicHorizon();
+    if (this._isWebGLActive()) {
       this._drawCosmicFrame(performance.now(), true);
       this._kickCosmicLoop();
-    } else {
-      this._unmountCosmicHorizon();
     }
     if (!this.settings.enableRimLight) {
       this._clearAllRims();
@@ -3125,9 +3284,134 @@ class SmokedPrismPlugin extends Plugin {
     }
   }
 
+  _getObsidianThemeName() {
+    const customCss = this.app && this.app.customCss;
+    if (customCss && typeof customCss.theme === 'string') {
+      return customCss.theme.trim();
+    }
+    if (this.app && this.app.vault && typeof this.app.vault.getConfig === 'function') {
+      const cfgTheme = this.app.vault.getConfig('cssTheme');
+      if (typeof cfgTheme === 'string') return cfgTheme.trim();
+    }
+    return '';
+  }
+
+  _shouldEnableOpticalUI() {
+    const mode = (this.settings && this.settings.uiMode) || 'auto';
+    if (mode === 'dashboard-only') return false;
+    if (mode === 'always') return true;
+    const theme = this._getObsidianThemeName();
+    return !theme || /orrery/i.test(theme);
+  }
+
+  _removeCssHorizon() {
+    if (this._horizonRafId) {
+      window.cancelAnimationFrame(this._horizonRafId);
+      this._horizonRafId = 0;
+    }
+    if (this._cssHorizonEl && this._cssHorizonEl.parentNode) {
+      this._cssHorizonEl.parentNode.removeChild(this._cssHorizonEl);
+    }
+    this._cssHorizonEl = null;
+    this._lastMousePct = 54;
+    this._mouseNormX = 0.5;
+    this._smoothMouseX = 0.5;
+  }
+
+  _syncUiActiveState() {
+    const nextActive = this._shouldEnableOpticalUI();
+    this._uiActive = nextActive;
+    document.body.classList.toggle('op-ui-active', nextActive);
+
+    if (!nextActive) {
+      this._unmountCosmicHorizon();
+      this._removeCssHorizon();
+      document.body.classList.remove('op-cosmic-surge', 'op-empty-active');
+      if (this._surgeTimer) {
+        window.clearTimeout(this._surgeTimer);
+        this._surgeTimer = 0;
+      }
+      for (const el of Array.from(this._activeTargets)) {
+        if (!el.isConnected || !el.matches(DASHBOARD_RIM_SELECTOR)) {
+          if (el.isConnected) {
+            el.style.setProperty('--op-px', '-9999px');
+            el.style.setProperty('--op-py', '-9999px');
+          }
+          this._activeTargets.delete(el);
+        }
+      }
+      for (const el of document.querySelectorAll('[data-op-prism-rim="1"]')) {
+        if (!el.matches(DASHBOARD_RIM_SELECTOR)) {
+          el.removeAttribute('data-op-prism-rim');
+          el.style.removeProperty('--op-px');
+          el.style.removeProperty('--op-py');
+        }
+      }
+      this._updateProgressHud();
+      return;
+    }
+
+    this._ensureCssHorizon();
+    if (this.settings.enableWebGL && !this._glDisabledForSession && !this._glContextLost) {
+      this._mountCosmicHorizon();
+    } else {
+      this._unmountCosmicHorizon();
+    }
+    this._syncEmptyStateClass();
+    this._updateProgressHud();
+  }
+
   _getRootSplit() {
     return (this.app.workspace && this.app.workspace.rootSplit && this.app.workspace.rootSplit.containerEl) ||
       document.querySelector('.workspace-split.mod-root');
+  }
+
+  _isWebGLActive() {
+    return Boolean(
+      this._uiActive &&
+      this.settings.enableWebGL &&
+      !this._glDisabledForSession &&
+      !this._glContextLost &&
+      this._renderer &&
+      this._renderer.available
+    );
+  }
+
+  _ensureCssHorizon() {
+    if (!this._uiActive) return null;
+    const rootSplit = this._getRootSplit();
+    if (!rootSplit) return null;
+    if (this._cssHorizonEl && this._cssHorizonEl.parentElement === rootSplit) {
+      return this._cssHorizonEl;
+    }
+    if (this._cssHorizonEl && this._cssHorizonEl.isConnected) {
+      rootSplit.insertBefore(this._cssHorizonEl, rootSplit.firstChild);
+      return this._cssHorizonEl;
+    }
+    const existing = rootSplit.querySelector(':scope > .op-horizon-css');
+    if (existing) {
+      this._cssHorizonEl = existing;
+      return existing;
+    }
+    const el = document.createElement('div');
+    el.className = 'op-horizon-css';
+    el.setAttribute('aria-hidden', 'true');
+    rootSplit.insertBefore(el, rootSplit.firstChild);
+    this._cssHorizonEl = el;
+    return el;
+  }
+
+  _getBodyVisualKey() {
+    const cl = document.body.classList;
+    return [
+      cl.contains('theme-light') ? 'L' : 'D',
+      cl.contains('op-palette-warm') ? 'W' : 'O',
+      cl.contains('op-accent-mono') ? '5' : cl.contains('op-accent-amber') ? '4' : cl.contains('op-accent-iris') ? '3' : cl.contains('op-accent-cobalt') ? '2' : '0',
+      cl.contains('op-horizon-off') ? '0' : cl.contains('op-horizon-subtle') ? '1' : cl.contains('op-horizon-cosmic') ? '3' : '2',
+      cl.contains('op-ambient-off') ? '0' : '1',
+      cl.contains('op-motion-reduced') ? 'R' : 'N',
+      cl.contains('op-empty-active') ? 'E' : 'F'
+    ].join('');
   }
 
   _applySettingsToBody() {
@@ -3151,7 +3435,7 @@ class SmokedPrismPlugin extends Plugin {
   }
 
   _mountCosmicHorizon() {
-    if (!this.settings.enableWebGL) return;
+    if (!this._uiActive || !this.settings.enableWebGL || this._glDisabledForSession || this._glContextLost) return;
     const rootSplit = this._getRootSplit();
     if (!rootSplit) return;
 
@@ -3160,11 +3444,14 @@ class SmokedPrismPlugin extends Plugin {
     }
 
     if (this._cosmicHost && this._cosmicHost.isConnected) {
-      rootSplit.insertBefore(this._cosmicHost, rootSplit.firstChild);
-      this._resizeCosmic();
-      this._drawCosmicFrame(performance.now(), true);
-      this._kickCosmicLoop();
-      return;
+      if (this._renderer && this._renderer.available) {
+        rootSplit.insertBefore(this._cosmicHost, rootSplit.firstChild);
+        this._resizeCosmic();
+        this._drawCosmicFrame(performance.now(), true);
+        this._kickCosmicLoop();
+        return;
+      }
+      this._unmountCosmicHorizon();
     }
 
     const host = document.createElement('div');
@@ -3181,6 +3468,7 @@ class SmokedPrismPlugin extends Plugin {
     if (!renderer.available) {
       host.remove();
       document.body.classList.remove('op-optics-gl');
+      this._ensureCssHorizon();
       return;
     }
 
@@ -3190,16 +3478,59 @@ class SmokedPrismPlugin extends Plugin {
         window.cancelAnimationFrame(this._cosmicRafId);
         this._cosmicRafId = 0;
       }
+      this._glContextLost = true;
+      this._glLostCount += 1;
+      host.style.display = 'none';
       document.body.classList.remove('op-optics-gl');
+      this._ensureCssHorizon();
+      if (this._glRestoreTimer) {
+        window.clearTimeout(this._glRestoreTimer);
+        this._glRestoreTimer = 0;
+      }
+      if (this._glLostCount >= 2) {
+        this._glDisabledForSession = true;
+        console.warn('[Smoked Prism] WebGL2 context lost repeatedly; falling back to CSS cosmic horizon for this session.');
+        this._unmountCosmicHorizon();
+        return;
+      }
+      console.warn('[Smoked Prism] WebGL2 context lost (e.g. GPU switch or sleep/wake); temporarily using CSS cosmic horizon.');
+      this._glRestoreTimer = window.setTimeout(() => {
+        this._glRestoreTimer = 0;
+        if (this._glContextLost) {
+          console.warn('[Smoked Prism] WebGL2 context did not restore in time; unmounting to stay on CSS cosmic horizon.');
+          this._unmountCosmicHorizon();
+        }
+      }, 4000);
     };
     this._onContextRestored = () => {
-      renderer.restore();
-      if (renderer.available) {
-        document.body.classList.add('op-optics-gl');
-        this._resizeCosmic();
-        this._drawCosmicFrame(performance.now(), true);
-        this._kickCosmicLoop();
+      if (this._glRestoreTimer) {
+        window.clearTimeout(this._glRestoreTimer);
+        this._glRestoreTimer = 0;
       }
+      if (!this.settings.enableWebGL || this._glDisabledForSession || this._renderer !== renderer) {
+        this._unmountCosmicHorizon();
+        return;
+      }
+      renderer.restore();
+      if (!renderer.available) {
+        this._glDisabledForSession = true;
+        this._unmountCosmicHorizon();
+        return;
+      }
+      this._glContextLost = false;
+      host.style.display = '';
+      document.body.classList.add('op-optics-gl');
+      this._lastBodyVisualKey = this._getBodyVisualKey();
+      this._resizeCosmic();
+      this._drawCosmicFrame(performance.now(), true);
+      const restoredProfile = this._readCosmicProfile();
+      if (restoredProfile.presence > 0.01 && renderer.width > 4 && renderer.height > 4 && !renderer.hasVisibleOutput()) {
+        console.warn('[Smoked Prism] Restored WebGL2 context rendered blank; falling back to CSS cosmic horizon for this session.');
+        this._glDisabledForSession = true;
+        this._unmountCosmicHorizon();
+        return;
+      }
+      this._kickCosmicLoop();
     };
     canvas.addEventListener('webglcontextlost', this._onContextLost, false);
     canvas.addEventListener('webglcontextrestored', this._onContextRestored, false);
@@ -3207,7 +3538,9 @@ class SmokedPrismPlugin extends Plugin {
     this._cosmicHost = host;
     this._cosmicCanvas = canvas;
     this._renderer = renderer;
+    this._glContextLost = false;
     document.body.classList.add('op-optics-gl');
+    this._lastBodyVisualKey = this._getBodyVisualKey();
 
     this._ro = new ResizeObserver(() => {
       this._resizeCosmic();
@@ -3228,6 +3561,11 @@ class SmokedPrismPlugin extends Plugin {
   }
 
   _unmountCosmicHorizon() {
+    if (this._glRestoreTimer) {
+      window.clearTimeout(this._glRestoreTimer);
+      this._glRestoreTimer = 0;
+    }
+    this._glContextLost = false;
     if (this._cosmicRafId) {
       window.cancelAnimationFrame(this._cosmicRafId);
       this._cosmicRafId = 0;
@@ -3267,7 +3605,8 @@ class SmokedPrismPlugin extends Plugin {
   }
 
   _triggerCosmicSurge() {
-    if (this.settings.enableWebGL) {
+    if (!this._uiActive) return;
+    if (this._isWebGLActive()) {
       this._surgeAt = performance.now();
       this._kickCosmicLoop();
       return;
@@ -3284,7 +3623,7 @@ class SmokedPrismPlugin extends Plugin {
   _syncEmptyStateClass() {
     const activeView = this.app.workspace.activeLeaf && this.app.workspace.activeLeaf.view;
     const isEmpty = Boolean(activeView && activeView.getViewType() === 'empty');
-    document.body.classList.toggle('op-empty-active', isEmpty);
+    document.body.classList.toggle('op-empty-active', Boolean(this._uiActive && isEmpty));
 
     const leaves = this.app.workspace.getLeavesOfType('empty') || [];
     for (const leaf of leaves) {
@@ -3375,6 +3714,9 @@ class SmokedPrismPlugin extends Plugin {
     const breathe = p.reduced ? 0 : 0.04 * Math.sin(elapsedSec * 1.15);
     const surgeBoost = surge > 0 ? (p.dark ? 0.10 : 0.12) * Math.sin(surge * Math.PI) : 0;
 
+    const targetMouseX = (this.settings.interactiveHorizon && !p.reduced) ? this._mouseNormX : 0.5;
+    this._smoothMouseX = force ? targetMouseX : this._smoothMouseX + (targetMouseX - this._smoothMouseX) * 0.16;
+
     this._renderer.draw({
       time: elapsedSec,
       dark: p.dark,
@@ -3384,7 +3726,7 @@ class SmokedPrismPlugin extends Plugin {
       prism: p.prism,
       surge,
       spectrum: p.spectrum,
-      mouseX: this._mouseNormX
+      mouseX: this._smoothMouseX
     });
   }
 
@@ -3417,7 +3759,8 @@ class SmokedPrismPlugin extends Plugin {
     const y = this._lastY;
     const nextActive = new Set();
 
-    const candidates = document.querySelectorAll(RIM_SELECTORS);
+    const selector = this._uiActive ? RIM_SELECTORS : DASHBOARD_RIM_SELECTOR;
+    const candidates = document.querySelectorAll(selector);
     for (let i = 0; i < candidates.length; i++) {
       const el = candidates[i];
       if (!el.isConnected) continue;
@@ -3461,7 +3804,7 @@ class SmokedPrismPlugin extends Plugin {
 
   _updateProgressHud() {
     if (!this._statusEl) return;
-    if (!this.settings.enableProgressHud) {
+    if (!this._uiActive || !this.settings.enableProgressHud) {
       this._statusEl.setAttribute('hidden', '');
       return;
     }
@@ -3513,11 +3856,20 @@ class SmokedPrismPlugin extends Plugin {
       window.clearTimeout(this._surgeTimer);
       this._surgeTimer = 0;
     }
+    if (this._glRestoreTimer) {
+      window.clearTimeout(this._glRestoreTimer);
+      this._glRestoreTimer = 0;
+    }
     if (this._horizonRafId) window.cancelAnimationFrame(this._horizonRafId);
     if (this._rimRafId) window.cancelAnimationFrame(this._rimRafId);
     if (this._scrollRafId) window.cancelAnimationFrame(this._scrollRafId);
 
     this._unmountCosmicHorizon();
+
+    if (this._cssHorizonEl && this._cssHorizonEl.parentNode) {
+      this._cssHorizonEl.parentNode.removeChild(this._cssHorizonEl);
+    }
+    this._cssHorizonEl = null;
 
     const split = this._getRootSplit();
     if (split) split.style.removeProperty('--op-mouse-x');
@@ -3527,7 +3879,7 @@ class SmokedPrismPlugin extends Plugin {
       el.style.removeProperty('--op-px');
       el.style.removeProperty('--op-py');
     }
-    for (const el of document.querySelectorAll('.op-sidebar-glide-pill, .op-empty-dash-btn, .op-dash-tooltip')) {
+    for (const el of document.querySelectorAll('.op-horizon-css, .op-sidebar-glide-pill, .op-empty-dash-btn, .op-dash-tooltip')) {
       el.remove();
     }
 
