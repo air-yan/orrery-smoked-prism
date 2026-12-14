@@ -1,4 +1,4 @@
-# Orrery Smoked Prism (`v0.2.1`)
+# Orrery Smoked Prism (`v0.2.2`)
 
 [English](./README.md) · **简体中文**
 
@@ -84,9 +84,17 @@
 
 ---
 
+## 隐私与合规披露
+
+- **100% 纯本地离线运行**：所有知识库分析、图表与光学动效均完全在本地通过 Obsidian 原生 Vault 与 MetadataCache 接口运行。
+- **零遥测、零网络请求**：本插件不发起任何网络请求，不包含客户端或服务端遥测，无需登录账号或付费。
+- **插件内产品链接**：指向 [**Orrery Desktop**](https://www.orrery-ai.com/) 的静态介绍链接仅出现在本插件自身的仪表盘与设置页面内。
+
+---
+
 ## 致敬与致谢
 
-**Orrery Smoked Prism** 是面向 Obsidian 社区的跨生态致敬之作，视觉灵感与基础光学质感源自 [**Obsidian Prism (`RMvdesi/obsidian-prism`)**](https://github.com/RMvdesi/obsidian-prism) 及其上游开源项目 [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style)。
+**Orrery Smoked Prism** 是面向 Obsidian 社区的独立开源插件，视觉灵感与基础光学质感源自 [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) 及其上游开源项目 [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style)。上述两个上游项目均为 Antigravity 桌面端 UI 项目（并非 Obsidian 社区插件或主题）。
 
 完整的开源协议文本与上游版权声明均完整保留在 [`LICENSE`](./LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) 中。
 

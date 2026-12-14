@@ -2930,3 +2930,126 @@ body.theme-light .op-dash-card {
   border-color: var(--op-border-2);
   color: var(--op-fg-muted);
 }
+
+.op-is-hidden {
+  display: none !important;
+}
+
+.op-dash-brand-svg {
+  flex-shrink: 0;
+  color: currentColor;
+}
+
+.op-dash-brand-svg.is-inverse {
+  color: #F8FAF2;
+}
+
+.op-dash-orbit-core-svg {
+  color: var(--op-fg);
+}
+
+.op-dash-ring-svg {
+  max-width: var(--op-ring-size, 152px);
+  margin: 0 auto;
+}
+
+.op-dash-score-svg {
+  flex-shrink: 0;
+}
+
+.op-dash-heatmap-svg {
+  max-height: 190px;
+}
+
+.op-dash-radar-svg {
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.op-dash-fresh-legend.is-center {
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.op-dash-fresh-legend.is-end {
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.op-dash-legend-dot {
+  background-color: var(--op-dot-color, var(--op-accent));
+}
+
+.op-dash-legend-dot.is-scale-0 {
+  background-color: color-mix(in srgb, var(--op-fg) 6%, transparent);
+  border: 1px solid var(--op-border-1);
+  border-radius: 2px;
+}
+
+.op-dash-legend-dot.is-scale-1 {
+  background-color: color-mix(in srgb, var(--op-accent) 30%, transparent);
+  border-radius: 2px;
+}
+
+.op-dash-legend-dot.is-scale-2 {
+  background-color: color-mix(in srgb, var(--op-accent) 56%, transparent);
+  border-radius: 2px;
+}
+
+.op-dash-legend-dot.is-scale-3 {
+  background-color: color-mix(in srgb, var(--op-accent) 82%, transparent);
+  border-radius: 2px;
+}
+
+.op-dash-legend-dot.is-scale-4 {
+  background-color: var(--op-accent);
+  border-radius: 2px;
+}
+
+.op-dash-fresh-seg {
+  width: var(--op-seg-w, 0%);
+  background-color: var(--op-seg-bg, var(--op-accent));
+}
+
+.op-dash-density-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.op-dash-density-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.op-dash-density-count {
+  color: var(--op-fg-faint);
+}
+
+.op-dash-density-val {
+  color: var(--op-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.op-dash-density-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--op-k0);
+  border: 1px solid var(--op-border-1);
+  overflow: hidden;
+}
+
+.op-dash-density-fill {
+  height: 100%;
+  width: var(--op-bar-w, 0%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--op-prism-cobalt), var(--op-accent));
+}
+
+.op-settings-orrery-title {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--op-fg);
+}
