@@ -16,7 +16,7 @@
 module.exports = (function () {
   const obsidian = require('obsidian');
   const ObsidianPlugin = obsidian.Plugin;
-  const { PluginSettingTab, Setting, ItemView, Notice } = obsidian;
+  const { PluginSettingTab, Setting, ItemView, Notice, getLanguage } = obsidian;
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   function svgEl(doc, tag, attrs, children) {
@@ -2296,8 +2296,8 @@ const SETTINGS_COPY = {
 function opDetectLang(pref) {
   if (pref === 'zh' || pref === 'en') return pref;
   try {
-    const loc = (window.moment && typeof window.moment.locale === 'function' && window.moment.locale()) ||
-      window.localStorage.getItem('language') ||
+    const loc = (typeof getLanguage === 'function' && getLanguage()) ||
+      (window.moment && typeof window.moment.locale === 'function' && window.moment.locale()) ||
       navigator.language ||
       'en';
     return String(loc).toLowerCase().startsWith('zh') ? 'zh' : 'en';
@@ -2310,7 +2310,7 @@ class OrreryDashboardView extends ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
-    this.activeTab = (plugin.settings && plugin.settings.dashboardDefaultTab) || 'overview';
+    this.activeTab = (plugin.pluginSettings && plugin.pluginSettings.dashboardDefaultTab) || 'overview';
     this.filters = { timeRange: 'all', folder: 'all', dateMode: 'active' };
     this.heatmapMode = 'notes';
     this._tooltipEl = null;
@@ -2333,7 +2333,7 @@ class OrreryDashboardView extends ItemView {
     this._mounted = true;
     const root = this.contentEl;
     root.empty();
-    const lang = opDetectLang(this.plugin.settings && this.plugin.settings.language);
+    const lang = opDetectLang(this.plugin.pluginSettings && this.plugin.pluginSettings.language);
     const t = DASH_COPY[lang];
     const shell = root.createDiv({ cls: 'op-dash-shell' });
     shell.createDiv({ cls: 'op-dash-card op-dash-empty-msg', text: t.scanning });
@@ -2371,7 +2371,7 @@ class OrreryDashboardView extends ItemView {
   }
 
   render() {
-    const lang = opDetectLang(this.plugin.settings && this.plugin.settings.language);
+    const lang = opDetectLang(this.plugin.pluginSettings && this.plugin.pluginSettings.language);
     const t = DASH_COPY[lang];
     const root = this.contentEl;
     const doc = root.ownerDocument || activeDocument;
@@ -2934,8 +2934,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
 
   updateUiStatus() {
     if (!this._statusBannerEl || !this._statusBannerEl.isConnected) return;
-    const s = SETTINGS_COPY[opDetectLang(this.plugin.settings.language)];
-    const mode = this.plugin.settings.uiMode || 'auto';
+    const s = SETTINGS_COPY[opDetectLang(this.plugin.pluginSettings.language)];
+    const mode = this.plugin.pluginSettings.uiMode || 'auto';
     const rawTheme = this.plugin._getObsidianThemeName();
     const themeLabel = rawTheme || s.defaultThemeLabel;
     const active = Boolean(this.plugin._uiActive);
@@ -2955,7 +2955,7 @@ class SmokedPrismSettingTab extends PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    const s = SETTINGS_COPY[opDetectLang(this.plugin.settings.language)];
+    const s = SETTINGS_COPY[opDetectLang(this.plugin.pluginSettings.language)];
 
     containerEl.createEl('p', {
       text: s.intro,
@@ -2970,9 +2970,9 @@ class SmokedPrismSettingTab extends PluginSettingTab {
           .addOption('auto', s.langOpts.auto)
           .addOption('zh', s.langOpts.zh)
           .addOption('en', s.langOpts.en)
-          .setValue(this.plugin.settings.language || 'auto')
+          .setValue(this.plugin.pluginSettings.language || 'auto')
           .onChange(async (value) => {
-            this.plugin.settings.language = value;
+            this.plugin.pluginSettings.language = value;
             await this.plugin.saveSettings();
             this.plugin.refreshOpenDashboards();
             this.display();
@@ -2987,9 +2987,9 @@ class SmokedPrismSettingTab extends PluginSettingTab {
           .addOption('auto', s.uiModeOpts.auto)
           .addOption('always', s.uiModeOpts.always)
           .addOption('dashboard-only', s.uiModeOpts['dashboard-only'])
-          .setValue(this.plugin.settings.uiMode || 'auto')
+          .setValue(this.plugin.pluginSettings.uiMode || 'auto')
           .onChange(async (value) => {
-            this.plugin.settings.uiMode = value;
+            this.plugin.pluginSettings.uiMode = value;
             await this.plugin.saveSettings();
             this.updateUiStatus();
           })
@@ -3008,7 +3008,7 @@ class SmokedPrismSettingTab extends PluginSettingTab {
           .setButtonText(s.openBtn)
           .setCta()
           .onClick(() => {
-            void this.plugin.activateDashboard(this.plugin.settings.dashboardDefaultTab);
+            void this.plugin.activateDashboard(this.plugin.pluginSettings.dashboardDefaultTab);
           })
       );
 
@@ -3020,9 +3020,9 @@ class SmokedPrismSettingTab extends PluginSettingTab {
           .addOption('overview', s.tabOpts.overview)
           .addOption('health', s.tabOpts.health)
           .addOption('writing', s.tabOpts.writing)
-          .setValue(this.plugin.settings.dashboardDefaultTab)
+          .setValue(this.plugin.pluginSettings.dashboardDefaultTab)
           .onChange(async (value) => {
-            this.plugin.settings.dashboardDefaultTab = value;
+            this.plugin.pluginSettings.dashboardDefaultTab = value;
             await this.plugin.saveSettings();
           })
       );
@@ -3031,8 +3031,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       .setName(s.ribbonName)
       .setDesc(s.ribbonDesc)
       .addToggle((t) =>
-        t.setValue(this.plugin.settings.showDashboardRibbon).onChange(async (value) => {
-          this.plugin.settings.showDashboardRibbon = value;
+        t.setValue(this.plugin.pluginSettings.showDashboardRibbon).onChange(async (value) => {
+          this.plugin.pluginSettings.showDashboardRibbon = value;
           await this.plugin.saveSettings();
         })
       );
@@ -3041,8 +3041,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       .setName(s.emptyBtnName)
       .setDesc(s.emptyBtnDesc)
       .addToggle((t) =>
-        t.setValue(this.plugin.settings.showDashboardEmptyAction).onChange(async (value) => {
-          this.plugin.settings.showDashboardEmptyAction = value;
+        t.setValue(this.plugin.pluginSettings.showDashboardEmptyAction).onChange(async (value) => {
+          this.plugin.pluginSettings.showDashboardEmptyAction = value;
           await this.plugin.saveSettings();
         })
       );
@@ -3056,9 +3056,9 @@ class SmokedPrismSettingTab extends PluginSettingTab {
         dd
           .addOption('obsidian', s.paletteOpts.obsidian)
           .addOption('warm', s.paletteOpts.warm)
-          .setValue(this.plugin.settings.palette)
+          .setValue(this.plugin.pluginSettings.palette)
           .onChange(async (value) => {
-            this.plugin.settings.palette = value;
+            this.plugin.pluginSettings.palette = value;
             await this.plugin.saveSettings();
           })
       );
@@ -3073,9 +3073,9 @@ class SmokedPrismSettingTab extends PluginSettingTab {
           .addOption('iris', s.accentOpts.iris)
           .addOption('amber', s.accentOpts.amber)
           .addOption('mono', s.accentOpts.mono)
-          .setValue(this.plugin.settings.accent)
+          .setValue(this.plugin.pluginSettings.accent)
           .onChange(async (value) => {
-            this.plugin.settings.accent = value;
+            this.plugin.pluginSettings.accent = value;
             await this.plugin.saveSettings();
           })
       );
@@ -3088,9 +3088,9 @@ class SmokedPrismSettingTab extends PluginSettingTab {
           .addOption('sharp', s.cornersOpts.sharp)
           .addOption('balanced', s.cornersOpts.balanced)
           .addOption('soft', s.cornersOpts.soft)
-          .setValue(this.plugin.settings.corners)
+          .setValue(this.plugin.pluginSettings.corners)
           .onChange(async (value) => {
-            this.plugin.settings.corners = value;
+            this.plugin.pluginSettings.corners = value;
             await this.plugin.saveSettings();
           })
       );
@@ -3106,9 +3106,9 @@ class SmokedPrismSettingTab extends PluginSettingTab {
           .addOption('subtle', s.horizonOpts.subtle)
           .addOption('cosmic', s.horizonOpts.cosmic)
           .addOption('off', s.horizonOpts.off)
-          .setValue(this.plugin.settings.horizon)
+          .setValue(this.plugin.pluginSettings.horizon)
           .onChange(async (value) => {
-            this.plugin.settings.horizon = value;
+            this.plugin.pluginSettings.horizon = value;
             await this.plugin.saveSettings();
           })
       );
@@ -3122,9 +3122,9 @@ class SmokedPrismSettingTab extends PluginSettingTab {
           .addOption('med', s.ambientOpts.med)
           .addOption('low', s.ambientOpts.low)
           .addOption('off', s.ambientOpts.off)
-          .setValue(this.plugin.settings.ambient)
+          .setValue(this.plugin.pluginSettings.ambient)
           .onChange(async (value) => {
-            this.plugin.settings.ambient = value;
+            this.plugin.pluginSettings.ambient = value;
             await this.plugin.saveSettings();
           })
       );
@@ -3133,8 +3133,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       .setName(s.interHorizonName)
       .setDesc(s.interHorizonDesc)
       .addToggle((t) =>
-        t.setValue(this.plugin.settings.interactiveHorizon).onChange(async (value) => {
-          this.plugin.settings.interactiveHorizon = value;
+        t.setValue(this.plugin.pluginSettings.interactiveHorizon).onChange(async (value) => {
+          this.plugin.pluginSettings.interactiveHorizon = value;
           await this.plugin.saveSettings();
         })
       );
@@ -3143,8 +3143,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       .setName(s.webglName)
       .setDesc(s.webglDesc)
       .addToggle((t) =>
-        t.setValue(this.plugin.settings.enableWebGL).onChange(async (value) => {
-          this.plugin.settings.enableWebGL = value;
+        t.setValue(this.plugin.pluginSettings.enableWebGL).onChange(async (value) => {
+          this.plugin.pluginSettings.enableWebGL = value;
           await this.plugin.saveSettings();
         })
       );
@@ -3153,8 +3153,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       .setName(s.rimName)
       .setDesc(s.rimDesc)
       .addToggle((t) =>
-        t.setValue(this.plugin.settings.enableRimLight).onChange(async (value) => {
-          this.plugin.settings.enableRimLight = value;
+        t.setValue(this.plugin.pluginSettings.enableRimLight).onChange(async (value) => {
+          this.plugin.pluginSettings.enableRimLight = value;
           await this.plugin.saveSettings();
         })
       );
@@ -3163,8 +3163,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       .setName(s.glideName)
       .setDesc(s.glideDesc)
       .addToggle((t) =>
-        t.setValue(this.plugin.settings.enableSidebarGlide).onChange(async (value) => {
-          this.plugin.settings.enableSidebarGlide = value;
+        t.setValue(this.plugin.pluginSettings.enableSidebarGlide).onChange(async (value) => {
+          this.plugin.pluginSettings.enableSidebarGlide = value;
           await this.plugin.saveSettings();
         })
       );
@@ -3173,8 +3173,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       .setName(s.hudName)
       .setDesc(s.hudDesc)
       .addToggle((t) =>
-        t.setValue(this.plugin.settings.enableProgressHud).onChange(async (value) => {
-          this.plugin.settings.enableProgressHud = value;
+        t.setValue(this.plugin.pluginSettings.enableProgressHud).onChange(async (value) => {
+          this.plugin.pluginSettings.enableProgressHud = value;
           await this.plugin.saveSettings();
         })
       );
@@ -3183,8 +3183,8 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       .setName(s.motionName)
       .setDesc(s.motionDesc)
       .addToggle((t) =>
-        t.setValue(this.plugin.settings.reducedMotion).onChange(async (value) => {
-          this.plugin.settings.reducedMotion = value;
+        t.setValue(this.plugin.pluginSettings.reducedMotion).onChange(async (value) => {
+          this.plugin.pluginSettings.reducedMotion = value;
           await this.plugin.saveSettings();
         })
       );
@@ -3203,7 +3203,7 @@ class SmokedPrismSettingTab extends PluginSettingTab {
 
 class SmokedPrismPlugin extends ObsidianPlugin {
   async onload() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    this.pluginSettings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
     this.analytics = new VaultAnalyticsEngine(this.app);
 
     this.registerView(
@@ -3211,7 +3211,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       (leaf) => new OrreryDashboardView(leaf, this)
     );
 
-    if (this.settings.showDashboardRibbon) {
+    if (this.pluginSettings.showDashboardRibbon) {
       this._ribbonEl = this.addRibbonIcon('layout-dashboard', 'Open Orrery dashboard', () => {
         void this.activateDashboard();
       });
@@ -3245,14 +3245,14 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       id: 'toggle-orrery-ui',
       name: 'Toggle optical UI',
       callback: async () => {
-        const s = SETTINGS_COPY[opDetectLang(this.settings.language)];
+        const s = SETTINGS_COPY[opDetectLang(this.pluginSettings.language)];
         if (this._uiActive) {
-          this.settings.uiMode = 'dashboard-only';
+          this.pluginSettings.uiMode = 'dashboard-only';
           await this.saveSettings();
           new Notice(s.toggleNoticeOff);
         } else {
           const theme = this._getObsidianThemeName();
-          this.settings.uiMode = (!theme || /orrery/i.test(theme)) ? 'auto' : 'always';
+          this.pluginSettings.uiMode = (!theme || /orrery/i.test(theme)) ? 'auto' : 'always';
           await this.saveSettings();
           new Notice(s.toggleNoticeOn);
         }
@@ -3336,7 +3336,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       const isTextOrEmpty = viewType === 'markdown' || viewType === 'empty' || viewType === ORRERY_DASHBOARD_VIEW_TYPE;
       const glActive = this._isWebGLActive();
 
-      if (this._uiActive && isTextOrEmpty && this.settings.interactiveHorizon && !this.settings.reducedMotion && (glActive || now - this._lastHorizonMoveAt >= 33)) {
+      if (this._uiActive && isTextOrEmpty && this.pluginSettings.interactiveHorizon && !this.pluginSettings.reducedMotion && (glActive || now - this._lastHorizonMoveAt >= 33)) {
         const rootEl = this._cosmicHost || this._getRootSplit();
         if (rootEl) {
           const r = rootEl.getBoundingClientRect();
@@ -3359,7 +3359,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
           });
         }
       }
-      if (this.settings.enableRimLight && !this._rimRafId && now - this._lastRimAt >= 33) {
+      if (this.pluginSettings.enableRimLight && !this._rimRafId && now - this._lastRimAt >= 33) {
         this._rimRafId = window.requestAnimationFrame(() => this._flushRim());
       }
     };
@@ -3381,7 +3381,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
         }
         return;
       }
-      if (this._uiActive && this.settings.enableWebGL && !this._glDisabledForSession) {
+      if (this._uiActive && this.pluginSettings.enableWebGL && !this._glDisabledForSession) {
         if (this._renderer && this._renderer.gl && this._renderer.gl.isContextLost() && !this._glContextLost) {
           this._unmountCosmicHorizon();
           if (this._glLostCount < 2) {
@@ -3396,7 +3396,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     };
 
     this._onSidebarPointerDown = (evt) => {
-      if (!this._uiActive || evt.button !== 0 || !this.settings.enableSidebarGlide || this.settings.reducedMotion) return;
+      if (!this._uiActive || evt.button !== 0 || !this.pluginSettings.enableSidebarGlide || this.pluginSettings.reducedMotion) return;
       const target = evt.target && evt.target.closest
         ? evt.target.closest('.nav-file-title, .vertical-tab-nav-item, .obsidian-vertical-tabs-container .tree-item.is-tab:not(.is-slot) > .tree-item-self, .nn-file-item, .nn-nav-item, .nn-navitem')
         : null;
@@ -3447,7 +3447,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     };
 
     this._onScroll = () => {
-      if (!this._uiActive || !this.settings.enableProgressHud) return;
+      if (!this._uiActive || !this.pluginSettings.enableProgressHud) return;
       if (!this._scrollRafId) {
         this._scrollRafId = window.requestAnimationFrame(() => {
           this._scrollRafId = 0;
@@ -3487,7 +3487,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       this.app.workspace.on('active-leaf-change', () => {
         if (this._uiActive) {
           this._ensureCssHorizon();
-          if (this.settings.enableWebGL && !this._glDisabledForSession && !this._glContextLost) {
+          if (this.pluginSettings.enableWebGL && !this._glDisabledForSession && !this._glContextLost) {
             this._mountCosmicHorizon();
           }
         }
@@ -3501,7 +3501,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       this.app.workspace.on('layout-change', () => {
         if (this._uiActive) {
           this._ensureCssHorizon();
-          if (this.settings.enableWebGL && !this._glDisabledForSession && !this._glContextLost) {
+          if (this.pluginSettings.enableWebGL && !this._glDisabledForSession && !this._glContextLost) {
             this._mountCosmicHorizon();
           }
         }
@@ -3582,15 +3582,15 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   }
 
   async saveSettings() {
-    await this.saveData(this.settings);
+    await this.saveData(this.pluginSettings);
     this._applySettingsToBody();
-    if (this.settings.enableWebGL) {
+    if (this.pluginSettings.enableWebGL) {
       this._glDisabledForSession = false;
       this._glLostCount = 0;
       this._glContextLost = false;
     }
     this._syncUiActiveState();
-    if (!this.settings.interactiveHorizon || this.settings.enableWebGL || this.settings.reducedMotion) {
+    if (!this.pluginSettings.interactiveHorizon || this.pluginSettings.enableWebGL || this.pluginSettings.reducedMotion) {
       if (this._cssHorizonEl) this._cssHorizonEl.style.removeProperty('--op-mouse-x');
       this._lastMousePct = 54;
       this._mouseNormX = 0.5;
@@ -3603,7 +3603,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       this._drawCosmicFrame(performance.now(), true);
       this._kickCosmicLoop();
     }
-    if (!this.settings.enableRimLight) {
+    if (!this.pluginSettings.enableRimLight) {
       this._clearAllRims();
     }
     this._syncEmptyStateClass();
@@ -3645,7 +3645,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   }
 
   _shouldEnableOpticalUI() {
-    const mode = (this.settings && this.settings.uiMode) || 'auto';
+    const mode = (this.pluginSettings && this.pluginSettings.uiMode) || 'auto';
     if (mode === 'dashboard-only') return false;
     if (mode === 'always') return true;
     const theme = this._getObsidianThemeName();
@@ -3686,8 +3686,8 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       for (const el of Array.from(this._activeTargets)) {
         if (!el.isConnected || !el.matches(DASHBOARD_RIM_SELECTOR)) {
           if (el.isConnected) {
-            el.style.setProperty('--op-px', '-9999px');
-            el.style.setProperty('--op-py', '-9999px');
+            el.style.removeProperty('--op-px');
+            el.style.removeProperty('--op-py');
           }
           this._activeTargets.delete(el);
         }
@@ -3706,7 +3706,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     }
 
     this._ensureCssHorizon();
-    if (this.settings.enableWebGL && !this._glDisabledForSession && !this._glContextLost) {
+    if (this.pluginSettings.enableWebGL && !this._glDisabledForSession && !this._glContextLost) {
       this._mountCosmicHorizon();
     } else {
       this._unmountCosmicHorizon();
@@ -3723,7 +3723,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   _isWebGLActive() {
     return Boolean(
       this._uiActive &&
-      this.settings.enableWebGL &&
+      this.pluginSettings.enableWebGL &&
       !this._glDisabledForSession &&
       !this._glContextLost &&
       this._renderer &&
@@ -3782,19 +3782,19 @@ class SmokedPrismPlugin extends ObsidianPlugin {
         'op-ambient-full', 'op-ambient-med', 'op-ambient-low', 'op-ambient-off',
         'op-motion-reduced'
       );
-      cl.add(`op-palette-${this.settings.palette}`);
-      cl.add(`op-accent-${this.settings.accent}`);
-      cl.add(`op-corners-${this.settings.corners}`);
-      cl.add(`op-horizon-${this.settings.horizon}`);
-      cl.add(`op-ambient-${this.settings.ambient}`);
-      if (this.settings.reducedMotion) {
+      cl.add(`op-palette-${this.pluginSettings.palette}`);
+      cl.add(`op-accent-${this.pluginSettings.accent}`);
+      cl.add(`op-corners-${this.pluginSettings.corners}`);
+      cl.add(`op-horizon-${this.pluginSettings.horizon}`);
+      cl.add(`op-ambient-${this.pluginSettings.ambient}`);
+      if (this.pluginSettings.reducedMotion) {
         cl.add('op-motion-reduced');
       }
     });
   }
 
   _mountCosmicHorizon() {
-    if (!this._uiActive || !this.settings.enableWebGL || this._glDisabledForSession || this._glContextLost) return;
+    if (!this._uiActive || !this.pluginSettings.enableWebGL || this._glDisabledForSession || this._glContextLost) return;
     const rootSplit = this._getRootSplit();
     if (!rootSplit) return;
 
@@ -3870,7 +3870,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
         window.clearTimeout(this._glRestoreTimer);
         this._glRestoreTimer = 0;
       }
-      if (!this.settings.enableWebGL || this._glDisabledForSession || this._renderer !== renderer) {
+      if (!this.pluginSettings.enableWebGL || this._glDisabledForSession || this._renderer !== renderer) {
         this._unmountCosmicHorizon();
         return;
       }
@@ -3980,7 +3980,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       this._kickCosmicLoop();
       return;
     }
-    if (!this.settings.interactiveHorizon || this.settings.reducedMotion) return;
+    if (!this.pluginSettings.interactiveHorizon || this.pluginSettings.reducedMotion) return;
     this._forEachDoc((doc) => {
       if (doc.body) doc.body.classList.add('op-cosmic-surge');
     });
@@ -4007,7 +4007,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       const list = container.querySelector('.empty-state-action-list');
       if (!list) continue;
       const existingBtn = list.querySelector('.op-empty-dash-btn');
-      if (!this.settings.showDashboardEmptyAction) {
+      if (!this.pluginSettings.showDashboardEmptyAction) {
         if (existingBtn) existingBtn.remove();
         continue;
       }
@@ -4093,7 +4093,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     const breathe = p.reduced ? 0 : 0.04 * Math.sin(elapsedSec * 1.15);
     const surgeBoost = surge > 0 ? (p.dark ? 0.10 : 0.12) * Math.sin(surge * Math.PI) : 0;
 
-    const targetMouseX = (this.settings.interactiveHorizon && !p.reduced) ? this._mouseNormX : 0.5;
+    const targetMouseX = (this.pluginSettings.interactiveHorizon && !p.reduced) ? this._mouseNormX : 0.5;
     this._smoothMouseX = force ? targetMouseX : this._smoothMouseX + (targetMouseX - this._smoothMouseX) * 0.16;
 
     this._renderer.draw({
@@ -4133,7 +4133,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
 
   _flushRim() {
     this._rimRafId = 0;
-    if (!this.settings.enableRimLight) return;
+    if (!this.pluginSettings.enableRimLight) return;
     this._lastRimAt = performance.now();
     const x = this._lastX;
     const y = this._lastY;
@@ -4161,8 +4161,8 @@ class SmokedPrismPlugin extends ObsidianPlugin {
 
     for (const prev of this._activeTargets) {
       if (!nextActive.has(prev)) {
-        prev.style.setProperty('--op-px', '-9999px');
-        prev.style.setProperty('--op-py', '-9999px');
+        prev.style.removeProperty('--op-px');
+        prev.style.removeProperty('--op-py');
       }
     }
     this._activeTargets = nextActive;
@@ -4175,8 +4175,8 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     }
     for (const el of this._activeTargets) {
       if (el.isConnected) {
-        el.style.setProperty('--op-px', '-9999px');
-        el.style.setProperty('--op-py', '-9999px');
+        el.style.removeProperty('--op-px');
+        el.style.removeProperty('--op-py');
       }
     }
     this._activeTargets.clear();
@@ -4184,7 +4184,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
 
   _updateProgressHud() {
     if (!this._statusEl) return;
-    if (!this._uiActive || !this.settings.enableProgressHud) {
+    if (!this._uiActive || !this.pluginSettings.enableProgressHud) {
       this._statusEl.setAttribute('hidden', '');
       return;
     }

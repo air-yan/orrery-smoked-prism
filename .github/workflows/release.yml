@@ -1,0 +1,50 @@
+name: Release Obsidian Plugin
+
+on:
+  push:
+    tags:
+      - "[0-9]*.[0-9]*.[0-9]*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate release metadata and assets
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+            const tag = process.env.GITHUB_REF_NAME;
+            if (manifest.version !== tag) {
+              throw new Error(`manifest.json version (${manifest.version}) does not match tag (${tag})`);
+            }
+            for (const file of ["main.js", "manifest.json", "styles.css"]) {
+              if (!fs.existsSync(file)) {
+                throw new Error(`Missing required release asset: ${file}`);
+              }
+            }
+          '
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" main.js manifest.json styles.css \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes

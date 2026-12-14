@@ -1,4 +1,4 @@
-# Orrery Smoked Prism (`v0.2.2`)
+# Orrery Smoked Prism (`v0.2.3`)
 
 [English](./README.md) · **简体中文**
 
