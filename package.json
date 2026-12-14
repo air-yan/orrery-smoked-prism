@@ -1,0 +1,18 @@
+{
+  "name": "orrery-smoked-prism",
+  "version": "0.2.2",
+  "private": true,
+  "description": "Apply a smoked optical UI with cosmic horizon aurora, prismatic cursor rim lighting, and a local vault analytics dashboard with a knowledge orbit map.",
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "license": "GPL-3.0-only",
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "^0.6.0",
+    "globals": "^17.15.0",
+    "obsidian": "^1.16.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}

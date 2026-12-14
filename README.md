@@ -1,4 +1,4 @@
-# Orrery Smoked Prism (`v0.2.1`)
+# Orrery Smoked Prism (`v0.2.2`)
 
 **English** · [简体中文](./README.zh-CN.md)
 
@@ -84,9 +84,17 @@ Includes native visual harmony rules for **Notebook Navigator**, **Vertical Tabs
 
 ---
 
+## Disclosures
+
+- **100% Local & Offline**: All vault analytics, charts, and optical effects run strictly inside Obsidian using native Vault and MetadataCache APIs.
+- **Zero Telemetry & Zero Network Requests**: This plugin makes no network requests, includes no client-side or server-side telemetry, and requires no account or payment.
+- **In-Plugin Product Links**: Static informational links to [**Orrery Desktop**](https://www.orrery-ai.com/) appear solely within this plugin's own Dashboard and Settings views.
+
+---
+
 ## Tribute & Credits
 
-**Orrery Smoked Prism** is an affectionate cross-ecosystem tribute to [**Obsidian Prism (`RMvdesi/obsidian-prism`)**](https://github.com/RMvdesi/obsidian-prism) and its foundational upstream [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style).
+**Orrery Smoked Prism** is an independent Obsidian plugin inspired by [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) and its upstream [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style). Both upstream projects are Antigravity desktop UI themes/extensions (not Obsidian community plugins or themes).
 
 Full license texts and upstream copyright notices are preserved in [`LICENSE`](./LICENSE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
 
