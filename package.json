@@ -1,6 +1,6 @@
 {
   "name": "orrery-smoked-prism",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "description": "Apply a smoked optical UI with cosmic horizon aurora, prismatic cursor rim lighting, and a local vault analytics dashboard with a knowledge orbit map.",
   "scripts": {
