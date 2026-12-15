@@ -49,6 +49,10 @@ const DEFAULT_SETTINGS = {
   palette: 'obsidian',     // 'obsidian' | 'warm'
   accent: 'follow',        // 'follow' | 'cobalt' | 'iris' | 'amber' | 'mono'
   corners: 'balanced',     // 'sharp' | 'balanced' | 'soft'
+  boldColorMode: 'inherit',   // 'inherit' | 'prism' | 'accent' | 'cobalt' | 'iris' | 'amber' | 'coral' | 'emerald' | 'custom'
+  boldColorCustom: '#F3C97A',
+  italicColorMode: 'inherit', // 'inherit' | 'prism' | 'accent' | 'cobalt' | 'iris' | 'amber' | 'coral' | 'emerald' | 'custom'
+  italicColorCustom: '#C4A7F2',
   horizon: 'balanced',     // 'balanced' | 'subtle' | 'cosmic' | 'off'
   ambient: 'full',         // 'full' | 'med' | 'low' | 'off'
   interactiveHorizon: true,
@@ -68,6 +72,8 @@ const MANAGED_BODY_CLASSES = [
   'op-palette-obsidian', 'op-palette-warm',
   'op-accent-follow', 'op-accent-cobalt', 'op-accent-iris', 'op-accent-amber', 'op-accent-mono',
   'op-corners-sharp', 'op-corners-balanced', 'op-corners-soft',
+  'op-bold-prism', 'op-bold-accent', 'op-bold-cobalt', 'op-bold-iris', 'op-bold-amber', 'op-bold-coral', 'op-bold-emerald', 'op-bold-custom',
+  'op-italic-prism', 'op-italic-accent', 'op-italic-cobalt', 'op-italic-iris', 'op-italic-amber', 'op-italic-coral', 'op-italic-emerald', 'op-italic-custom',
   'op-horizon-balanced', 'op-horizon-subtle', 'op-horizon-cosmic', 'op-horizon-off',
   'op-ambient-full', 'op-ambient-med', 'op-ambient-low', 'op-ambient-off',
   'op-motion-reduced', 'op-rim-off', 'op-optics-gl', 'op-win-blur', 'op-empty-active', 'op-cosmic-surge'
@@ -81,10 +87,11 @@ const RIM_SELECTORS = [
   '.metadata-container',
   '.callout',
   '.search-input-container',
-  '.op-dash-card'
+  '.op-dash-card',
+  '.op-stage-prism-card'
 ].join(',');
 
-const DASHBOARD_RIM_SELECTOR = '.op-dash-card';
+const DASHBOARD_RIM_SELECTOR = '.op-dash-card,.op-stage-prism-card';
 
 const PROXIMITY_PAD = 200;
 const FRAME_INTERVAL_ACTIVE_MS = 33;
@@ -2168,128 +2175,210 @@ const DASH_COPY = {
 
 const SETTINGS_COPY = {
   zh: {
-    intro: '黑曜石烟熏光学界面、宇宙极光地平线与 Orrery 知识库仪表盘。',
     langName: '界面语言',
-    langDesc: '控制仪表盘与插件设置页的显示语言。',
-    langOpts: { auto: '跟随 Obsidian（自动）', zh: '简体中文', en: 'English' },
-    uiModeName: 'UI 生效模式',
-    uiModeDesc: '控制全局光学界面的生效时机。推荐「自动避让」，切换其他 Obsidian 外观主题时自动退让不冲突。',
+    langDesc: '默认自动跟随 Obsidian 语言设置。',
+    langOpts: { auto: '跟随 Obsidian', zh: '简体中文', en: 'English' },
     uiModeOpts: {
-      auto: '自动避让（默认主题 / Orrery 主题时启用）',
-      always: '始终开启 Orrery 光学界面',
-      'dashboard-only': '仅仪表盘（不改动全局外观）'
-    },
-    defaultThemeLabel: 'Default（默认）',
-    uiStatusActive: (theme) => `当前状态：Orrery 光学界面已启用（Obsidian 外观主题：${theme}）`,
-    uiStatusYield: (theme) => `当前状态：已自动避让，仅保留 Orrery 仪表盘（当前 Obsidian 主题：${theme}）`,
-    uiStatusDashOnly: '当前状态：仅仪表盘模式（全局外观与光效已关闭）',
-    toggleNoticeOn: 'Orrery 光学界面已开启',
-    toggleNoticeOff: '已切换为仅仪表盘模式（全局光学界面已关闭）',
-    dashSection: 'Orrery 仪表盘',
-    openName: '打开仪表盘',
-    openDesc: '查看今日知识轨道、产出趋势、健康度评分与写作节律。',
-    openBtn: '打开',
-    tabName: '默认页签',
-    tabDesc: '打开仪表盘时默认显示的数据页面。',
-    tabOpts: { overview: '总览', health: '健康度', writing: '写作节奏' },
-    ribbonName: '左侧栏图标',
-    ribbonDesc: '在 Obsidian 左侧工具栏显示快捷入口（开关后重载生效）。',
-    emptyBtnName: '新标签页快捷入口',
-    emptyBtnDesc: '在空白新标签页显示 Orrery Dashboard 按钮。',
-    appearanceSection: '外观与配色',
-    paletteName: '材质色板',
-    paletteDesc: '在冷调黑曜石/日光水晶与暖炭黑/暖雪花石之间切换。',
-    paletteOpts: { obsidian: '黑曜石 / 日光水晶', warm: '暖炭黑 / 暖雪花石' },
-    accentName: '棱镜强调色',
-    accentDesc: '调整高亮光条、焦点光晕与扫光边框的色彩基调。',
-    accentOpts: { follow: '棱镜光谱（跟随）', cobalt: '冰晶钴蓝', iris: '鸢尾紫光', amber: '暖珀金', mono: '银灰单色' },
-    cornersName: '圆角几何',
-    cornersDesc: '调整标签页、卡片与浮层的圆角大小。',
-    cornersOpts: { sharp: '利落切角', balanced: '平衡圆角', soft: '柔和曲面' },
-    opticsSection: '光效与动效',
-    horizonName: '宇宙极光地平线',
-    horizonDesc: '控制底部极光层的存在感与高度。',
-    horizonOpts: { balanced: '优雅微光（默认）', subtle: '极微弱呼吸', cosmic: '浓郁极光', off: '关闭' },
-    ambientName: '棱镜光晕强度',
-    ambientDesc: '调节光标扫光与环境氛围光亮度。',
-    ambientOpts: { full: '100% 饱满', med: '74% 适中', low: '42% 轻柔', off: '关闭' },
-    interHorizonName: '宇宙光光标跟随',
-    interHorizonDesc: '底部极光随鼠标位置轻轻偏移，切换笔记时柔和涌动。',
-    webglName: '实验性 WebGL2 宇宙光',
-    webglDesc: '改用显卡实时绘制高级极光（默认关闭，若渲染为空将自动回退）。',
-    rimName: '光标棱镜扫光',
-    rimDesc: '鼠标靠近命令面板、菜单、提示框与仪表盘卡片时折射彩虹细边。',
-    glideName: '侧边栏滑行胶囊',
-    glideDesc: '切换笔记或设置项时显示阻尼弹簧高亮条。',
-    hudName: '阅读进度胶囊',
-    hudDesc: '在底部状态栏显示当前长笔记的滚动进度。',
-    motionName: '减弱动效',
-    motionDesc: '暂停交互动画与过渡效果，保持极简静止专注。',
-    aboutTitle: '由 Orrery AI 开源 · www.orrery-ai.com',
-    aboutBody: '内置的今日知识轨道与多维分析模型源自 Orrery Desktop，完全本地运行且免费开源。',
-    aboutLink: '访问 Orrery Desktop 官网 ↗'
-  },
-  en: {
-    intro: 'Smoked optical UI, cosmic horizon aurora, and built-in Orrery Vault Dashboard.',
-    langName: 'Language',
-    langDesc: 'Choose display language for settings and the Orrery Dashboard.',
-    langOpts: { auto: 'Follow Obsidian (auto)', zh: '简体中文', en: 'English' },
-    uiModeName: 'Optical UI scope',
-    uiModeDesc: 'Choose when global optical UI styles apply. Auto yields cleanly whenever another Obsidian theme is active.',
-    uiModeOpts: {
-      auto: 'Auto (active on Default or Orrery theme)',
-      always: 'Always on (override current theme)',
-      'dashboard-only': 'Dashboard only (keep current theme)'
+      auto: '自动避让',
+      always: '始终开启',
+      'dashboard-only': '仅仪表盘'
     },
     defaultThemeLabel: 'Default',
-    uiStatusActive: (theme) => `Status: Orrery optical UI active (Obsidian theme: ${theme})`,
-    uiStatusYield: (theme) => `Status: Yielding to "${theme}" — dashboard only mode active`,
-    uiStatusDashOnly: 'Status: Dashboard only (global UI & optics disabled)',
+    statusTitleActive: '光学界面已生效',
+    statusTitleYield: '已自动避让第三方主题',
+    statusTitleDashOnly: '仅仪表盘模式',
+    statusSubActive: (theme) => `当前主题：${theme} · 切第三方主题时自动退让`,
+    statusSubYield: (theme) => `当前主题：${theme} · 仅保留 Orrery 仪表盘`,
+    statusSubDashOnly: '全局外观与光效已关闭，仅保留仪表盘',
+    toggleNoticeOn: 'Orrery 光学界面已开启',
+    toggleNoticeOff: '已切换为仅仪表盘模式（全局光学界面已关闭）',
+    openBtn: '打开仪表盘',
+    appearanceSection: '外观与排版',
+    stageBadge: '实时光学预览',
+    stageNav1: '今日轨道',
+    stageNav2: '灵感笔记',
+    stageNav3: '每周复盘',
+    stageTitle: '光学笔记 · 实时预览',
+    stageLink: '[[知识轨道]]',
+    stageCardBadge: '棱镜边框',
+    paletteName: '材质色板',
+    paletteHint: '冷调黑曜石或暖炭黑，明暗双主题自动适配',
+    paletteCards: {
+      obsidianTitle: '烟熏黑曜石',
+      obsidianSub: '黑曜石 / 日光水晶',
+      warmTitle: '暖炭黑',
+      warmSub: '暖炭黑 / 暖雪花石'
+    },
+    accentName: '棱镜强调色',
+    accentHint: '高亮光条、焦点光晕与扫光基调',
+    accentOpts: { follow: '棱镜光谱', cobalt: '冰晶钴蓝', iris: '鸢尾紫光', amber: '暖珀金', mono: '极简单色' },
+    horizonName: '底部宇宙极光',
+    horizonOpts: { balanced: '微光', subtle: '极轻', cosmic: '浓郁', off: '关闭' },
+    cornersName: '圆角风格',
+    cornersOpts: { sharp: '利落', balanced: '平衡', soft: '柔和' },
+    typoName: '粗体与斜体配色',
+    typoHint: '默认跟随正文不上色，按需下拉选色或点右侧色块自定义',
+    typoPreviewBody: '普通正文文本 · ',
+    typoPreviewBold: '重点粗体内容',
+    typoPreviewMid: ' · ',
+    typoPreviewItalic: '轻盈斜体批注',
+    boldLabel: '粗体颜色',
+    italicLabel: '斜体颜色',
+    customPickerLabel: '自定义颜色',
+    boldColorOpts: {
+      inherit: '无（跟随正文）',
+      prism: '暖珀金（推荐）',
+      accent: '跟随主题强调色',
+      cobalt: '冰晶钴蓝',
+      iris: '鸢尾紫光',
+      amber: '琥珀金',
+      coral: '珊瑚红',
+      emerald: '翠绿',
+      custom: '自定义颜色'
+    },
+    italicColorOpts: {
+      inherit: '无（跟随正文）',
+      prism: '淡雾鸢尾紫（推荐）',
+      accent: '跟随主题强调色',
+      cobalt: '冰晶钴蓝',
+      iris: '鸢尾紫光',
+      amber: '琥珀金',
+      coral: '珊瑚红',
+      emerald: '翠绿',
+      custom: '自定义颜色'
+    },
+    foldOpticsTitle: '光效与微交互细节',
+    foldOpticsSummary: (ambientLabel, enabledCount) => `${ambientLabel} · ${enabledCount} 项已开`,
+    foldDashTitle: '仪表盘入口与语言',
+    foldDashSummary: (tabLabel, langLabel) => `${tabLabel} · ${langLabel}`,
+    tabName: '默认打开页签',
+    tabDesc: '打开仪表盘时展示的数据视图。',
+    tabOpts: { overview: '总览', health: '健康度', writing: '写作节奏' },
+    ribbonName: '左侧栏快捷图标',
+    ribbonDesc: '在左侧工具栏显示入口（开关后重载生效）。',
+    emptyBtnName: '新标签页快捷按钮',
+    emptyBtnDesc: '在空白新标签页显示 Orrery Dashboard 入口。',
+    ambientName: '棱镜光晕强度',
+    ambientDesc: '调节环境氛围光与棱镜细边亮度。',
+    ambientOpts: { full: '100% 饱满', med: '74% 适中', low: '42% 轻柔', off: '关闭' },
+    ambientShort: { full: '饱满', med: '适中', low: '轻柔', off: '关闭' },
+    rimName: '棱镜扫光边框',
+    rimDesc: '桌面光标靠近、手机点按卡片时折射彩虹细边。',
+    interHorizonName: '极光光标跟随',
+    interHorizonDesc: '底部极光随鼠标轻轻偏移，切换笔记时柔和涌动。',
+    glideName: '侧边栏滑行胶囊',
+    glideDesc: '切换笔记或设置项时显示阻尼高亮条。',
+    hudName: '阅读进度胶囊',
+    hudDesc: '在底部状态栏显示当前长笔记滚动进度。',
+    motionName: '减弱动效',
+    motionDesc: '暂停呼吸与过渡动画，保持静止专注。',
+    webglName: '实验性 WebGL2 着色器',
+    webglDesc: '改用显卡实时绘制极光，不支持时自动回退。',
+    footerLeft: 'Orrery AI 开源 · 100% 本地运行',
+    footerLink: 'Orrery Desktop 官网 ↗'
+  },
+  en: {
+    langName: 'Interface language',
+    langDesc: 'Follows Obsidian language automatically by default.',
+    langOpts: { auto: 'Follow Obsidian', zh: '简体中文', en: 'English' },
+    uiModeOpts: {
+      auto: 'Auto yield',
+      always: 'Always on',
+      'dashboard-only': 'Dashboard only'
+    },
+    defaultThemeLabel: 'Default',
+    statusTitleActive: 'Optical UI active',
+    statusTitleYield: 'Yielding to active theme',
+    statusTitleDashOnly: 'Dashboard only mode',
+    statusSubActive: (theme) => `Theme: ${theme} · Yields cleanly to third-party themes`,
+    statusSubYield: (theme) => `Theme: ${theme} · Keeping Orrery dashboard active`,
+    statusSubDashOnly: 'Global UI and optics off; dashboard stays available',
     toggleNoticeOn: 'Orrery optical UI enabled',
     toggleNoticeOff: 'Switched to dashboard only (global optical UI off)',
-    dashSection: 'Dashboard',
-    openName: 'Open Orrery dashboard',
-    openDesc: 'Inspect Knowledge Orbit, output trends, vault health, and writing cadence.',
-    openBtn: 'Open',
+    openBtn: 'Open dashboard',
+    appearanceSection: 'Appearance & typography',
+    stageBadge: 'Live optical preview',
+    stageNav1: 'Today orbit',
+    stageNav2: 'Field notes',
+    stageNav3: 'Weekly log',
+    stageTitle: 'Optical note preview',
+    stageLink: '[[Knowledge orbit]]',
+    stageCardBadge: 'Prism card',
+    paletteName: 'Surface palette',
+    paletteHint: 'Cool obsidian or warm charcoal, calibrated for dark and light',
+    paletteCards: {
+      obsidianTitle: 'Smoked Obsidian',
+      obsidianSub: 'Obsidian / Daylight Crystal',
+      warmTitle: 'Warm Charcoal',
+      warmSub: 'Charcoal / Warm Alabaster'
+    },
+    accentName: 'Prism accent',
+    accentHint: 'Sets active bars, focus halos, and prismatic rim hue',
+    accentOpts: { follow: 'Prism spectrum', cobalt: 'Cobalt', iris: 'Iris', amber: 'Amber', mono: 'Mono' },
+    horizonName: 'Cosmic horizon',
+    horizonOpts: { balanced: 'Balanced', subtle: 'Subtle', cosmic: 'Cosmic', off: 'Off' },
+    cornersName: 'Corner geometry',
+    cornersOpts: { sharp: 'Sharp', balanced: 'Balanced', soft: 'Soft' },
+    typoName: 'Bold & italic colors',
+    typoHint: 'Matches body text by default; choose a preset or pick a custom color',
+    typoPreviewBody: 'Body text · ',
+    typoPreviewBold: 'Bold emphasis',
+    typoPreviewMid: ' · ',
+    typoPreviewItalic: 'Italic note',
+    boldLabel: 'Bold color',
+    italicLabel: 'Italic color',
+    customPickerLabel: 'Custom color',
+    boldColorOpts: {
+      inherit: 'None (body text)',
+      prism: 'Warm gold (recommended)',
+      accent: 'Follow accent',
+      cobalt: 'Cobalt',
+      iris: 'Iris',
+      amber: 'Amber',
+      coral: 'Coral',
+      emerald: 'Emerald',
+      custom: 'Custom color'
+    },
+    italicColorOpts: {
+      inherit: 'None (body text)',
+      prism: 'Soft iris (recommended)',
+      accent: 'Follow accent',
+      cobalt: 'Cobalt',
+      iris: 'Iris',
+      amber: 'Amber',
+      coral: 'Coral',
+      emerald: 'Emerald',
+      custom: 'Custom color'
+    },
+    foldOpticsTitle: 'Optics & motion details',
+    foldOpticsSummary: (ambientLabel, enabledCount) => `${ambientLabel} · ${enabledCount} enabled`,
+    foldDashTitle: 'Dashboard entry & language',
+    foldDashSummary: (tabLabel, langLabel) => `${tabLabel} · ${langLabel}`,
     tabName: 'Default tab',
-    tabDesc: 'Choose which dashboard tab opens first.',
+    tabDesc: 'Initial dashboard view when opened.',
     tabOpts: { overview: 'Overview', health: 'Health', writing: 'Writing' },
     ribbonName: 'Left ribbon icon',
-    ribbonDesc: 'Show the dashboard shortcut in the left ribbon (reload Obsidian if toggled).',
+    ribbonDesc: 'Show dashboard shortcut in the left ribbon (reload to apply).',
     emptyBtnName: 'New tab quick button',
-    emptyBtnDesc: 'Show an Orrery dashboard button inside new empty tabs.',
-    appearanceSection: 'Appearance',
-    paletteName: 'Surface palette',
-    paletteDesc: 'Switch between Smoked Obsidian / Daylight Crystal and Warm Charcoal / Warm Alabaster.',
-    paletteOpts: { obsidian: 'Smoked Obsidian / Daylight Crystal', warm: 'Warm Charcoal / Warm Alabaster' },
-    accentName: 'Accent tone',
-    accentDesc: 'Choose chromatic hue for active bars, focus halos, and prismatic rims.',
-    accentOpts: { follow: 'Prism spectrum (follow)', cobalt: 'Cobalt', iris: 'Iris', amber: 'Amber', mono: 'Mono' },
-    cornersName: 'Corner geometry',
-    cornersDesc: 'Adjust corner radius across tabs, cards, inputs, and overlays.',
-    cornersOpts: { sharp: 'Sharp', balanced: 'Balanced', soft: 'Soft' },
-    opticsSection: 'Optics & motion',
-    horizonName: 'Cosmic horizon',
-    horizonDesc: 'Control presence and height of the bottom cosmic aurora horizon.',
-    horizonOpts: { balanced: 'Balanced (default)', subtle: 'Subtle', cosmic: 'Cosmic immersion', off: 'Off' },
+    emptyBtnDesc: 'Show an Orrery dashboard button on empty tabs.',
     ambientName: 'Ambient & rim intensity',
-    ambientDesc: 'Scale cursor-tracking rim refraction and ambient glow.',
+    ambientDesc: 'Scale ambient glow and prismatic border brightness.',
     ambientOpts: { full: 'Full (100%)', med: 'Medium (74%)', low: 'Subtle (42%)', off: 'Off' },
-    interHorizonName: 'Interactive cosmic horizon',
-    interHorizonDesc: 'Shift aurora focus gently with pointer movement and swell on note switch.',
-    webglName: 'Experimental WebGL2 shader',
-    webglDesc: 'Use hardware WebGL2 instead of CSS cosmic horizon (auto-falls back if blank).',
-    rimName: 'Cursor prismatic rim',
-    rimDesc: 'Chromatic border refraction on modals, menus, callouts, and dashboard cards.',
+    ambientShort: { full: 'Full', med: 'Medium', low: 'Subtle', off: 'Off' },
+    rimName: 'Prismatic rim sheen',
+    rimDesc: 'Cursor refraction on desktop and fingertip burst on mobile.',
+    interHorizonName: 'Pointer-tracking aurora',
+    interHorizonDesc: 'Shift aurora gently with pointer movement and swell on note switch.',
     glideName: 'Sidebar glide pill',
     glideDesc: 'Spring-gliding capsule when switching notes or settings tabs.',
     hudName: 'Reading progress HUD',
     hudDesc: 'Show a compact reading progress pill in the status bar.',
     motionName: 'Reduce motion',
     motionDesc: 'Pause animations and transitions for static minimalist focus.',
-    aboutTitle: 'Built by Orrery AI · www.orrery-ai.com',
-    aboutBody: 'The Knowledge Orbit and vault analytics framework come from Orrery Desktop — 100% local and open source.',
-    aboutLink: 'Visit Orrery Desktop (www.orrery-ai.com) ↗'
+    webglName: 'Experimental WebGL2 shader',
+    webglDesc: 'Hardware WebGL2 aurora with automatic CSS fallback.',
+    footerLeft: 'Open source by Orrery AI · 100% local',
+    footerLink: 'Orrery Desktop ↗'
   }
 };
 
@@ -2950,11 +3039,16 @@ class SmokedPrismSettingTab extends PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
-    this._statusBannerEl = null;
+    this._statusDotEl = null;
+    this._statusTitleEl = null;
+    this._statusSubEl = null;
+    this._opticsSummaryEl = null;
+    this._dashSummaryEl = null;
+    this._openFolds = { optics: false, dash: false };
   }
 
   updateUiStatus() {
-    if (!this._statusBannerEl || !this._statusBannerEl.isConnected) return;
+    if (!this._statusTitleEl || !this._statusTitleEl.isConnected) return;
     const s = SETTINGS_COPY[opDetectLang(this.plugin.pluginSettings.language)];
     const mode = this.plugin.pluginSettings.uiMode || 'auto';
     const rawTheme = this.plugin._getObsidianThemeName();
@@ -2962,179 +3056,294 @@ class SmokedPrismSettingTab extends PluginSettingTab {
     const active = Boolean(this.plugin._uiActive);
 
     if (mode === 'dashboard-only') {
-      this._statusBannerEl.textContent = s.uiStatusDashOnly;
-      this._statusBannerEl.classList.add('is-yielding');
+      this._statusTitleEl.setText(s.statusTitleDashOnly);
+      if (this._statusSubEl) this._statusSubEl.setText(s.statusSubDashOnly);
+      if (this._statusDotEl) this._statusDotEl.classList.add('is-muted');
     } else if (!active) {
-      this._statusBannerEl.textContent = s.uiStatusYield(themeLabel);
-      this._statusBannerEl.classList.add('is-yielding');
+      this._statusTitleEl.setText(s.statusTitleYield);
+      if (this._statusSubEl) this._statusSubEl.setText(s.statusSubYield(themeLabel));
+      if (this._statusDotEl) this._statusDotEl.classList.add('is-muted');
     } else {
-      this._statusBannerEl.textContent = s.uiStatusActive(themeLabel);
-      this._statusBannerEl.classList.remove('is-yielding');
+      this._statusTitleEl.setText(s.statusTitleActive);
+      if (this._statusSubEl) this._statusSubEl.setText(s.statusSubActive(themeLabel));
+      if (this._statusDotEl) this._statusDotEl.classList.remove('is-muted');
+    }
+  }
+
+  _updateFoldSummaries() {
+    const ps = this.plugin.pluginSettings;
+    const s = SETTINGS_COPY[opDetectLang(ps.language)];
+    if (this._opticsSummaryEl && this._opticsSummaryEl.isConnected) {
+      const ambientShort = (s.ambientShort && s.ambientShort[ps.ambient]) || s.ambientShort.full;
+      const flags = Platform.isMobile
+        ? [ps.enableRimLight, ps.reducedMotion]
+        : [ps.enableRimLight, ps.interactiveHorizon, ps.enableSidebarGlide, ps.enableProgressHud, ps.enableWebGL, ps.reducedMotion];
+      const enabledCount = flags.filter(Boolean).length;
+      this._opticsSummaryEl.setText(s.foldOpticsSummary(ambientShort, enabledCount));
+    }
+    if (this._dashSummaryEl && this._dashSummaryEl.isConnected) {
+      const tabLabel = (s.tabOpts && s.tabOpts[ps.dashboardDefaultTab]) || s.tabOpts.overview;
+      const langLabel = (s.langOpts && s.langOpts[ps.language || 'auto']) || s.langOpts.auto;
+      this._dashSummaryEl.setText(s.foldDashSummary(tabLabel, langLabel));
     }
   }
 
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    const s = SETTINGS_COPY[opDetectLang(this.plugin.pluginSettings.language)];
+    const ps = this.plugin.pluginSettings;
+    const s = SETTINGS_COPY[opDetectLang(ps.language)];
 
-    containerEl.createEl('p', {
-      text: s.intro,
-      cls: 'setting-item-description'
-    });
+    const root = containerEl.createDiv({ cls: 'op-set-root' });
 
-    new Setting(containerEl)
-      .setName(s.langName)
-      .setDesc(s.langDesc)
-      .addDropdown((dd) =>
-        dd
-          .addOption('auto', s.langOpts.auto)
-          .addOption('zh', s.langOpts.zh)
-          .addOption('en', s.langOpts.en)
-          .setValue(this.plugin.pluginSettings.language || 'auto')
-          .onChange(async (value) => {
-            this.plugin.pluginSettings.language = value;
-            await this.plugin.saveSettings();
-            this.plugin.refreshOpenDashboards();
-            this.display();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName(s.uiModeName)
-      .setDesc(s.uiModeDesc)
-      .addDropdown((dd) =>
-        dd
-          .addOption('auto', s.uiModeOpts.auto)
-          .addOption('always', s.uiModeOpts.always)
-          .addOption('dashboard-only', s.uiModeOpts['dashboard-only'])
-          .setValue(this.plugin.pluginSettings.uiMode || 'auto')
-          .onChange(async (value) => {
-            this.plugin.pluginSettings.uiMode = value;
-            await this.plugin.saveSettings();
-            this.updateUiStatus();
-          })
-      );
-
-    this._statusBannerEl = containerEl.createDiv({ cls: 'op-settings-ui-status' });
+    // Layer 1: Unified Hero Status & Primary Action Strip
+    const hero = root.createDiv({ cls: 'op-set-hero' });
+    const heroInfo = hero.createDiv({ cls: 'op-set-hero-info' });
+    const statusRow = heroInfo.createDiv({ cls: 'op-set-status-row' });
+    this._statusDotEl = statusRow.createSpan({ cls: 'op-set-dot' });
+    this._statusTitleEl = statusRow.createSpan({ cls: 'op-set-status-title' });
+    this._statusSubEl = heroInfo.createDiv({ cls: 'op-set-hero-sub' });
     this.updateUiStatus();
 
-    new Setting(containerEl).setName(s.dashSection).setHeading();
+    const heroActions = hero.createDiv({ cls: 'op-set-hero-actions' });
+    const modeSelect = heroActions.createEl('select', {
+      cls: 'dropdown op-set-select',
+      attr: { 'aria-label': s.statusTitleActive }
+    });
+    for (const [val, label] of [
+      ['auto', s.uiModeOpts.auto],
+      ['always', s.uiModeOpts.always],
+      ['dashboard-only', s.uiModeOpts['dashboard-only']]
+    ]) {
+      modeSelect.createEl('option', { text: label, attr: { value: val } });
+    }
+    modeSelect.value = ps.uiMode || 'auto';
+    modeSelect.addEventListener('change', () => {
+      ps.uiMode = modeSelect.value;
+      void this.plugin.saveSettings().then(() => {
+        this.updateUiStatus();
+      });
+    });
 
-    new Setting(containerEl)
-      .setName(s.openName)
-      .setDesc(s.openDesc)
-      .addButton((btn) =>
-        btn
-          .setButtonText(s.openBtn)
-          .setCta()
-          .onClick(() => {
-            void this.plugin.activateDashboard(this.plugin.pluginSettings.dashboardDefaultTab);
-          })
-      );
+    const openBtn = heroActions.createEl('button', {
+      cls: 'mod-cta op-set-cta',
+      text: s.openBtn,
+      attr: { type: 'button' }
+    });
+    openBtn.addEventListener('click', () => {
+      void this.plugin.activateDashboard(ps.dashboardDefaultTab);
+    });
 
-    new Setting(containerEl)
-      .setName(s.tabName)
-      .setDesc(s.tabDesc)
-      .addDropdown((dd) =>
-        dd
-          .addOption('overview', s.tabOpts.overview)
-          .addOption('health', s.tabOpts.health)
-          .addOption('writing', s.tabOpts.writing)
-          .setValue(this.plugin.pluginSettings.dashboardDefaultTab)
-          .onChange(async (value) => {
-            this.plugin.pluginSettings.dashboardDefaultTab = value;
+    // Layer 2: Visual Appearance & Typography Studio
+    new Setting(root).setName(s.appearanceSection).setHeading();
+
+    const studioCard = root.createDiv({ cls: 'op-set-card' });
+
+    // 2.0 Live Mini Optical Workspace Stage (previews palette, accent, aurora, corners, prism rim & typography live)
+    const stage = studioCard.createDiv({ cls: 'op-live-stage' });
+    const stageSide = stage.createDiv({ cls: 'op-stage-sidebar' });
+    const nav1 = stageSide.createDiv({ cls: 'op-stage-nav is-active' });
+    nav1.createSpan({ cls: 'op-stage-nav-bar' });
+    nav1.createSpan({ text: s.stageNav1 });
+    stageSide.createDiv({ cls: 'op-stage-nav', text: s.stageNav2 });
+    stageSide.createDiv({ cls: 'op-stage-nav', text: s.stageNav3 });
+
+    const stageMain = stage.createDiv({ cls: 'op-stage-main' });
+    stageMain.createDiv({ cls: 'op-stage-aurora', attr: { 'aria-hidden': 'true' } });
+    const stageContent = stageMain.createDiv({ cls: 'op-stage-content' });
+    const stageTop = stageContent.createDiv({ cls: 'op-stage-top' });
+    stageTop.createSpan({ cls: 'op-stage-title', text: s.stageTitle });
+    stageTop.createSpan({ cls: 'op-stage-badge', text: s.stageBadge });
+
+    const stageLine = stageContent.createDiv({ cls: 'op-stage-typo op-typo-preview' });
+    stageLine.appendText(s.typoPreviewBody);
+    stageLine.createEl('strong', { text: s.typoPreviewBold });
+    stageLine.appendText(s.typoPreviewMid);
+    stageLine.createEl('em', { text: s.typoPreviewItalic });
+    stageLine.appendText(' · ');
+    stageLine.createSpan({ cls: 'op-stage-link', text: s.stageLink });
+
+    const stageMiniCard = stageContent.createDiv({ cls: 'op-stage-prism-card' });
+    stageMiniCard.createSpan({ cls: 'op-stage-prism-dot' });
+    stageMiniCard.createSpan({ text: s.stageCardBadge });
+
+    // 2.1 Surface Palette Visual Cards
+    const palBlock = studioCard.createDiv({ cls: 'op-set-block' });
+    const palHead = palBlock.createDiv({ cls: 'op-set-block-row' });
+    palHead.createSpan({ cls: 'op-set-label', text: s.paletteName });
+    palHead.createSpan({ cls: 'op-set-hint', text: s.paletteHint });
+    const palGrid = palBlock.createDiv({ cls: 'op-palette-grid' });
+    const palButtons = [];
+    for (const item of [
+      { id: 'obsidian', previewCls: 'is-obsidian', title: s.paletteCards.obsidianTitle, sub: s.paletteCards.obsidianSub },
+      { id: 'warm', previewCls: 'is-warm', title: s.paletteCards.warmTitle, sub: s.paletteCards.warmSub }
+    ]) {
+      const btn = palGrid.createEl('button', {
+        cls: `op-palette-card ${ps.palette === item.id ? 'is-active' : ''}`,
+        attr: { type: 'button', 'aria-pressed': String(ps.palette === item.id) }
+      });
+      const thumb = btn.createSpan({ cls: `op-palette-preview ${item.previewCls}` });
+      thumb.createSpan({ cls: 'op-palette-thumb-bar' });
+      thumb.createSpan({ cls: 'op-palette-thumb-glow' });
+      thumb.createSpan({ cls: 'op-palette-thumb-light' });
+      const meta = btn.createSpan({ cls: 'op-palette-meta' });
+      meta.createSpan({ cls: 'op-palette-title', text: item.title });
+      meta.createSpan({ cls: 'op-palette-sub', text: item.sub });
+      btn.createSpan({ cls: 'op-palette-check', text: '✓', attr: { 'aria-hidden': 'true' } });
+      btn.addEventListener('click', () => {
+        ps.palette = item.id;
+        for (const pair of palButtons) {
+          const active = pair.id === item.id;
+          pair.el.classList.toggle('is-active', active);
+          pair.el.setAttribute('aria-pressed', String(active));
+        }
+        void this.plugin.saveSettings();
+      });
+      palButtons.push({ id: item.id, el: btn });
+    }
+
+    // 2.2 Prism Accent Swatches
+    const accBlock = studioCard.createDiv({ cls: 'op-set-block' });
+    const accHead = accBlock.createDiv({ cls: 'op-set-block-row' });
+    accHead.createSpan({ cls: 'op-set-label', text: s.accentName });
+    accHead.createSpan({ cls: 'op-set-hint', text: s.accentHint });
+    const accRow = accBlock.createDiv({ cls: 'op-swatch-row' });
+    const accButtons = [];
+    for (const accId of ['follow', 'cobalt', 'iris', 'amber', 'mono']) {
+      const active = ps.accent === accId;
+      const btn = accRow.createEl('button', {
+        cls: `op-swatch-pill ${active ? 'is-active' : ''}`,
+        attr: { type: 'button', 'aria-pressed': String(active) }
+      });
+      btn.createSpan({ cls: `op-swatch-dot is-acc-${accId}` });
+      btn.createSpan({ text: s.accentOpts[accId] });
+      btn.addEventListener('click', () => {
+        ps.accent = accId;
+        for (const pair of accButtons) {
+          const isCur = pair.id === accId;
+          pair.el.classList.toggle('is-active', isCur);
+          pair.el.setAttribute('aria-pressed', String(isCur));
+        }
+        void this.plugin.saveSettings();
+      });
+      accButtons.push({ id: accId, el: btn });
+    }
+
+    // Helper for inline segmented pill controls with micro-icons
+    const addSegmentedRow = (label, currentVal, entries, onPick) => {
+      const block = studioCard.createDiv({ cls: 'op-set-block' });
+      const row = block.createDiv({ cls: 'op-set-block-row' });
+      row.createSpan({ cls: 'op-set-label', text: label });
+      const seg = row.createDiv({ cls: 'op-seg-group' });
+      const btns = [];
+      for (const [val, text, iconCls] of entries) {
+        const active = currentVal === val;
+        const btn = seg.createEl('button', {
+          cls: `op-seg-btn ${active ? 'is-active' : ''}`,
+          attr: { type: 'button', 'aria-pressed': String(active) }
+        });
+        if (iconCls) {
+          btn.createSpan({ cls: iconCls, attr: { 'aria-hidden': 'true' } });
+        }
+        btn.createSpan({ text });
+        btn.addEventListener('click', () => {
+          for (const pair of btns) {
+            const isCur = pair.val === val;
+            pair.el.classList.toggle('is-active', isCur);
+            pair.el.setAttribute('aria-pressed', String(isCur));
+          }
+          onPick(val);
+        });
+        btns.push({ val, el: btn });
+      }
+    };
+
+    // 2.3 Cosmic Horizon Segmented Pill (with glow height micro-icons)
+    addSegmentedRow(
+      s.horizonName,
+      ps.horizon,
+      [
+        ['balanced', s.horizonOpts.balanced, 'op-ico-horizon is-h-balanced'],
+        ['subtle', s.horizonOpts.subtle, 'op-ico-horizon is-h-subtle'],
+        ['cosmic', s.horizonOpts.cosmic, 'op-ico-horizon is-h-cosmic'],
+        ['off', s.horizonOpts.off, 'op-ico-horizon is-h-off']
+      ],
+      (val) => {
+        ps.horizon = val;
+        void this.plugin.saveSettings();
+      }
+    );
+
+    // 2.4 Corner Geometry Segmented Pill (with real-radius corner micro-icons)
+    addSegmentedRow(
+      s.cornersName,
+      ps.corners,
+      [
+        ['sharp', s.cornersOpts.sharp, 'op-ico-corner is-c-sharp'],
+        ['balanced', s.cornersOpts.balanced, 'op-ico-corner is-c-balanced'],
+        ['soft', s.cornersOpts.soft, 'op-ico-corner is-c-soft']
+      ],
+      (val) => {
+        ps.corners = val;
+        void this.plugin.saveSettings();
+      }
+    );
+
+    // 2.5 Bold & Italic Colors (Default: None; Official Obsidian Setting dropdown + color picker)
+    const typoBlock = studioCard.createDiv({ cls: 'op-set-block' });
+    const typoHead = typoBlock.createDiv({ cls: 'op-set-block-row' });
+    typoHead.createSpan({ cls: 'op-set-label', text: s.typoName });
+    typoHead.createSpan({ cls: 'op-set-hint', text: s.typoHint });
+
+    const typoSettings = typoBlock.createDiv({ cls: 'op-typo-settings' });
+    const colorOrder = ['inherit', 'prism', 'accent', 'cobalt', 'iris', 'amber', 'coral', 'emerald', 'custom'];
+    const addTypoColorRow = (rowLabel, optsMap, modeKey, customKey, fallbackHex) => {
+      const rawMode = ps[modeKey] || 'inherit';
+      const curMode = rawMode === 'default' ? 'inherit' : rawMode;
+      let ddRef = null;
+      const rowSetting = new Setting(typoSettings).setName(rowLabel);
+      rowSetting.settingEl.addClass('op-typo-setting');
+      rowSetting
+        .addDropdown((dd) => {
+          ddRef = dd;
+          for (const optId of colorOrder) {
+            dd.addOption(optId, optsMap[optId]);
+          }
+          dd.setValue(curMode);
+          dd.onChange(async (value) => {
+            ps[modeKey] = value;
             await this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName(s.ribbonName)
-      .setDesc(s.ribbonDesc)
-      .addToggle((t) =>
-        t.setValue(this.plugin.pluginSettings.showDashboardRibbon).onChange(async (value) => {
-          this.plugin.pluginSettings.showDashboardRibbon = value;
-          await this.plugin.saveSettings();
+          });
         })
-      );
-
-    new Setting(containerEl)
-      .setName(s.emptyBtnName)
-      .setDesc(s.emptyBtnDesc)
-      .addToggle((t) =>
-        t.setValue(this.plugin.pluginSettings.showDashboardEmptyAction).onChange(async (value) => {
-          this.plugin.pluginSettings.showDashboardEmptyAction = value;
-          await this.plugin.saveSettings();
-        })
-      );
-
-    new Setting(containerEl).setName(s.appearanceSection).setHeading();
-
-    new Setting(containerEl)
-      .setName(s.paletteName)
-      .setDesc(s.paletteDesc)
-      .addDropdown((dd) =>
-        dd
-          .addOption('obsidian', s.paletteOpts.obsidian)
-          .addOption('warm', s.paletteOpts.warm)
-          .setValue(this.plugin.pluginSettings.palette)
-          .onChange(async (value) => {
-            this.plugin.pluginSettings.palette = value;
+        .addColorPicker((cp) => {
+          cp.setValue(ps[customKey] || fallbackHex);
+          cp.onChange(async (value) => {
+            ps[modeKey] = 'custom';
+            ps[customKey] = value;
+            if (ddRef) ddRef.setValue('custom');
             await this.plugin.saveSettings();
-          })
-      );
+          });
+        });
+    };
 
-    new Setting(containerEl)
-      .setName(s.accentName)
-      .setDesc(s.accentDesc)
-      .addDropdown((dd) =>
-        dd
-          .addOption('follow', s.accentOpts.follow)
-          .addOption('cobalt', s.accentOpts.cobalt)
-          .addOption('iris', s.accentOpts.iris)
-          .addOption('amber', s.accentOpts.amber)
-          .addOption('mono', s.accentOpts.mono)
-          .setValue(this.plugin.pluginSettings.accent)
-          .onChange(async (value) => {
-            this.plugin.pluginSettings.accent = value;
-            await this.plugin.saveSettings();
-          })
-      );
+    addTypoColorRow(s.boldLabel, s.boldColorOpts, 'boldColorMode', 'boldColorCustom', '#F3C97A');
+    addTypoColorRow(s.italicLabel, s.italicColorOpts, 'italicColorMode', 'italicColorCustom', '#C4A7F2');
 
-    new Setting(containerEl)
-      .setName(s.cornersName)
-      .setDesc(s.cornersDesc)
-      .addDropdown((dd) =>
-        dd
-          .addOption('sharp', s.cornersOpts.sharp)
-          .addOption('balanced', s.cornersOpts.balanced)
-          .addOption('soft', s.cornersOpts.soft)
-          .setValue(this.plugin.pluginSettings.corners)
-          .onChange(async (value) => {
-            this.plugin.pluginSettings.corners = value;
-            await this.plugin.saveSettings();
-          })
-      );
+    // Layer 3: Progressive Disclosure — Collapsible Folds
+    const opticsFold = root.createEl('details', { cls: 'op-set-fold' });
+    opticsFold.open = Boolean(this._openFolds.optics);
+    opticsFold.addEventListener('toggle', () => {
+      this._openFolds.optics = opticsFold.open;
+    });
+    const opticsSum = opticsFold.createEl('summary', { cls: 'op-set-fold-summary' });
+    opticsSum.createSpan({ text: s.foldOpticsTitle });
+    const opticsMetaWrap = opticsSum.createSpan({ cls: 'op-fold-summary-right' });
+    this._opticsSummaryEl = opticsMetaWrap.createSpan({ cls: 'op-fold-summary-meta' });
+    opticsMetaWrap.createSpan({ cls: 'op-fold-chevron', text: '▾' });
 
-    new Setting(containerEl).setName(s.opticsSection).setHeading();
+    const opticsBody = opticsFold.createDiv({ cls: 'op-fold-body' });
 
-    new Setting(containerEl)
-      .setName(s.horizonName)
-      .setDesc(s.horizonDesc)
-      .addDropdown((dd) =>
-        dd
-          .addOption('balanced', s.horizonOpts.balanced)
-          .addOption('subtle', s.horizonOpts.subtle)
-          .addOption('cosmic', s.horizonOpts.cosmic)
-          .addOption('off', s.horizonOpts.off)
-          .setValue(this.plugin.pluginSettings.horizon)
-          .onChange(async (value) => {
-            this.plugin.pluginSettings.horizon = value;
-            await this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(containerEl)
+    new Setting(opticsBody)
       .setName(s.ambientName)
       .setDesc(s.ambientDesc)
       .addDropdown((dd) =>
@@ -3143,82 +3352,157 @@ class SmokedPrismSettingTab extends PluginSettingTab {
           .addOption('med', s.ambientOpts.med)
           .addOption('low', s.ambientOpts.low)
           .addOption('off', s.ambientOpts.off)
-          .setValue(this.plugin.pluginSettings.ambient)
+          .setValue(ps.ambient)
           .onChange(async (value) => {
-            this.plugin.pluginSettings.ambient = value;
+            ps.ambient = value;
             await this.plugin.saveSettings();
+            this._updateFoldSummaries();
           })
       );
 
-    if (!Platform.isMobile) {
-      new Setting(containerEl)
-        .setName(s.interHorizonName)
-        .setDesc(s.interHorizonDesc)
-        .addToggle((t) =>
-          t.setValue(this.plugin.pluginSettings.interactiveHorizon).onChange(async (value) => {
-            this.plugin.pluginSettings.interactiveHorizon = value;
-            await this.plugin.saveSettings();
-          })
-        );
-
-      new Setting(containerEl)
-        .setName(s.webglName)
-        .setDesc(s.webglDesc)
-        .addToggle((t) =>
-          t.setValue(this.plugin.pluginSettings.enableWebGL).onChange(async (value) => {
-            this.plugin.pluginSettings.enableWebGL = value;
-            await this.plugin.saveSettings();
-          })
-        );
-    }
-
-    new Setting(containerEl)
+    new Setting(opticsBody)
       .setName(s.rimName)
       .setDesc(s.rimDesc)
       .addToggle((t) =>
-        t.setValue(this.plugin.pluginSettings.enableRimLight).onChange(async (value) => {
-          this.plugin.pluginSettings.enableRimLight = value;
+        t.setValue(ps.enableRimLight).onChange(async (value) => {
+          ps.enableRimLight = value;
           await this.plugin.saveSettings();
+          this._updateFoldSummaries();
         })
       );
 
     if (!Platform.isMobile) {
-      new Setting(containerEl)
-        .setName(s.glideName)
-        .setDesc(s.glideDesc)
+      new Setting(opticsBody)
+        .setName(s.interHorizonName)
+        .setDesc(s.interHorizonDesc)
         .addToggle((t) =>
-          t.setValue(this.plugin.pluginSettings.enableSidebarGlide).onChange(async (value) => {
-            this.plugin.pluginSettings.enableSidebarGlide = value;
+          t.setValue(ps.interactiveHorizon).onChange(async (value) => {
+            ps.interactiveHorizon = value;
             await this.plugin.saveSettings();
+            this._updateFoldSummaries();
           })
         );
 
-      new Setting(containerEl)
+      new Setting(opticsBody)
+        .setName(s.glideName)
+        .setDesc(s.glideDesc)
+        .addToggle((t) =>
+          t.setValue(ps.enableSidebarGlide).onChange(async (value) => {
+            ps.enableSidebarGlide = value;
+            await this.plugin.saveSettings();
+            this._updateFoldSummaries();
+          })
+        );
+
+      new Setting(opticsBody)
         .setName(s.hudName)
         .setDesc(s.hudDesc)
         .addToggle((t) =>
-          t.setValue(this.plugin.pluginSettings.enableProgressHud).onChange(async (value) => {
-            this.plugin.pluginSettings.enableProgressHud = value;
+          t.setValue(ps.enableProgressHud).onChange(async (value) => {
+            ps.enableProgressHud = value;
             await this.plugin.saveSettings();
+            this._updateFoldSummaries();
           })
         );
     }
 
-    new Setting(containerEl)
+    new Setting(opticsBody)
       .setName(s.motionName)
       .setDesc(s.motionDesc)
       .addToggle((t) =>
-        t.setValue(this.plugin.pluginSettings.reducedMotion).onChange(async (value) => {
-          this.plugin.pluginSettings.reducedMotion = value;
+        t.setValue(ps.reducedMotion).onChange(async (value) => {
+          ps.reducedMotion = value;
+          await this.plugin.saveSettings();
+          this._updateFoldSummaries();
+        })
+      );
+
+    if (!Platform.isMobile) {
+      new Setting(opticsBody)
+        .setName(s.webglName)
+        .setDesc(s.webglDesc)
+        .addToggle((t) =>
+          t.setValue(ps.enableWebGL).onChange(async (value) => {
+            ps.enableWebGL = value;
+            await this.plugin.saveSettings();
+            this._updateFoldSummaries();
+          })
+        );
+    }
+
+    const dashFold = root.createEl('details', { cls: 'op-set-fold' });
+    dashFold.open = Boolean(this._openFolds.dash);
+    dashFold.addEventListener('toggle', () => {
+      this._openFolds.dash = dashFold.open;
+    });
+    const dashSum = dashFold.createEl('summary', { cls: 'op-set-fold-summary' });
+    dashSum.createSpan({ text: s.foldDashTitle });
+    const dashMetaWrap = dashSum.createSpan({ cls: 'op-fold-summary-right' });
+    this._dashSummaryEl = dashMetaWrap.createSpan({ cls: 'op-fold-summary-meta' });
+    dashMetaWrap.createSpan({ cls: 'op-fold-chevron', text: '▾' });
+
+    const dashBody = dashFold.createDiv({ cls: 'op-fold-body' });
+
+    new Setting(dashBody)
+      .setName(s.tabName)
+      .setDesc(s.tabDesc)
+      .addDropdown((dd) =>
+        dd
+          .addOption('overview', s.tabOpts.overview)
+          .addOption('health', s.tabOpts.health)
+          .addOption('writing', s.tabOpts.writing)
+          .setValue(ps.dashboardDefaultTab)
+          .onChange(async (value) => {
+            ps.dashboardDefaultTab = value;
+            await this.plugin.saveSettings();
+            this._updateFoldSummaries();
+          })
+      );
+
+    new Setting(dashBody)
+      .setName(s.ribbonName)
+      .setDesc(s.ribbonDesc)
+      .addToggle((t) =>
+        t.setValue(ps.showDashboardRibbon).onChange(async (value) => {
+          ps.showDashboardRibbon = value;
           await this.plugin.saveSettings();
         })
       );
 
-    const orreryBox = containerEl.createDiv({ cls: 'op-settings-orrery-card' });
-    orreryBox.createDiv({ cls: 'op-settings-orrery-title', text: s.aboutTitle });
-    orreryBox.createEl('p', { text: s.aboutBody });
-    const linkEl = orreryBox.createEl('a', {
-      text: s.aboutLink,
+    new Setting(dashBody)
+      .setName(s.emptyBtnName)
+      .setDesc(s.emptyBtnDesc)
+      .addToggle((t) =>
+        t.setValue(ps.showDashboardEmptyAction).onChange(async (value) => {
+          ps.showDashboardEmptyAction = value;
+          await this.plugin.saveSettings();
+        })
+      );
+
+    new Setting(dashBody)
+      .setName(s.langName)
+      .setDesc(s.langDesc)
+      .addDropdown((dd) =>
+        dd
+          .addOption('auto', s.langOpts.auto)
+          .addOption('zh', s.langOpts.zh)
+          .addOption('en', s.langOpts.en)
+          .setValue(ps.language || 'auto')
+          .onChange(async (value) => {
+            ps.language = value;
+            await this.plugin.saveSettings();
+            this.plugin.refreshOpenDashboards();
+            this.display();
+          })
+      );
+
+    this._updateFoldSummaries();
+
+    // Subtle single-line footer attribution
+    const footer = root.createDiv({ cls: 'op-set-footer' });
+    footer.createSpan({ text: s.footerLeft });
+    const linkEl = footer.createEl('a', {
+      text: s.footerLink,
       href: ORRERY_URL
     });
     linkEl.setAttr('target', '_blank');
@@ -3855,6 +4139,8 @@ class SmokedPrismPlugin extends ObsidianPlugin {
         'op-palette-obsidian', 'op-palette-warm',
         'op-accent-follow', 'op-accent-cobalt', 'op-accent-iris', 'op-accent-amber', 'op-accent-mono',
         'op-corners-sharp', 'op-corners-balanced', 'op-corners-soft',
+        'op-bold-prism', 'op-bold-accent', 'op-bold-cobalt', 'op-bold-iris', 'op-bold-amber', 'op-bold-coral', 'op-bold-emerald', 'op-bold-custom',
+        'op-italic-prism', 'op-italic-accent', 'op-italic-cobalt', 'op-italic-iris', 'op-italic-amber', 'op-italic-coral', 'op-italic-emerald', 'op-italic-custom',
         'op-horizon-balanced', 'op-horizon-subtle', 'op-horizon-cosmic', 'op-horizon-off',
         'op-ambient-full', 'op-ambient-med', 'op-ambient-low', 'op-ambient-off',
         'op-motion-reduced', 'op-rim-off'
@@ -3862,6 +4148,26 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       cl.add(`op-palette-${this.pluginSettings.palette}`);
       cl.add(`op-accent-${this.pluginSettings.accent}`);
       cl.add(`op-corners-${this.pluginSettings.corners}`);
+      const rawBoldMode = this.pluginSettings.boldColorMode || 'inherit';
+      const boldMode = rawBoldMode === 'default' ? 'inherit' : rawBoldMode;
+      if (boldMode !== 'inherit') {
+        cl.add(`op-bold-${boldMode}`);
+      }
+      if (boldMode === 'custom' && this.pluginSettings.boldColorCustom) {
+        doc.body.style.setProperty('--op-custom-bold', this.pluginSettings.boldColorCustom);
+      } else {
+        doc.body.style.removeProperty('--op-custom-bold');
+      }
+      const rawItalicMode = this.pluginSettings.italicColorMode || 'inherit';
+      const italicMode = rawItalicMode === 'default' ? 'inherit' : rawItalicMode;
+      if (italicMode !== 'inherit') {
+        cl.add(`op-italic-${italicMode}`);
+      }
+      if (italicMode === 'custom' && this.pluginSettings.italicColorCustom) {
+        doc.body.style.setProperty('--op-custom-italic', this.pluginSettings.italicColorCustom);
+      } else {
+        doc.body.style.removeProperty('--op-custom-italic');
+      }
       cl.add(`op-horizon-${this.pluginSettings.horizon}`);
       cl.add(`op-ambient-${this.pluginSettings.ambient}`);
       if (this.pluginSettings.reducedMotion) {
@@ -4342,6 +4648,8 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       }
       if (doc.body) {
         doc.body.classList.remove(...MANAGED_BODY_CLASSES);
+        doc.body.style.removeProperty('--op-custom-bold');
+        doc.body.style.removeProperty('--op-custom-italic');
       }
     });
     this._windowDocs.clear();
