@@ -1,106 +1,102 @@
-# Orrery Smoked Prism (`v0.3.1`)
+# Orrery Smoked Prism
 
 [English](./README.md) · **简体中文**
 
-> **黑曜石烟熏光学界面 × 交互式宇宙极光地平线 × 1.5px 光标棱镜扫光 × 内置 Orrery 今日知识轨道与第二大脑数据仪表盘 —— 单仓库一键启用的 Obsidian 光学视觉与知识库看板套件。**
+> **不覆盖你原来的主题，零 Style Settings 依赖。给 Obsidian 装上一层耐看的烟熏极光，顺手送你一座打开前 5 秒就能接住思绪的纯本地星轨看板。**
 
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](./LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/air-yan/orrery-smoked-prism?color=6366F1&label=Release)](https://github.com/air-yan/orrery-smoked-prism/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/air-yan/orrery-smoked-prism/total?color=0EA5E9&label=Downloads)](https://github.com/air-yan/orrery-smoked-prism/releases)
 [![Obsidian Desktop & Mobile](https://img.shields.io/badge/Obsidian-Desktop%20%26%20Mobile%201.8.7%2B-7C3AED.svg)](https://obsidian.md)
-[![Orrery Desktop](https://img.shields.io/badge/Orrery%20AI-www.orrery--ai.com-F59E0B.svg)](https://www.orrery-ai.com/)
-[![通过 BRAT 安装](https://img.shields.io/badge/Install-BRAT-0EA5E9.svg)](#install)
-
----
-
-## 内置 Orrery 知识轨道与数据仪表盘
-
-点击左侧栏 **仪表盘图标**、在命令面板执行 `Orrery Dashboard`（或 `Orrery Health`、`Orrery Writing`），或在新建空标签页点击 **Orrery Dashboard**，即可直接在烟熏玻璃与宇宙极光画布上查看纯本地知识轨道与三维数据看板：
-
-| Smoked Obsidian 深色 · 知识轨道与总览看板 | Warm Charcoal 琥珀 · 健康度与四象限散点 |
-| :---: | :---: |
-| ![Orrery Vault Dashboard — 总览页面](./assets/preview-dashboard-overview.png) | ![Orrery Vault Dashboard — 健康度页面](./assets/preview-dashboard-health.png) |
-| **Iris 靛紫深色 · 写作节奏与七日节律雷达** | **Daylight Crystal 浅色 · 近 30 日产出趋势** |
-| ![Orrery Vault Dashboard — 写作节奏页面](./assets/preview-dashboard-writing.png) | ![Orrery Vault Dashboard — 浅色模式预览](./assets/preview-dashboard-daylight.png) |
-
-- **今日知识轨道与实时脉冲**：将你的知识库核心文件夹映射为围绕 **Orrery** 官方徽标旋转的行星（点击任意文件夹行星即可联动过滤整个看板），搭配 **近 7 天活跃**、**双向连接**、**待整理节点** 与一键 **继续写作** 卡片。
-- **时间轴真联动**：在 `近 30 天` / `近 90 天` / `近 1 年` / `全部` 之间切换时，趋势图横轴会自动按天（30 天）、按周（13 周）、按月（12–24 个月）动态重分桶，活动热力图也同步缩放（`35 天` / `91 天` / `365 天`）。
-- **智能日期恢复与分位热力图**：在全库迁移或网盘批量同步后，自动从 YAML 前置属性（`created` / `updated` / `date`）与文件名日期前缀恢复真实创作时间，隔离批量同步造成的假性尖峰；支持工具栏 **活跃 / 创建** 口径切换，并采用 `p92` 分位热力图染色，让日常写作起伏清晰可见。
-- **总览**：6 项核心指标卡片（笔记数、字数、双向链接、标签、库体积、周节奏）、双指标产出趋势图、链接覆盖率环图、活动热力图（支持切 `篇数` / `字数`）、目录占比环图与标签长尾帕累托曲线。
-- **健康度**：知识库综合健康分（0–100）、孤立率、断链检测、沉睡率（>180 天）、新鲜度分布条、篇幅分布直方图、目录连接密度、**标签健康四象限散点图**（高频陈旧 vs 新鲜低频）以及可点击直达编辑的 **孤立笔记列表**。
-- **写作节奏**：当前与最长连续写作天数、7 天 / 30 天产出速度、字数产出趋势柱状图、周一至周日七维写作节律雷达图，以及可点击打开的近期创作时间线。
-- **100% 本地零依赖**：直接通过 Obsidian 原生 Vault 与 MetadataCache 接口读取本地 Markdown 文件，零云端上传、零外部图表重型依赖，看板上的每一张玻璃卡片都自带 **1.5px 光标棱镜扫光**。
-
----
-
-## 光学界面预览
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](./LICENSE)
 
 ![Orrery Smoked Prism — 黑曜石深色主界面](./assets/preview-dark.png)
 
-| 命令面板与 1.5px 棱镜扫光 | Daylight Crystal 浅色透亮模式 |
+## 为什么要做这个插件
+
+前阵子在编程软件里迷上一套 4500+ Star 的神仙皮肤 `Obsidian Prism`（[`RMvdesi/obsidian-prism`](https://github.com/RMvdesi/obsidian-prism)），兴冲冲切回 Obsidian 翻遍商店，结果根本搜不到。原来人家名字里的「Obsidian」指的是黑曜石矿石，跟笔记软件压根没关系。
+
+既然没有，我干脆自己给 Obsidian 搓了一套，调成深夜关大灯也能舒服写字的烟熏质感，顺手参考朋友团队的知识库设计理念，把一套纯本地的知识轨道看板也塞了进去。
+
+---
+
+## 一、给眼睛一个安静的书桌（不折腾主题，一关秒还原）
+
+晚上十一点关掉大灯写字，纯黑刺眼，纯灰又死气沉沉像在加班。Smoked Prism 在不改动默认主题的前提下，为 Obsidian 披上一层带柔和微光的烟熏暗玻璃；白天切回浅色，立刻变成清透的日光水晶。
+
+| 1.5px 光标追踪彩虹细边（实录动图） | Daylight Crystal 浅色水晶模式 |
 | :---: | :---: |
-| ![Orrery Smoked Prism — 命令面板扫光](./assets/preview-command-palette.png) | ![Orrery Smoked Prism — 浅色模式预览](./assets/preview-light.png) |
+| ![Orrery Smoked Prism — 1.5px 光标棱镜扫光实录](./assets/demo-prism-rim.gif) | ![Orrery Smoked Prism — 浅色模式预览](./assets/preview-light.png) |
+
+- **冷暖深浅四套材质**：夜间提供 **烟熏黑曜石** 与 **暖炭黑**，白天自动切换 **日光水晶** 与 **暖雪花石**，搭配 5 种强调色调（棱镜光谱 / 钴蓝 / 鸢尾紫 / 暖珀金 / 极简单色）。
+- **像铅笔尖一样细的棱镜微光**：按 `Ctrl/Cmd + P` 呼出命令面板或划过菜单、Callout 与看板卡片时，一道 `1.5px` 彩虹细边会贴着光标柔和折射。手机端保留底部纯 CSS 极光，并为卡片加上斜角玻璃反光与落指光斑。
+- **边调边看的实时预览设置台**：打开 **设置 → Orrery Smoked Prism**，卡片顶部自带迷你实时工作区舞台，切换材质、极光强度、圆角或粗斜体颜色都能当场看到效果，不用反复关弹窗猜变化。
+- **告别换主题内耗与样式打架**：它本质是插件而非主题。保持 Obsidian 默认外观即可生效；切换去其他社区主题时，光学皮肤会自动退让，只保留数据看板。哪天想素颜了，关掉开关 1 秒还原。
 
 ---
 
-## 来自 Orrery AI 的开源献礼
+## 二、打开前 5 秒的 Good Start 星轨看板（不是考核 KPI 的报表）
 
-驱动 **Orrery Vault Dashboard** 的 **知识轨道**、知识库健康度诊断、写作节律分析与第二大脑分类方法论，均源自 [**Orrery Desktop**](https://www.orrery-ai.com/) —— 我们围绕 **CODE** 方法论（*Capture 收集 → Organize 整理 → Distill 提炼 → Express 表达*）打造的 AI 原生第二大脑桌面工作台。
+笔记写到几百上千篇后，每次打开软件容易像对着黑箱发呆。**Orrery 知识库看板**不给你制造输出焦虑，只帮你花 5 秒看清思维版图，然后直接接着昨晚那句话往下写。
 
-- 如果你喜欢这套内置在 Obsidian 里的数据仪表盘，并想体验完整的 AI 辅助收件箱分拣、跨笔记自动提炼、可追溯内联引用与可视化知识工作流，欢迎访问 **[www.orrery-ai.com](https://www.orrery-ai.com/)** 了解 **Orrery Desktop**。
-- 在 Obsidian 内部，**Orrery Smoked Prism** 始终坚持 100% 免费、本地优先，并基于 `GPL-3.0` 协议完全开源。
+![Orrery 知识库看板 — 365 天热力图切换与棱镜卡片扫光实录](./assets/demo-dashboard-motion.gif)
 
----
+| 烟熏黑曜石 · 知识轨道与总览看板 | 暖炭琥珀 · 健康度体检与标签四象限 |
+| :---: | :---: |
+| ![Orrery Vault Dashboard — 总览页面](./assets/preview-dashboard-overview.png) | ![Orrery Vault Dashboard — 健康度页面](./assets/preview-dashboard-health.png) |
+| **鸢尾紫深色 · 连续写作与七日节律雷达** | **日光水晶浅色 · 近 30 日产出趋势** |
+| ![Orrery Vault Dashboard — 写作节奏页面](./assets/preview-dashboard-writing.png) | ![Orrery Vault Dashboard — 浅色模式预览](./assets/preview-dashboard-daylight.png) |
 
-## 核心特性
-
-- **内置 Orrery 知识库仪表盘与今日轨道**（`总览` / `健康度` / `写作节奏`），支持行星目录筛选、智能日期恢复与动态时间轴联动。
-- **四套烟熏光学材质色板**：深色双模式 **Smoked Obsidian** 与 **Warm Charcoal**，浅色双模式 **Daylight Crystal** 与 **Warm Alabaster**。
-- **五种棱镜强调色调**：`Follow（跟随系统）`、`Cobalt（钴蓝）`、`Iris（靛紫）`、`Amber（琥珀）`、`Mono（极简黑白）`。
-- **交互式宇宙极光地平线** + 可选实验性 WebGL2 流体着色器（支持不支持环境自动降级回像素渲染）。
-- **1.5px 光标追踪棱镜扫光**：全面覆盖弹窗、命令面板、右键菜单、Callout 与仪表盘卡片边缘。
-- **阻尼弹簧微动效与原生多语言**：侧边栏果冻滑动胶囊、`55ms` 丝滑光标、搜索跳转光学声呐高亮、状态栏阅读进度胶囊，并内置 **界面语言切换**（跟随 Obsidian / 简体中文 / English），**零 Style Settings 依赖**。
-- **桌面与移动端全适配**：自适应窄屏仪表盘、44px 触控热区、移动端原生纯 CSS 底部极光与切笔记涌动、卡片斜角常驻棱镜反光与落指光斑爆发、点击触发图表气泡提示与热力图横向滑动，同时完整保留移动端原生弹窗与底部菜单体验。
+- **今日知识轨道 + 一键「继续写作」**：核心文件夹化作发光行星绕中心运转，点哪颗就能聚焦筛选哪个目录，支持 `30天 / 90天 / 1年 / 全部` 丝滑联动；点一下 **继续写作**，直接跳回昨晚没写完的草稿。
+- **换电脑或网盘同步弄乱日期？帮你挖回真实时间线**：全库迁移或 iCloud / OneDrive 批量同步后，几百篇笔记的修改时间全变成同一天？看板会自动读取 YAML 属性（`created` / `updated` / `date`）与文件名日期前缀，过滤批量同步尖峰，还原你真实的日常写作热力图。
+- **温柔的知识库体检**：一眼揪出断链、角落里吃灰的孤立笔记，以及高频但很久没更新的老标签，点一下直接打开整理。
+- **拔掉网线也能秒开**：全部计算 100% 在本地完成，哪怕是几千篇 Markdown 的主力库也能秒出结果，零数据上云、零账号登录、零外部重型图表库。
 
 ---
 
 <a id="install"></a>
 
-## 通过 BRAT 一键安装
+## 30 秒安装上手
 
-> **单仓库一步到位**：只需在 BRAT 中添加这一个插件仓库并开启，即可拥有全套光学界面、交互光效、内置设置面板与 Orrery 知识库仪表盘。Obsidian 外观主题保持默认的 **Default（默认）** 即可。
+### 方式一：Obsidian 官方社区插件市场（推荐）
 
-1. 在 Obsidian 社区插件市场安装并启用 **BRAT**（*Beta Reviewers Auto-update Tester*）。
-2. 打开 **设置 → BRAT → Add Beta Plugin**。
-3. 粘贴本仓库地址：
-   ```text
-   https://github.com/air-yan/orrery-smoked-prism
-   ```
-4. 点击 **Add Plugin** 安装完成后，前往 **设置 → 第三方插件** 启用 **Orrery Smoked Prism**。
-5. 点击左侧栏仪表盘图标（或按 `Ctrl/Cmd + P` 搜索 `Orrery Dashboard`）即可打开看板，并在 **设置 → Orrery Smoked Prism** 中自由调整配色、光效与界面语言。
+1. 打开 **设置 → 第三方插件**（首次使用先点「开启社区插件 / 关闭受限模式」），点击 **浏览**。
+2. 搜索 **Orrery Smoked Prism**，点击 **安装** 并 **启用**。
+3. Obsidian 外观主题保持系统自带的 **默认（Default）** 即可。
+4. 点击左侧栏仪表盘图标（或按 `Ctrl/Cmd + P` 执行 `Orrery Dashboard`）即可打开星轨看板；所有配色与光效均可在 **设置 → Orrery Smoked Prism** 实时调节（界面语言自动跟随 Obsidian 中英文）。
 
----
+完整支持 **Windows、macOS、Linux、iOS 与 Android**（需 `Obsidian 1.8.7+`）。
 
-## 第三方插件视觉适配
+<details>
+<summary>备选方式：通过 BRAT 安装（体验测试版）</summary>
 
-内置针对 **Notebook Navigator**、**Vertical Tabs**、**Quiet Outline**、**Dataview** 表格及 **Task Progress Bar** 的原生视觉协调样式规则。
+1. 在 Obsidian 社区插件市场安装并启用 **BRAT**。
+2. 打开 **设置 → BRAT → Add Beta Plugin**，粘贴仓库地址 `https://github.com/air-yan/orrery-smoked-prism`。
+3. 在 **设置 → 第三方插件** 中启用 **Orrery Smoked Prism**。
 
----
-
-## 隐私与合规披露
-
-- **100% 纯本地离线运行**：所有知识库分析、图表与光学动效均完全在本地通过 Obsidian 原生 Vault 与 MetadataCache 接口运行。
-- **零遥测、零网络请求**：本插件不发起任何网络请求，不包含客户端或服务端遥测，无需登录账号或付费。
-- **插件内产品链接**：指向 [**Orrery Desktop**](https://www.orrery-ai.com/) 的静态介绍链接仅出现在本插件自身的仪表盘与设置页面内。
+</details>
 
 ---
 
-## 致敬与致谢
+## 真实工作流与第三方插件兼容
 
-**Orrery Smoked Prism** 是面向 Obsidian 社区的独立开源插件，视觉灵感与基础光学质感源自 [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) 及其上游开源项目 [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style)。上述两个上游项目均为 Antigravity 桌面端 UI 项目（并非 Obsidian 社区插件或主题）。
-
-完整的开源协议文本与上游版权声明均完整保留在 [`LICENSE`](./LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) 中。
+- **克制的按钮样式隔离**：按钮样式仅作用于 Obsidian 原生设置项、弹窗与插件列表，不污染 **Excalidraw** 调色板/工具栏、**Calendar** 日历格子与其他第三方插件图标。
+- **高频插件视觉协调**：内置 **Notebook Navigator**、**Vertical Tabs**、**Quiet Outline**、**Dataview** 表格与 **Task Progress Bar** 的视觉融合规则。
+- **内置粗体与斜体配色**：默认跟随正文不上色，直接在设置页使用 Obsidian 官方原生下拉框与取色器按需配色，无需额外安装 Style Settings。
 
 ---
 
-## 开源协议
+## 灵感来源与特别鸣谢
 
-本项目基于 **GNU General Public License v3.0（`GPL-3.0`）** 开源发布，详情请参阅 [`LICENSE`](./LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)。
+本插件里的 **知识轨道**、知识库健康度体检与写作节律视图，灵感源自朋友团队正在打磨的桌面端工具 [**Orrery Desktop**](https://www.orrery-ai.com/)（围绕 *Capture 收集 → Organize 整理 → Distill 提炼 → Express 表达* 的 **CODE** 第二大脑工作台），在此特别鸣谢他们的设计启发。
+
+- 如果你喜欢这套看板的交互风格，也对独立桌面端工作台（AI 辅助收件箱分拣、跨笔记提炼与可追溯内联引用）感兴趣，欢迎顺路去 **[www.orrery-ai.com](https://www.orrery-ai.com/)** 看看他们做的产品。
+- 在 Obsidian 内部，**Orrery Smoked Prism** 是独立维护的个人开源插件，始终 100% 免费、纯本地离线，并基于 `GPL-3.0` 协议开源。
+
+---
+
+## 隐私、透明披露与致谢
+
+- **100% 纯本地离线运行**：所有统计、图表与光学效果完全依托 Obsidian 本地 Vault 与 MetadataCache 接口完成。
+- **零遥测、零联网请求**：不含任何统计埋点、账号登录或付费墙；GitHub 官方 Release 资产均附带加密构建溯源签名（SLSA Provenance）。
+- **插件内静态链接说明**：指向 [**Orrery Desktop**](https://www.orrery-ai.com/) 的静态介绍链接仅出现在本插件自身的仪表盘与设置页面内。
+- **致敬与开源协议**：视觉灵感源自 [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) 及其上游 [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style)（均为 Antigravity 桌面端主题，非 Obsidian 插件）。本项目采用 **GNU GPL v3.0** 协议开源，完整声明见 [`LICENSE`](./LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)。
