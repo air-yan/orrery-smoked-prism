@@ -70,7 +70,7 @@ const MANAGED_BODY_CLASSES = [
   'op-corners-sharp', 'op-corners-balanced', 'op-corners-soft',
   'op-horizon-balanced', 'op-horizon-subtle', 'op-horizon-cosmic', 'op-horizon-off',
   'op-ambient-full', 'op-ambient-med', 'op-ambient-low', 'op-ambient-off',
-  'op-motion-reduced', 'op-optics-gl', 'op-win-blur', 'op-empty-active', 'op-cosmic-surge'
+  'op-motion-reduced', 'op-rim-off', 'op-optics-gl', 'op-win-blur', 'op-empty-active', 'op-cosmic-surge'
 ];
 
 const RIM_SELECTORS = [
@@ -3118,39 +3118,39 @@ class SmokedPrismSettingTab extends PluginSettingTab {
 
     new Setting(containerEl).setName(s.opticsSection).setHeading();
 
+    new Setting(containerEl)
+      .setName(s.horizonName)
+      .setDesc(s.horizonDesc)
+      .addDropdown((dd) =>
+        dd
+          .addOption('balanced', s.horizonOpts.balanced)
+          .addOption('subtle', s.horizonOpts.subtle)
+          .addOption('cosmic', s.horizonOpts.cosmic)
+          .addOption('off', s.horizonOpts.off)
+          .setValue(this.plugin.pluginSettings.horizon)
+          .onChange(async (value) => {
+            this.plugin.pluginSettings.horizon = value;
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName(s.ambientName)
+      .setDesc(s.ambientDesc)
+      .addDropdown((dd) =>
+        dd
+          .addOption('full', s.ambientOpts.full)
+          .addOption('med', s.ambientOpts.med)
+          .addOption('low', s.ambientOpts.low)
+          .addOption('off', s.ambientOpts.off)
+          .setValue(this.plugin.pluginSettings.ambient)
+          .onChange(async (value) => {
+            this.plugin.pluginSettings.ambient = value;
+            await this.plugin.saveSettings();
+          })
+      );
+
     if (!Platform.isMobile) {
-      new Setting(containerEl)
-        .setName(s.horizonName)
-        .setDesc(s.horizonDesc)
-        .addDropdown((dd) =>
-          dd
-            .addOption('balanced', s.horizonOpts.balanced)
-            .addOption('subtle', s.horizonOpts.subtle)
-            .addOption('cosmic', s.horizonOpts.cosmic)
-            .addOption('off', s.horizonOpts.off)
-            .setValue(this.plugin.pluginSettings.horizon)
-            .onChange(async (value) => {
-              this.plugin.pluginSettings.horizon = value;
-              await this.plugin.saveSettings();
-            })
-        );
-
-      new Setting(containerEl)
-        .setName(s.ambientName)
-        .setDesc(s.ambientDesc)
-        .addDropdown((dd) =>
-          dd
-            .addOption('full', s.ambientOpts.full)
-            .addOption('med', s.ambientOpts.med)
-            .addOption('low', s.ambientOpts.low)
-            .addOption('off', s.ambientOpts.off)
-            .setValue(this.plugin.pluginSettings.ambient)
-            .onChange(async (value) => {
-              this.plugin.pluginSettings.ambient = value;
-              await this.plugin.saveSettings();
-            })
-        );
-
       new Setting(containerEl)
         .setName(s.interHorizonName)
         .setDesc(s.interHorizonDesc)
@@ -3170,17 +3170,19 @@ class SmokedPrismSettingTab extends PluginSettingTab {
             await this.plugin.saveSettings();
           })
         );
+    }
 
-      new Setting(containerEl)
-        .setName(s.rimName)
-        .setDesc(s.rimDesc)
-        .addToggle((t) =>
-          t.setValue(this.plugin.pluginSettings.enableRimLight).onChange(async (value) => {
-            this.plugin.pluginSettings.enableRimLight = value;
-            await this.plugin.saveSettings();
-          })
-        );
+    new Setting(containerEl)
+      .setName(s.rimName)
+      .setDesc(s.rimDesc)
+      .addToggle((t) =>
+        t.setValue(this.plugin.pluginSettings.enableRimLight).onChange(async (value) => {
+          this.plugin.pluginSettings.enableRimLight = value;
+          await this.plugin.saveSettings();
+        })
+      );
 
+    if (!Platform.isMobile) {
       new Setting(containerEl)
         .setName(s.glideName)
         .setDesc(s.glideDesc)
@@ -3302,6 +3304,8 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     this._windowDocs = new Set();
     this._boundWindows = new WeakSet();
     this._bodyObservers = [];
+    this._tapBurstTimers = new WeakMap();
+    this._tapBurstTimeoutIds = new Set();
 
     const mainDoc = this._getMainDoc();
     if (mainDoc) this._windowDocs.add(mainDoc);
@@ -3343,6 +3347,46 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     });
     this._applySettingsToBody();
     this._syncUiActiveState();
+
+    this._onTouchPrismTap = (evt) => {
+      if (!this.pluginSettings.enableRimLight || this.pluginSettings.reducedMotion) return;
+      const raw = evt.target && evt.target.closest ? evt.target : null;
+      if (!raw) return;
+      const selector = this._uiActive ? RIM_SELECTORS : DASHBOARD_RIM_SELECTOR;
+      const el = raw.closest(selector);
+      if (!el || !el.isConnected) return;
+      const rect = el.getBoundingClientRect();
+      const hasPoint = Boolean(evt.clientX || evt.clientY);
+      const cx = hasPoint ? evt.clientX : (rect.left + rect.width / 2);
+      const cy = hasPoint ? evt.clientY : (rect.top + rect.height / 2);
+      el.setAttribute('data-op-prism-rim', '1');
+      el.style.setProperty('--op-px', `${Math.round(cx - rect.left)}px`);
+      el.style.setProperty('--op-py', `${Math.round(cy - rect.top)}px`);
+      el.classList.add('op-tap-burst');
+
+      const prev = this._tapBurstTimers.get(el);
+      if (prev) {
+        window.clearTimeout(prev.fadeId);
+        window.clearTimeout(prev.cleanId);
+        this._tapBurstTimeoutIds.delete(prev.fadeId);
+        this._tapBurstTimeoutIds.delete(prev.cleanId);
+      }
+      const fadeId = window.setTimeout(() => {
+        this._tapBurstTimeoutIds.delete(fadeId);
+        if (el.isConnected) el.classList.remove('op-tap-burst');
+      }, 200);
+      const cleanId = window.setTimeout(() => {
+        this._tapBurstTimeoutIds.delete(cleanId);
+        if (el.isConnected && !el.classList.contains('op-tap-burst')) {
+          el.style.removeProperty('--op-px');
+          el.style.removeProperty('--op-py');
+          el.removeAttribute('data-op-prism-rim');
+        }
+      }, 660);
+      this._tapBurstTimeoutIds.add(fadeId);
+      this._tapBurstTimeoutIds.add(cleanId);
+      this._tapBurstTimers.set(el, { fadeId, cleanId });
+    };
 
     this._onPointerMove = (evt) => {
       const evtDoc = (evt.target && evt.target.ownerDocument) || activeDocument;
@@ -3585,7 +3629,10 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     const doc = win.document;
     if (!doc) return;
     this._windowDocs.add(doc);
-    if (Platform.isMobile) return;
+    if (Platform.isMobile) {
+      this.registerDomEvent(doc, 'pointerdown', this._onTouchPrismTap, { passive: true });
+      return;
+    }
 
     this.registerDomEvent(doc, 'pointermove', this._onPointerMove, { passive: true });
     this.registerDomEvent(doc, 'pointerleave', this._onPointerLeave, { passive: true });
@@ -3762,7 +3809,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   }
 
   _ensureCssHorizon() {
-    if (Platform.isMobile || !this._uiActive) return null;
+    if (!this._uiActive) return null;
     const rootSplit = this._getRootSplit();
     if (!rootSplit) return null;
     if (this._cssHorizonEl && this._cssHorizonEl.parentElement === rootSplit) {
@@ -3810,7 +3857,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
         'op-corners-sharp', 'op-corners-balanced', 'op-corners-soft',
         'op-horizon-balanced', 'op-horizon-subtle', 'op-horizon-cosmic', 'op-horizon-off',
         'op-ambient-full', 'op-ambient-med', 'op-ambient-low', 'op-ambient-off',
-        'op-motion-reduced'
+        'op-motion-reduced', 'op-rim-off'
       );
       cl.add(`op-palette-${this.pluginSettings.palette}`);
       cl.add(`op-accent-${this.pluginSettings.accent}`);
@@ -3819,6 +3866,9 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       cl.add(`op-ambient-${this.pluginSettings.ambient}`);
       if (this.pluginSettings.reducedMotion) {
         cl.add('op-motion-reduced');
+      }
+      if (!this.pluginSettings.enableRimLight) {
+        cl.add('op-rim-off');
       }
     });
   }
@@ -4004,13 +4054,13 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   }
 
   _triggerCosmicSurge() {
-    if (Platform.isMobile || !this._uiActive) return;
+    if (!this._uiActive) return;
     if (this._isWebGLActive()) {
       this._surgeAt = performance.now();
       this._kickCosmicLoop();
       return;
     }
-    if (!this.pluginSettings.interactiveHorizon || this.pluginSettings.reducedMotion) return;
+    if (this.pluginSettings.reducedMotion || (!Platform.isMobile && !this.pluginSettings.interactiveHorizon)) return;
     this._forEachDoc((doc) => {
       if (doc.body) doc.body.classList.add('op-cosmic-surge');
     });
@@ -4262,6 +4312,10 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       window.clearTimeout(this._glRestoreTimer);
       this._glRestoreTimer = 0;
     }
+    for (const id of this._tapBurstTimeoutIds) {
+      window.clearTimeout(id);
+    }
+    this._tapBurstTimeoutIds.clear();
     if (this._horizonRafId) window.cancelAnimationFrame(this._horizonRafId);
     if (this._rimRafId) window.cancelAnimationFrame(this._rimRafId);
     if (this._scrollRafId) window.cancelAnimationFrame(this._scrollRafId);
@@ -4278,6 +4332,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
 
     this._forEachDoc((doc) => {
       for (const el of doc.querySelectorAll('[data-op-prism-rim="1"]')) {
+        el.classList.remove('op-tap-burst');
         el.removeAttribute('data-op-prism-rim');
         el.style.removeProperty('--op-px');
         el.style.removeProperty('--op-py');

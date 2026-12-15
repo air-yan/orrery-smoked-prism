@@ -1,4 +1,4 @@
-# Orrery Smoked Prism (`v0.3.0`)
+# Orrery Smoked Prism (`v0.3.1`)
 
 **English** · [简体中文](./README.zh-CN.md)
 
@@ -58,7 +58,7 @@ The **Knowledge Orbit**, Vault Health diagnostics, Writing Rhythm analytics, and
 - **Interactive Cosmic Horizon** + optional experimental WebGL2 shader with automatic pixel fallback.
 - **1.5px Cursor-Tracking Prismatic Rim** across modals, command palette, menus, callouts, and Dashboard cards.
 - **Damped-Spring Motion**: Sidebar Glide Pill, `55ms` smooth caret glide, optical sonar jump highlight, status-bar reading progress HUD, and **Interface Language setting** (`Auto / English / Chinese`) with **zero Style Settings dependency**.
-- **Desktop & Mobile Ready**: Responsive Dashboard layout, `44px` touch targets, tap-to-inspect chart tooltips, horizontal heatmap scrolling, native mobile modals/action sheets preserved, and zero cursor/WebGL overhead on iOS and Android.
+- **Desktop & Mobile Ready**: Responsive Dashboard layout, `44px` touch targets, bottom Cosmic Horizon aurora with note-switch surge, resting diagonal prism glass bevel + fingertip tap burst, tap-to-inspect chart tooltips, horizontal heatmap scrolling, and native mobile modals/action sheets preserved.
 
 ---
 
