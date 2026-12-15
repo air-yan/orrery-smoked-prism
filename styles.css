@@ -1998,7 +1998,7 @@ body.op-ui-active .modal:not(.mod-settings)::before {
   transition: width 90ms var(--op-ease-out);
 }
 
-/* F. Mobile Graceful Degradation */
+/* F. Mobile Adaptation & Chrome Preservation */
 body.op-ui-active.is-mobile .op-horizon-css,
 body.op-ui-active.is-mobile .op-cosmic-host {
   display: none !important;
@@ -2007,8 +2007,69 @@ body.op-ui-active.is-mobile .op-cosmic-host {
 body.op-ui-active.is-mobile .prompt,
 body.op-ui-active.is-mobile .modal,
 body.op-ui-active.is-mobile .menu,
-body.op-ui-active.is-mobile .view-header {
+body.op-ui-active.is-mobile .view-header,
+body.op-ui-active.is-mobile .suggestion-container,
+body.op-ui-active.is-mobile .popover.hover-popover,
+body.op-ui-active.is-mobile .notice,
+body.is-mobile .op-dash-toolbar,
+body.is-mobile .op-dash-card,
+body.is-mobile .op-dash-tooltip {
   backdrop-filter: none !important;
+}
+
+body.op-ui-active.is-mobile .workspace-split.mod-root .workspace-leaf,
+body.op-ui-active.is-mobile .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"],
+body.op-ui-active.is-mobile .workspace-split.mod-root .workspace-leaf-content[data-type="empty"],
+body.op-ui-active.is-mobile .workspace-leaf-content[data-type="orrery-prism-dashboard"],
+body.op-ui-active.is-mobile .workspace-leaf-content[data-type="orrery-prism-dashboard"] > .view-content {
+  background-color: var(--op-content) !important;
+}
+
+body.op-ui-active.is-phone .modal {
+  position: fixed;
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+body.op-ui-active.is-mobile .prompt {
+  border-radius: var(--op-r-lg) !important;
+  animation: none !important;
+}
+
+body.op-ui-active.is-mobile .menu {
+  border-radius: var(--op-r-xl) var(--op-r-xl) 0 0 !important;
+  padding: 8px 8px max(12px, env(safe-area-inset-bottom, 12px));
+  animation: none !important;
+}
+
+body.op-ui-active.is-mobile .menu-item,
+body.op-ui-active.is-mobile .suggestion-item {
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 15px;
+}
+
+body.op-ui-active.is-phone .modal.mod-settings .vertical-tab-header {
+  border-right: none;
+  padding: 8px 10px;
+}
+
+body.op-ui-active.is-mobile .workspace-drawer {
+  background-color: var(--op-sidebar);
+}
+
+body.op-ui-active.is-mobile .mobile-navbar,
+body.op-ui-active.is-mobile .mobile-toolbar {
+  background-color: var(--op-bg);
+  border-top: 1px solid var(--op-border-1);
+}
+
+body.op-ui-active.is-mobile .workspace-tab-header-container {
+  height: auto;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 /* ============================================================================
@@ -3052,4 +3113,143 @@ body.theme-light .op-dash-card {
   font-size: 14px;
   font-weight: 600;
   color: var(--op-fg);
+}
+
+/* Dashboard Mobile Responsive & Touch Ergonomics */
+.op-dash-svg-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.op-dash-tooltip {
+  max-width: min(260px, calc(100vw - 24px));
+}
+
+@media (max-width: 680px) {
+  .op-dash-shell {
+    padding: 14px 12px calc(36px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
+  }
+
+  .op-dash-title {
+    font-size: 17px;
+  }
+
+  .op-dash-logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .op-dash-actions {
+    width: 100%;
+  }
+
+  .op-dash-toolbar {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .op-dash-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .op-dash-tab {
+    justify-content: center;
+    padding: 8px 6px;
+  }
+
+  .op-dash-filters {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .op-dash-range-group {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .op-dash-range-btn {
+    justify-content: center;
+  }
+
+  .op-dash-select {
+    flex: 1 1 160px;
+    max-width: none;
+    font-size: 14px;
+  }
+
+  .op-dash-kpi {
+    padding: 11px 12px;
+    gap: 9px;
+  }
+
+  .op-dash-kpi-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .op-dash-kpi-value {
+    font-size: 18px;
+  }
+
+  .op-dash-kpi-5 > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .op-dash-score-card {
+    padding: 11px 12px;
+    gap: 10px;
+  }
+
+  .op-dash-card {
+    padding: 13px 14px;
+  }
+
+  .op-dash-card-head {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  .op-dash-orbit-wrap {
+    min-height: 200px;
+  }
+
+  .op-dash-svg-scroll .op-dash-heatmap-svg {
+    min-width: 560px;
+  }
+
+  .op-dash-chip {
+    max-width: 96px;
+  }
+}
+
+@media (max-width: 520px) {
+  .op-dash-donut-svg {
+    margin: 0 auto;
+  }
+
+  .op-dash-donut-list {
+    min-width: 100%;
+  }
+}
+
+body.is-mobile .op-dash-tab,
+body.is-mobile .op-dash-range-btn,
+body.is-mobile .op-dash-select,
+body.is-mobile .op-dash-refresh-btn,
+body.is-mobile .op-dash-mode-btn,
+body.is-mobile .op-dash-continue-btn,
+body.is-mobile .op-dash-note-row,
+body.is-mobile .empty-state-action.op-empty-dash-btn {
+  min-height: 44px;
+}
+
+body.is-mobile .op-dash-pulse-card.is-clickable:hover,
+body.is-mobile .op-dash-note-row:hover,
+body.is-mobile .op-dash-continue-btn:hover,
+body.is-mobile .op-dash-orrery-pill:hover {
+  transform: none;
 }

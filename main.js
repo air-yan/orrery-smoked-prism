@@ -16,7 +16,7 @@
 module.exports = (function () {
   const obsidian = require('obsidian');
   const ObsidianPlugin = obsidian.Plugin;
-  const { PluginSettingTab, Setting, ItemView, Notice, getLanguage } = obsidian;
+  const { PluginSettingTab, Setting, ItemView, Notice, Platform, getLanguage } = obsidian;
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   function svgEl(doc, tag, attrs, children) {
@@ -2331,6 +2331,9 @@ class OrreryDashboardView extends ItemView {
 
   async onOpen() {
     this._mounted = true;
+    this.registerDomEvent(this.contentEl, 'scroll', () => {
+      if (this._tooltipEl) this._tooltipEl.classList.remove('is-visible');
+    }, { passive: true });
     const root = this.contentEl;
     root.empty();
     const lang = opDetectLang(this.plugin.pluginSettings && this.plugin.pluginSettings.language);
@@ -2576,7 +2579,7 @@ class OrreryDashboardView extends ItemView {
         text: t.heatmapModeWords,
         attr: { type: 'button', 'data-hm-mode': 'words' }
       });
-      hmCard.createDiv({ cls: 'op-dash-svg-wrap' }).appendChild(OrrerySvgCharts.renderHeatmap(doc, hmEntries, hmUnit, t.months));
+      hmCard.createDiv({ cls: 'op-dash-svg-wrap op-dash-svg-scroll' }).appendChild(OrrerySvgCharts.renderHeatmap(doc, hmEntries, hmUnit, t.months));
       const hmLegend = hmCard.createDiv({ cls: 'op-dash-fresh-legend is-end' });
       hmLegend.createSpan({ text: t.less });
       for (const idx of [0, 1, 2, 3, 4]) {
@@ -2724,7 +2727,7 @@ class OrreryDashboardView extends ItemView {
         text: t.heatmapModeNotes,
         attr: { type: 'button', 'data-hm-mode': 'notes' }
       });
-      hmCard.createDiv({ cls: 'op-dash-svg-wrap' }).appendChild(OrrerySvgCharts.renderHeatmap(doc, hmEntries, hmUnit, t.months));
+      hmCard.createDiv({ cls: 'op-dash-svg-wrap op-dash-svg-scroll' }).appendChild(OrrerySvgCharts.renderHeatmap(doc, hmEntries, hmUnit, t.months));
 
       const weeklyCard = writingGrid.createDiv({ cls: 'op-dash-card op-dash-col-7' });
       weeklyCard.createDiv({ cls: 'op-dash-card-head' }).createEl('h3', { cls: 'op-dash-card-title', text: writingTrendTitle });
@@ -2903,22 +2906,40 @@ class OrreryDashboardView extends ItemView {
     const shell = root.querySelector('.op-dash-shell');
     if (shell) {
       const win = (root.ownerDocument && root.ownerDocument.defaultView) || activeWindow;
+      const showTip = (target, clientX, clientY) => {
+        const tip = this._ensureTooltip();
+        tip.textContent = target.getAttribute('data-tip') || '';
+        const rect = (!clientX && !clientY && target.getBoundingClientRect) ? target.getBoundingClientRect() : null;
+        const x = rect ? (rect.left + rect.width / 2) : clientX;
+        const y = rect ? rect.top : clientY;
+        tip.setCssProps({
+          left: `${Math.max(12, Math.min(win.innerWidth - 220, x + 12))}px`,
+          top: `${Math.max(12, y - 34)}px`
+        });
+        tip.classList.add('is-visible');
+      };
       shell.addEventListener('pointermove', (evt) => {
+        if (evt.pointerType === 'touch') return;
         const target = evt.target && evt.target.closest ? evt.target.closest('[data-tip]') : null;
         if (!target) {
           if (this._tooltipEl) this._tooltipEl.classList.remove('is-visible');
           return;
         }
-        const tip = this._ensureTooltip();
-        tip.textContent = target.getAttribute('data-tip') || '';
-        tip.setCssProps({
-          left: `${Math.min(win.innerWidth - 220, evt.clientX + 12)}px`,
-          top: `${Math.max(12, evt.clientY - 34)}px`
-        });
-        tip.classList.add('is-visible');
+        showTip(target, evt.clientX, evt.clientY);
       });
       shell.addEventListener('pointerleave', () => {
         if (this._tooltipEl) this._tooltipEl.classList.remove('is-visible');
+      });
+      shell.addEventListener('click', (evt) => {
+        const rawTarget = evt.target && evt.target.closest ? evt.target : null;
+        if (!rawTarget) return;
+        const tipTarget = rawTarget.closest('[data-tip]');
+        const isAction = rawTarget.closest('[data-orbit-folder], [data-open-note], [data-jump-tab], button, a, select');
+        if (tipTarget && !isAction) {
+          showTip(tipTarget, evt.clientX, evt.clientY);
+        } else if (this._tooltipEl) {
+          this._tooltipEl.classList.remove('is-visible');
+        }
       });
     }
   }
@@ -3097,87 +3118,89 @@ class SmokedPrismSettingTab extends PluginSettingTab {
 
     new Setting(containerEl).setName(s.opticsSection).setHeading();
 
-    new Setting(containerEl)
-      .setName(s.horizonName)
-      .setDesc(s.horizonDesc)
-      .addDropdown((dd) =>
-        dd
-          .addOption('balanced', s.horizonOpts.balanced)
-          .addOption('subtle', s.horizonOpts.subtle)
-          .addOption('cosmic', s.horizonOpts.cosmic)
-          .addOption('off', s.horizonOpts.off)
-          .setValue(this.plugin.pluginSettings.horizon)
-          .onChange(async (value) => {
-            this.plugin.pluginSettings.horizon = value;
+    if (!Platform.isMobile) {
+      new Setting(containerEl)
+        .setName(s.horizonName)
+        .setDesc(s.horizonDesc)
+        .addDropdown((dd) =>
+          dd
+            .addOption('balanced', s.horizonOpts.balanced)
+            .addOption('subtle', s.horizonOpts.subtle)
+            .addOption('cosmic', s.horizonOpts.cosmic)
+            .addOption('off', s.horizonOpts.off)
+            .setValue(this.plugin.pluginSettings.horizon)
+            .onChange(async (value) => {
+              this.plugin.pluginSettings.horizon = value;
+              await this.plugin.saveSettings();
+            })
+        );
+
+      new Setting(containerEl)
+        .setName(s.ambientName)
+        .setDesc(s.ambientDesc)
+        .addDropdown((dd) =>
+          dd
+            .addOption('full', s.ambientOpts.full)
+            .addOption('med', s.ambientOpts.med)
+            .addOption('low', s.ambientOpts.low)
+            .addOption('off', s.ambientOpts.off)
+            .setValue(this.plugin.pluginSettings.ambient)
+            .onChange(async (value) => {
+              this.plugin.pluginSettings.ambient = value;
+              await this.plugin.saveSettings();
+            })
+        );
+
+      new Setting(containerEl)
+        .setName(s.interHorizonName)
+        .setDesc(s.interHorizonDesc)
+        .addToggle((t) =>
+          t.setValue(this.plugin.pluginSettings.interactiveHorizon).onChange(async (value) => {
+            this.plugin.pluginSettings.interactiveHorizon = value;
             await this.plugin.saveSettings();
           })
-      );
+        );
 
-    new Setting(containerEl)
-      .setName(s.ambientName)
-      .setDesc(s.ambientDesc)
-      .addDropdown((dd) =>
-        dd
-          .addOption('full', s.ambientOpts.full)
-          .addOption('med', s.ambientOpts.med)
-          .addOption('low', s.ambientOpts.low)
-          .addOption('off', s.ambientOpts.off)
-          .setValue(this.plugin.pluginSettings.ambient)
-          .onChange(async (value) => {
-            this.plugin.pluginSettings.ambient = value;
+      new Setting(containerEl)
+        .setName(s.webglName)
+        .setDesc(s.webglDesc)
+        .addToggle((t) =>
+          t.setValue(this.plugin.pluginSettings.enableWebGL).onChange(async (value) => {
+            this.plugin.pluginSettings.enableWebGL = value;
             await this.plugin.saveSettings();
           })
-      );
+        );
 
-    new Setting(containerEl)
-      .setName(s.interHorizonName)
-      .setDesc(s.interHorizonDesc)
-      .addToggle((t) =>
-        t.setValue(this.plugin.pluginSettings.interactiveHorizon).onChange(async (value) => {
-          this.plugin.pluginSettings.interactiveHorizon = value;
-          await this.plugin.saveSettings();
-        })
-      );
+      new Setting(containerEl)
+        .setName(s.rimName)
+        .setDesc(s.rimDesc)
+        .addToggle((t) =>
+          t.setValue(this.plugin.pluginSettings.enableRimLight).onChange(async (value) => {
+            this.plugin.pluginSettings.enableRimLight = value;
+            await this.plugin.saveSettings();
+          })
+        );
 
-    new Setting(containerEl)
-      .setName(s.webglName)
-      .setDesc(s.webglDesc)
-      .addToggle((t) =>
-        t.setValue(this.plugin.pluginSettings.enableWebGL).onChange(async (value) => {
-          this.plugin.pluginSettings.enableWebGL = value;
-          await this.plugin.saveSettings();
-        })
-      );
+      new Setting(containerEl)
+        .setName(s.glideName)
+        .setDesc(s.glideDesc)
+        .addToggle((t) =>
+          t.setValue(this.plugin.pluginSettings.enableSidebarGlide).onChange(async (value) => {
+            this.plugin.pluginSettings.enableSidebarGlide = value;
+            await this.plugin.saveSettings();
+          })
+        );
 
-    new Setting(containerEl)
-      .setName(s.rimName)
-      .setDesc(s.rimDesc)
-      .addToggle((t) =>
-        t.setValue(this.plugin.pluginSettings.enableRimLight).onChange(async (value) => {
-          this.plugin.pluginSettings.enableRimLight = value;
-          await this.plugin.saveSettings();
-        })
-      );
-
-    new Setting(containerEl)
-      .setName(s.glideName)
-      .setDesc(s.glideDesc)
-      .addToggle((t) =>
-        t.setValue(this.plugin.pluginSettings.enableSidebarGlide).onChange(async (value) => {
-          this.plugin.pluginSettings.enableSidebarGlide = value;
-          await this.plugin.saveSettings();
-        })
-      );
-
-    new Setting(containerEl)
-      .setName(s.hudName)
-      .setDesc(s.hudDesc)
-      .addToggle((t) =>
-        t.setValue(this.plugin.pluginSettings.enableProgressHud).onChange(async (value) => {
-          this.plugin.pluginSettings.enableProgressHud = value;
-          await this.plugin.saveSettings();
-        })
-      );
+      new Setting(containerEl)
+        .setName(s.hudName)
+        .setDesc(s.hudDesc)
+        .addToggle((t) =>
+          t.setValue(this.plugin.pluginSettings.enableProgressHud).onChange(async (value) => {
+            this.plugin.pluginSettings.enableProgressHud = value;
+            await this.plugin.saveSettings();
+          })
+        );
+    }
 
     new Setting(containerEl)
       .setName(s.motionName)
@@ -3301,13 +3324,19 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     this._settingTab = new SmokedPrismSettingTab(this.app, this);
     this.addSettingTab(this._settingTab);
 
-    // Status bar reading progress HUD pill
-    this._statusEl = this.addStatusBarItem();
-    this._statusEl.addClass('op-hud-progress');
-    this._statusEl.setAttribute('hidden', '');
-    this._trackEl = this._statusEl.createDiv({ cls: 'op-hud-track' });
-    this._fillEl = this._trackEl.createDiv({ cls: 'op-hud-fill' });
-    this._pctEl = this._statusEl.createSpan({ text: '0%' });
+    // Status bar reading progress HUD pill (desktop only)
+    this._statusEl = null;
+    this._trackEl = null;
+    this._fillEl = null;
+    this._pctEl = null;
+    if (!Platform.isMobile) {
+      this._statusEl = this.addStatusBarItem();
+      this._statusEl.addClass('op-hud-progress');
+      this._statusEl.setAttribute('hidden', '');
+      this._trackEl = this._statusEl.createDiv({ cls: 'op-hud-track' });
+      this._fillEl = this._trackEl.createDiv({ cls: 'op-hud-fill' });
+      this._pctEl = this._statusEl.createSpan({ text: '0%' });
+    }
 
     this._forEachDoc((doc) => {
       if (doc.body) doc.body.classList.remove('op-optics-gl');
@@ -3556,6 +3585,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     const doc = win.document;
     if (!doc) return;
     this._windowDocs.add(doc);
+    if (Platform.isMobile) return;
 
     this.registerDomEvent(doc, 'pointermove', this._onPointerMove, { passive: true });
     this.registerDomEvent(doc, 'pointerleave', this._onPointerLeave, { passive: true });
@@ -3623,7 +3653,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     const existing = this.app.workspace.getLeavesOfType(ORRERY_DASHBOARD_VIEW_TYPE);
     let leaf = existing && existing.length > 0 ? existing[0] : null;
     if (!leaf) {
-      leaf = this.app.workspace.getLeaf(false);
+      leaf = this.app.workspace.getLeaf(Platform.isMobile);
       await leaf.setViewState({ type: ORRERY_DASHBOARD_VIEW_TYPE, active: true });
     }
     await this.app.workspace.revealLeaf(leaf);
@@ -3732,7 +3762,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   }
 
   _ensureCssHorizon() {
-    if (!this._uiActive) return null;
+    if (Platform.isMobile || !this._uiActive) return null;
     const rootSplit = this._getRootSplit();
     if (!rootSplit) return null;
     if (this._cssHorizonEl && this._cssHorizonEl.parentElement === rootSplit) {
@@ -3794,7 +3824,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   }
 
   _mountCosmicHorizon() {
-    if (!this._uiActive || !this.pluginSettings.enableWebGL || this._glDisabledForSession || this._glContextLost) return;
+    if (Platform.isMobile || !this._uiActive || !this.pluginSettings.enableWebGL || this._glDisabledForSession || this._glContextLost) return;
     const rootSplit = this._getRootSplit();
     if (!rootSplit) return;
 
@@ -3974,7 +4004,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   }
 
   _triggerCosmicSurge() {
-    if (!this._uiActive) return;
+    if (Platform.isMobile || !this._uiActive) return;
     if (this._isWebGLActive()) {
       this._surgeAt = performance.now();
       this._kickCosmicLoop();
@@ -4133,7 +4163,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
 
   _flushRim() {
     this._rimRafId = 0;
-    if (!this.pluginSettings.enableRimLight) return;
+    if (Platform.isMobile || !this.pluginSettings.enableRimLight) return;
     this._lastRimAt = performance.now();
     const x = this._lastX;
     const y = this._lastY;
@@ -4183,7 +4213,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   }
 
   _updateProgressHud() {
-    if (!this._statusEl) return;
+    if (Platform.isMobile || !this._statusEl) return;
     if (!this._uiActive || !this.pluginSettings.enableProgressHud) {
       this._statusEl.setAttribute('hidden', '');
       return;

@@ -1,11 +1,11 @@
-# Orrery Smoked Prism (`v0.2.3`)
+# Orrery Smoked Prism (`v0.3.0`)
 
 **English** · [简体中文](./README.zh-CN.md)
 
 > **Smoked Obsidian optical UI, interactive cosmic horizon aurora, 1.5px cursor-tracking prismatic rim sheen, and a built-in Orrery Knowledge Orbit & Vault Analytics Dashboard — crafted as a single-repo all-in-one plugin for Obsidian.**
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](./LICENSE)
-[![Obsidian Desktop](https://img.shields.io/badge/Obsidian-Desktop%201.6%2B-7C3AED.svg)](https://obsidian.md)
+[![Obsidian Desktop & Mobile](https://img.shields.io/badge/Obsidian-Desktop%20%26%20Mobile%201.8.7%2B-7C3AED.svg)](https://obsidian.md)
 [![Orrery Desktop](https://img.shields.io/badge/Orrery%20AI-www.orrery--ai.com-F59E0B.svg)](https://www.orrery-ai.com/)
 [![Install via BRAT](https://img.shields.io/badge/Install-BRAT-0EA5E9.svg)](#install)
 
@@ -58,6 +58,7 @@ The **Knowledge Orbit**, Vault Health diagnostics, Writing Rhythm analytics, and
 - **Interactive Cosmic Horizon** + optional experimental WebGL2 shader with automatic pixel fallback.
 - **1.5px Cursor-Tracking Prismatic Rim** across modals, command palette, menus, callouts, and Dashboard cards.
 - **Damped-Spring Motion**: Sidebar Glide Pill, `55ms` smooth caret glide, optical sonar jump highlight, status-bar reading progress HUD, and **Interface Language setting** (`Auto / English / Chinese`) with **zero Style Settings dependency**.
+- **Desktop & Mobile Ready**: Responsive Dashboard layout, `44px` touch targets, tap-to-inspect chart tooltips, horizontal heatmap scrolling, native mobile modals/action sheets preserved, and zero cursor/WebGL overhead on iOS and Android.
 
 ---
 

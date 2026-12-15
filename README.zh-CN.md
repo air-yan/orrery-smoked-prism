@@ -1,11 +1,11 @@
-# Orrery Smoked Prism (`v0.2.3`)
+# Orrery Smoked Prism (`v0.3.0`)
 
 [English](./README.md) · **简体中文**
 
 > **黑曜石烟熏光学界面 × 交互式宇宙极光地平线 × 1.5px 光标棱镜扫光 × 内置 Orrery 今日知识轨道与第二大脑数据仪表盘 —— 单仓库一键启用的 Obsidian 光学视觉与知识库看板套件。**
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](./LICENSE)
-[![Obsidian Desktop](https://img.shields.io/badge/Obsidian-Desktop%201.6%2B-7C3AED.svg)](https://obsidian.md)
+[![Obsidian Desktop & Mobile](https://img.shields.io/badge/Obsidian-Desktop%20%26%20Mobile%201.8.7%2B-7C3AED.svg)](https://obsidian.md)
 [![Orrery Desktop](https://img.shields.io/badge/Orrery%20AI-www.orrery--ai.com-F59E0B.svg)](https://www.orrery-ai.com/)
 [![通过 BRAT 安装](https://img.shields.io/badge/Install-BRAT-0EA5E9.svg)](#install)
 
@@ -58,6 +58,7 @@
 - **交互式宇宙极光地平线** + 可选实验性 WebGL2 流体着色器（支持不支持环境自动降级回像素渲染）。
 - **1.5px 光标追踪棱镜扫光**：全面覆盖弹窗、命令面板、右键菜单、Callout 与仪表盘卡片边缘。
 - **阻尼弹簧微动效与原生多语言**：侧边栏果冻滑动胶囊、`55ms` 丝滑光标、搜索跳转光学声呐高亮、状态栏阅读进度胶囊，并内置 **界面语言切换**（跟随 Obsidian / 简体中文 / English），**零 Style Settings 依赖**。
+- **桌面与移动端全适配**：自适应窄屏仪表盘、44px 触控热区、点击触发图表气泡提示、热力图横向滑动，完整保留移动端原生弹窗与底部菜单体验，并在 iOS / Android 自动跳过桌面光标与 WebGL 开销。
 
 ---
 
