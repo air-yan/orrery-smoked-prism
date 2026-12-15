@@ -19,17 +19,13 @@ jobs:
 
       - name: Validate release metadata and assets
         run: |
+          npm run build
           node -e '
             const fs = require("node:fs");
             const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
             const tag = process.env.GITHUB_REF_NAME;
             if (manifest.version !== tag) {
               throw new Error(`manifest.json version (${manifest.version}) does not match tag (${tag})`);
-            }
-            for (const file of ["main.js", "manifest.json", "styles.css"]) {
-              if (!fs.existsSync(file)) {
-                throw new Error(`Missing required release asset: ${file}`);
-              }
             }
           '
 

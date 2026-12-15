@@ -1,11 +1,11 @@
 /*
  * Orrery Smoked Prism — Smoked Obsidian Optical UI, Cosmic Horizon & Orrery Vault Dashboard
- * Copyright (C) 2026 Orrery AI (air-yan) — https://www.orrery-ai.com/
+ * Copyright (C) 2026 air-yan — https://github.com/air-yan/orrery-smoked-prism
  *
  * Inspired by and adapted from:
  * - RMvdesi/obsidian-prism (GPL-3.0-only): https://github.com/RMvdesi/obsidian-prism
  * - 0DNANCY/agy-claude-style (MIT): https://github.com/0DNANCY/agy-claude-style
- * - Knowledge Orbit & Vault Analytics Framework: Orrery Desktop (https://www.orrery-ai.com/)
+ * - Knowledge Orbit & Vault Analytics inspiration: Orrery Desktop (https://www.orrery-ai.com/)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -42,7 +42,7 @@ module.exports = (function () {
   }
 
 const ORRERY_DASHBOARD_VIEW_TYPE = 'orrery-prism-dashboard';
-const ORRERY_URL = 'https://www.orrery-ai.com/';
+const ORRERY_URL = 'https://www.orrery-ai.com/?ref=smoked-prism';
 
 const DEFAULT_SETTINGS = {
   uiMode: 'auto',          // 'auto' | 'always' | 'dashboard-only'
@@ -2013,7 +2013,7 @@ const OrrerySvgCharts = {
 const DASH_COPY = {
   zh: {
     title: 'Orrery Dashboard',
-    subtitle: '知识轨道与本地洞察 · 源自 Orrery Desktop',
+    subtitle: '知识轨道与本地洞察 · 灵感致谢 Orrery Desktop',
     ctaDesktop: 'Orrery 官网',
     tabs: { overview: '总览', health: '健康度', writing: '写作节奏' },
     ranges: { all: '全部', '30d': '近 30 天', '90d': '近 90 天', '1y': '近 1 年' },
@@ -2088,12 +2088,12 @@ const DASH_COPY = {
     dow: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
     timelineTitle: '最近创作与更新（点击打开）',
     timelineEmpty: '当前筛选下暂无笔记记录',
-    footerLeft: 'Orrery Smoked Prism · 知识轨道与多维分析框架源自 Orrery Desktop',
+    footerLeft: 'Orrery Smoked Prism · 知识轨道与分析灵感致谢 Orrery Desktop',
     months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
   },
   en: {
     title: 'Orrery Dashboard',
-    subtitle: 'Knowledge Orbit & local insights · by Orrery Desktop',
+    subtitle: 'Knowledge Orbit & local insights · Inspired by Orrery Desktop',
     ctaDesktop: 'Orrery',
     tabs: { overview: 'Overview', health: 'Health', writing: 'Writing' },
     ranges: { all: 'All', '30d': '30D', '90d': '90D', '1y': '1Y' },
@@ -2274,8 +2274,8 @@ const SETTINGS_COPY = {
     motionDesc: '暂停呼吸与过渡动画，保持静止专注。',
     webglName: '实验性 WebGL2 着色器',
     webglDesc: '改用显卡实时绘制极光，不支持时自动回退。',
-    footerLeft: 'Orrery AI 开源 · 100% 本地运行',
-    footerLink: 'Orrery Desktop 官网 ↗'
+    footerLeft: '个人开源插件 · 100% 本地运行',
+    footerLink: '灵感致谢 Orrery Desktop ↗'
   },
   en: {
     langName: 'Interface language',
@@ -2377,8 +2377,8 @@ const SETTINGS_COPY = {
     motionDesc: 'Pause animations and transitions for static minimalist focus.',
     webglName: 'Experimental WebGL2 shader',
     webglDesc: 'Hardware WebGL2 aurora with automatic CSS fallback.',
-    footerLeft: 'Open source by Orrery AI · 100% local',
-    footerLink: 'Orrery Desktop ↗'
+    footerLeft: 'Independent open source · 100% local',
+    footerLink: 'Inspired by Orrery Desktop ↗'
   }
 };
 

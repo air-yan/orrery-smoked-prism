@@ -87,9 +87,9 @@
 
 ## 灵感来源与特别鸣谢
 
-本插件里的 **知识轨道**、知识库健康度体检与写作节律视图，灵感源自朋友团队正在打磨的桌面端工具 [**Orrery Desktop**](https://www.orrery-ai.com/)（围绕 *Capture 收集 → Organize 整理 → Distill 提炼 → Express 表达* 的 **CODE** 第二大脑工作台），在此特别鸣谢他们的设计启发。
+本插件里的 **知识轨道**、知识库健康度体检与写作节律视图，灵感源自朋友团队正在打磨的桌面端工具 [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism)（围绕 *Capture 收集 → Organize 整理 → Distill 提炼 → Express 表达* 的 **CODE** 第二大脑工作台），在此特别鸣谢他们的设计启发。
 
-- 如果你喜欢这套看板的交互风格，也对独立桌面端工作台（AI 辅助收件箱分拣、跨笔记提炼与可追溯内联引用）感兴趣，欢迎顺路去 **[www.orrery-ai.com](https://www.orrery-ai.com/)** 看看他们做的产品。
+- 如果你喜欢这套看板的交互风格，也对独立桌面端工作台（AI 辅助收件箱分拣、跨笔记提炼与可追溯内联引用）感兴趣，欢迎顺路去 **[www.orrery-ai.com](https://www.orrery-ai.com/?ref=smoked-prism)** 看看他们做的产品。
 - 在 Obsidian 内部，**Orrery Smoked Prism** 是独立维护的个人开源插件，始终 100% 免费、纯本地离线，并基于 `GPL-3.0` 协议开源。
 
 ---
@@ -98,5 +98,5 @@
 
 - **100% 纯本地离线运行**：所有统计、图表与光学效果完全依托 Obsidian 本地 Vault 与 MetadataCache 接口完成。
 - **零遥测、零联网请求**：不含任何统计埋点、账号登录或付费墙；GitHub 官方 Release 资产均附带加密构建溯源签名（SLSA Provenance）。
-- **插件内静态链接说明**：指向 [**Orrery Desktop**](https://www.orrery-ai.com/) 的静态介绍链接仅出现在本插件自身的仪表盘与设置页面内。
+- **插件内静态链接说明**：指向 [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) 的静态介绍链接仅出现在本插件自身的仪表盘与设置页面内。
 - **致敬与开源协议**：视觉灵感源自 [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) 及其上游 [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style)（均为 Antigravity 桌面端主题，非 Obsidian 插件）。本项目采用 **GNU GPL v3.0** 协议开源，完整声明见 [`LICENSE`](./LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)。

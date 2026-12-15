@@ -4,7 +4,7 @@
   "version": "0.3.2",
   "minAppVersion": "1.8.7",
   "description": "Apply a smoked optical UI with cosmic horizon aurora, prismatic cursor rim lighting, and a local vault analytics dashboard with a knowledge orbit map.",
-  "author": "Orrery AI (air-yan)",
-  "authorUrl": "https://www.orrery-ai.com/",
+  "author": "air-yan",
+  "authorUrl": "https://github.com/air-yan",
   "isDesktopOnly": false
 }

@@ -1585,9 +1585,8 @@ body.op-ui-active .markdown-rendered tbody tr:hover td {
 /* Links & Optical File/Tag Pills */
 body.op-ui-active .markdown-rendered a:not(.tag),
 body.op-ui-active .cm-s-obsidian span.cm-hmd-internal-link {
-  text-decoration-color: color-mix(in srgb, var(--op-link) 50%, transparent);
   text-underline-offset: 3px;
-  transition: color 120ms ease, text-decoration-color 120ms ease;
+  transition: color 120ms ease;
 }
 
 body.op-ui-active a.tag {
@@ -3389,9 +3388,8 @@ body.theme-light .op-stage-aurora::after {
 
 .op-stage-link {
   color: var(--op-link);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--op-link) 50%, transparent);
-  text-underline-offset: 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--op-link) 50%, transparent);
+  padding-bottom: 1px;
 }
 
 .op-stage-prism-card {
@@ -3581,16 +3579,15 @@ body:not(.op-rim-off) .op-stage-prism-card::before {
   right: 0;
   width: 44%;
   height: 100%;
-  clip-path: polygon(100% 0, 100% 100%, 22% 0);
   pointer-events: none;
 }
 
 .op-palette-preview.is-obsidian .op-palette-thumb-light {
-  background: linear-gradient(135deg, #F4F7FC 0%, #DCE6F7 100%);
+  background: linear-gradient(243deg, #F4F7FC 0%, #DCE6F7 42.5%, transparent 44%);
 }
 
 .op-palette-preview.is-warm .op-palette-thumb-light {
-  background: linear-gradient(135deg, #FAF6EE 0%, #EFE5D4 100%);
+  background: linear-gradient(243deg, #FAF6EE 0%, #EFE5D4 42.5%, transparent 44%);
 }
 
 .op-palette-meta {

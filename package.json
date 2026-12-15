@@ -4,6 +4,7 @@
   "private": true,
   "description": "Apply a smoked optical UI with cosmic horizon aurora, prismatic cursor rim lighting, and a local vault analytics dashboard with a knowledge orbit map.",
   "scripts": {
+    "build": "node --check main.js && node -e \"const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('manifest.json','utf8'));const v=JSON.parse(fs.readFileSync('versions.json','utf8'));if(!m.id||!m.version||!v[m.version])throw new Error('Invalid manifest/versions metadata');for(const f of['main.js','manifest.json','styles.css']){if(!fs.existsSync(f)||fs.statSync(f).size===0)throw new Error('Missing asset: '+f);}\"",
     "lint": "eslint ."
   },
   "license": "GPL-3.0-only",
