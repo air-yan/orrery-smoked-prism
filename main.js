@@ -9122,6 +9122,10 @@ function buildStartPageModel(records, opts) {
     relativeLabel: formatRelativeTime(n.activeAt, opts.now, opts.lang)
   }));
   const remaining = records.filter((n) => !recentPaths.has(n.path));
+  const isBoilerplateNote = (n) => {
+    const lowerPath = n.path.toLowerCase();
+    return lowerPath.endsWith(".excalidraw.md") || n.title.toLowerCase() === "assets-map";
+  };
   const nowYear = nowDate.getFullYear();
   const nowMonth = nowDate.getMonth();
   const nowDay = nowDate.getDate();
@@ -9130,11 +9134,15 @@ function buildStartPageModel(records, opts) {
   const youngSubstantial = [];
   const fallbackSmall = [];
   for (const note of remaining) {
+    if (isBoilerplateNote(note)) {
+      fallbackSmall.push(note);
+      continue;
+    }
     const refTs = getReferenceTimestamp(note);
     if (refTs > 0) {
       const refDate = new Date(refTs);
       const yearsAgo = nowYear - refDate.getFullYear();
-      if (yearsAgo >= 1 && refDate.getMonth() === nowMonth && refDate.getDate() === nowDay) {
+      if (yearsAgo >= 1 && refDate.getMonth() === nowMonth && refDate.getDate() === nowDay && note.words >= REDISCOVER_MIN_WORDS) {
         anniversaryItems.push({ note, yearsAgo });
         continue;
       }
@@ -9412,8 +9420,6 @@ function renderSurfaceContent(containerEl, state, app, host, model, lang, surfac
   const t = START_COPY[lang];
   const root = state.rootEl;
   root.empty();
-  const horizon = root.createDiv({ cls: "op-start-horizon", attr: { "aria-hidden": "true" } });
-  void horizon;
   const wrap = root.createDiv({ cls: "op-start-wrap" });
   const greetingRow = wrap.createDiv({ cls: "op-start-greeting-row" });
   greetingRow.createEl("h2", {
@@ -9578,31 +9584,7 @@ function renderSurfaceContent(containerEl, state, app, host, model, lang, surfac
       text: t.openNote,
       attr: { type: "button" }
     });
-    const loadPickExcerpt = (pick) => {
-      state.excerptGen += 1;
-      const myExcerptGen = state.excerptGen;
-      excerptEl.setText(t.loadingExcerpt);
-      const abstractFile = app.vault.getAbstractFileByPath(pick.path);
-      if (!(abstractFile instanceof import_obsidian5.TFile)) {
-        excerptEl.setText(t.emptyExcerpt);
-        return;
-      }
-      void app.vault.cachedRead(abstractFile).then((raw) => {
-        if (!isSurfaceLive(containerEl, state, surfaceGen) || state.excerptGen !== myExcerptGen) {
-          return;
-        }
-        const excerpt = extractCleanExcerpt(raw, 110);
-        excerptEl.setText(excerpt || t.emptyExcerpt);
-      }).catch(() => {
-        if (!isSurfaceLive(containerEl, state, surfaceGen) || state.excerptGen !== myExcerptGen) {
-          return;
-        }
-        excerptEl.setText(t.emptyExcerpt);
-      });
-    };
-    const showPick = (index) => {
-      activePickIndex = (index % pool.length + pool.length) % pool.length;
-      const pick = pool[activePickIndex];
+    const applyPickHeader = (pick) => {
       titleEl.setText(pick.title);
       const metaParts = [formatFolderDisplay(pick.folder, t)];
       if (pick.ageLabel) {
@@ -9610,7 +9592,43 @@ function renderSurfaceContent(containerEl, state, app, host, model, lang, surfac
       }
       metaEl.setText(metaParts.join(" · "));
       metaEl.toggleClass("is-anniversary", pick.isAnniversary);
-      loadPickExcerpt(pick);
+    };
+    const showPick = (startIndex) => {
+      state.excerptGen += 1;
+      const myExcerptGen = state.excerptGen;
+      const initialIdx = (startIndex % pool.length + pool.length) % pool.length;
+      activePickIndex = initialIdx;
+      applyPickHeader(pool[initialIdx]);
+      excerptEl.setText(t.loadingExcerpt);
+      const maxProbes = Math.min(pool.length, 12);
+      void (async () => {
+        for (let offset = 0; offset < maxProbes; offset += 1) {
+          const probeIdx = (initialIdx + offset) % pool.length;
+          const candidate = pool[probeIdx];
+          const abstractFile = app.vault.getAbstractFileByPath(candidate.path);
+          if (!(abstractFile instanceof import_obsidian5.TFile)) {
+            continue;
+          }
+          try {
+            const raw = await app.vault.cachedRead(abstractFile);
+            if (!isSurfaceLive(containerEl, state, surfaceGen) || state.excerptGen !== myExcerptGen) {
+              return;
+            }
+            const excerpt = extractCleanExcerpt(raw, 110);
+            if (excerpt) {
+              activePickIndex = probeIdx;
+              applyPickHeader(candidate);
+              excerptEl.setText(excerpt);
+              return;
+            }
+          } catch {
+          }
+        }
+        if (!isSurfaceLive(containerEl, state, surfaceGen) || state.excerptGen !== myExcerptGen) {
+          return;
+        }
+        excerptEl.setText(t.emptyExcerpt);
+      })();
     };
     openOldBtn.addEventListener("click", () => {
       const pick = pool[activePickIndex];
@@ -9667,11 +9685,11 @@ function renderSurfaceContent(containerEl, state, app, host, model, lang, surfac
       item.createSpan({ cls: "op-start-rm-lbl", text: lbl });
     });
     const cal = model.rhythm.calendar;
-    const cellSize = import_obsidian5.Platform.isMobile ? 16 : 16.5;
-    const cellGap = import_obsidian5.Platform.isMobile ? 4 : 4;
+    const cellSize = import_obsidian5.Platform.isMobile ? 15 : 16.5;
+    const cellGap = import_obsidian5.Platform.isMobile ? 3.5 : 4;
     const pitch = cellSize + cellGap;
-    const ox = 20;
-    const oy = 16;
+    const ox = import_obsidian5.Platform.isMobile ? 18 : 20;
+    const oy = import_obsidian5.Platform.isMobile ? 15 : 16;
     const svgW = ox + cal.cols * pitch + 2;
     const svgH = oy + 7 * pitch + 2;
     const svgChildren = [];

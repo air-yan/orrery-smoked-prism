@@ -5867,51 +5867,85 @@ body.is-mobile .op-orbit-ring-input {
 /* ==========================================================================
    23. Empty Tab Good Start Surface (Astral Desk — S1)
    ========================================================================== */
+body .workspace-leaf-content[data-type="empty"] > .view-content.op-has-start-surface,
 .op-has-start-surface {
   position: relative;
   overflow: hidden;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
 }
 
-.op-has-start-surface > .empty-state {
+body.theme-light .workspace-leaf-content[data-type="empty"] > .view-content.op-has-start-surface {
+  background-image:
+    radial-gradient(56% 36% at var(--op-mouse-x, 54%) 104%, rgba(56, 189, 248, 0.22), transparent 68%),
+    radial-gradient(46% 32% at 28% 106%, rgba(129, 140, 248, 0.16), transparent 70%),
+    radial-gradient(64% 48% at 18% 8%, rgba(255, 255, 255, 0.92), transparent 62%),
+    radial-gradient(52% 44% at 84% 12%, rgba(219, 234, 254, 0.62), transparent 64%),
+    linear-gradient(180deg, #f6f9fe 0%, #edf3fc 58%, #e6effb 100%);
+}
+
+body.theme-light.op-horizon-off .workspace-leaf-content[data-type="empty"] > .view-content.op-has-start-surface,
+body.theme-light.op-ambient-off .workspace-leaf-content[data-type="empty"] > .view-content.op-has-start-surface {
+  background-image:
+    radial-gradient(64% 48% at 18% 8%, rgba(255, 255, 255, 0.92), transparent 62%),
+    radial-gradient(52% 44% at 84% 12%, rgba(219, 234, 254, 0.62), transparent 64%),
+    linear-gradient(180deg, #f6f9fe 0%, #edf3fc 58%, #e6effb 100%);
+}
+
+body.theme-light.op-palette-warm .workspace-leaf-content[data-type="empty"] > .view-content.op-has-start-surface {
+  background-image:
+    radial-gradient(56% 36% at var(--op-mouse-x, 54%) 104%, rgba(234, 146, 94, 0.20), transparent 68%),
+    radial-gradient(46% 32% at 28% 106%, rgba(245, 194, 107, 0.18), transparent 70%),
+    radial-gradient(62% 48% at 16% 10%, rgba(255, 252, 245, 0.92), transparent 62%),
+    radial-gradient(50% 42% at 86% 14%, rgba(246, 224, 194, 0.48), transparent 64%),
+    linear-gradient(180deg, #faf7f0 0%, #f4efe4 58%, #ede5d7 100%);
+}
+
+body.theme-light.op-palette-warm.op-horizon-off .workspace-leaf-content[data-type="empty"] > .view-content.op-has-start-surface,
+body.theme-light.op-palette-warm.op-ambient-off .workspace-leaf-content[data-type="empty"] > .view-content.op-has-start-surface {
+  background-image:
+    radial-gradient(62% 48% at 16% 10%, rgba(255, 252, 245, 0.92), transparent 62%),
+    radial-gradient(50% 42% at 86% 14%, rgba(246, 224, 194, 0.48), transparent 64%),
+    linear-gradient(180deg, #faf7f0 0%, #f4efe4 58%, #ede5d7 100%);
+}
+
+.op-has-start-surface .empty-state-container,
+.op-has-start-surface .empty-state {
   display: none;
 }
 
 .op-start-surface {
-  --op-start-stage-bg: transparent;
   --op-start-card-bg: color-mix(in srgb, var(--op-card, var(--background-secondary)) 84%, transparent);
   --op-start-top-bg: var(--op-hover-wash, var(--background-modifier-hover));
   --op-start-top-bd: var(--op-border-2, var(--background-modifier-border));
   --op-start-top-bar: var(--op-bar, var(--op-accent, var(--interactive-accent)));
   --op-start-pulse-dot: #6ec7ce;
-  --op-start-aurora-a: rgba(66, 133, 244, 0.22);
-  --op-start-aurora-b: rgba(155, 114, 203, 0.16);
-  --op-start-aurora-c: rgba(92, 198, 252, 0.12);
   --op-start-hm-0: rgba(218, 228, 255, 0.06);
   --op-start-hm-1: rgba(102, 157, 246, 0.28);
   --op-start-hm-2: rgba(102, 157, 246, 0.52);
   --op-start-hm-3: rgba(102, 157, 246, 0.78);
   --op-start-hm-4: #6ec7ce;
   position: relative;
+  flex: 1;
   width: 100%;
   height: 100%;
   min-height: 0;
   overflow-y: auto;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 32px 28px 44px;
+  padding: 20px 24px 28px;
   box-sizing: border-box;
-  background: var(--op-start-stage-bg);
+  background: transparent;
   color: var(--op-fg, var(--text-normal));
   font-family: var(--font-interface-theme, var(--font-interface));
 }
 
 body.theme-dark.op-palette-warm .op-start-surface {
   --op-start-pulse-dot: #f6bd60;
-  --op-start-aurora-a: rgba(217, 119, 87, 0.22);
-  --op-start-aurora-b: rgba(246, 189, 96, 0.16);
-  --op-start-aurora-c: rgba(216, 138, 118, 0.12);
   --op-start-hm-0: rgba(245, 240, 230, 0.06);
   --op-start-hm-1: rgba(240, 163, 126, 0.28);
   --op-start-hm-2: rgba(240, 163, 126, 0.54);
@@ -5920,18 +5954,11 @@ body.theme-dark.op-palette-warm .op-start-surface {
 }
 
 body.theme-light .op-start-surface {
-  --op-start-stage-bg:
-    radial-gradient(64% 48% at 18% 8%, rgba(255, 255, 255, 0.92), transparent 62%),
-    radial-gradient(52% 44% at 84% 12%, rgba(219, 234, 254, 0.62), transparent 64%),
-    linear-gradient(180deg, #f6f9fe 0%, #edf3fc 58%, #e6effb 100%);
   --op-start-card-bg: rgba(255, 255, 255, 0.78);
   --op-start-top-bg: linear-gradient(90deg, rgba(37, 99, 235, 0.08) 0%, rgba(124, 58, 237, 0.035) 56%, rgba(255, 255, 255, 0.45) 100%);
   --op-start-top-bd: rgba(37, 99, 235, 0.18);
   --op-start-top-bar: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%);
   --op-start-pulse-dot: #0ea5e9;
-  --op-start-aurora-a: rgba(56, 189, 248, 0.30);
-  --op-start-aurora-b: rgba(129, 140, 248, 0.24);
-  --op-start-aurora-c: rgba(244, 114, 182, 0.16);
   --op-start-hm-0: rgba(30, 58, 138, 0.07);
   --op-start-hm-1: rgba(56, 189, 248, 0.36);
   --op-start-hm-2: rgba(37, 99, 235, 0.58);
@@ -5940,18 +5967,11 @@ body.theme-light .op-start-surface {
 }
 
 body.theme-light.op-palette-warm .op-start-surface {
-  --op-start-stage-bg:
-    radial-gradient(62% 48% at 16% 10%, rgba(255, 252, 245, 0.92), transparent 62%),
-    radial-gradient(50% 42% at 86% 14%, rgba(246, 224, 194, 0.48), transparent 64%),
-    linear-gradient(180deg, #faf7f0 0%, #f4efe4 58%, #ede5d7 100%);
   --op-start-card-bg: rgba(255, 253, 249, 0.80);
   --op-start-top-bg: linear-gradient(90deg, rgba(194, 89, 52, 0.09) 0%, rgba(217, 119, 6, 0.04) 56%, rgba(255, 253, 249, 0.48) 100%);
   --op-start-top-bd: rgba(194, 89, 52, 0.20);
   --op-start-top-bar: linear-gradient(180deg, #e59866 0%, #b84d27 100%);
   --op-start-pulse-dot: #c25934;
-  --op-start-aurora-a: rgba(234, 146, 94, 0.28);
-  --op-start-aurora-b: rgba(245, 194, 107, 0.26);
-  --op-start-aurora-c: rgba(186, 134, 168, 0.16);
   --op-start-hm-0: rgba(74, 52, 32, 0.075);
   --op-start-hm-1: rgba(217, 119, 87, 0.32);
   --op-start-hm-2: rgba(194, 89, 52, 0.56);
@@ -5959,32 +5979,16 @@ body.theme-light.op-palette-warm .op-start-surface {
   --op-start-hm-4: #9a3412;
 }
 
-.op-start-horizon {
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 48%;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(56% 74% at var(--op-mouse-x, 54%) 106%, var(--op-start-aurora-a), transparent 72%),
-    radial-gradient(46% 66% at 32% 108%, var(--op-start-aurora-b), transparent 74%),
-    radial-gradient(42% 58% at 74% 104%, var(--op-start-aurora-c), transparent 70%);
-}
-
-body.op-horizon-off .op-start-horizon,
-body.op-ambient-off .op-start-horizon {
-  opacity: 0;
-}
-
 .op-start-wrap {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 688px;
+  max-width: 684px;
   margin: auto 0;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .op-start-greeting-row {
@@ -5997,7 +6001,7 @@ body.op-ambient-off .op-start-horizon {
 
 .op-start-greeting {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.3;
@@ -6123,11 +6127,11 @@ body.op-ambient-off .op-start-horizon {
 .op-start-grid {
   display: grid;
   grid-template-columns: 1.24fr 1fr;
-  gap: 14px;
+  gap: 12px;
 }
 
 .op-start-card {
-  padding: 16px;
+  padding: 13px 15px;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -6138,7 +6142,7 @@ body.op-ambient-off .op-start-horizon {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 9px;
 }
 
 .op-start-card-label {
@@ -6170,13 +6174,13 @@ body.op-ambient-off .op-start-horizon {
   background: transparent;
   box-shadow: none;
   color: inherit;
-  padding: 9px 11px;
+  padding: 7px 10px;
   border-radius: var(--op-r-md, var(--radius-m));
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 3px;
   position: relative;
   transition: background-color 150ms ease, border-color 150ms ease;
 }
@@ -6359,10 +6363,10 @@ body.op-ambient-off .op-start-horizon {
 }
 
 .op-start-rhythm-card {
-  padding: 13px 16px 14px;
+  padding: 11px 15px 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .op-start-rhythm-head {

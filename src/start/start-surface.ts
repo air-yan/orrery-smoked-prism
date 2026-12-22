@@ -177,9 +177,6 @@ function renderSurfaceContent(
   const root = state.rootEl;
   root.empty();
 
-  const horizon = root.createDiv({ cls: 'op-start-horizon', attr: { 'aria-hidden': 'true' } });
-  void horizon;
-
   const wrap = root.createDiv({ cls: 'op-start-wrap' });
 
   // Header row: greeting + pulse line.
@@ -363,35 +360,7 @@ function renderSurfaceContent(
       attr: { type: 'button' }
     });
 
-    const loadPickExcerpt = (pick: StartRediscoverPick): void => {
-      state.excerptGen += 1;
-      const myExcerptGen = state.excerptGen;
-      excerptEl.setText(t.loadingExcerpt);
-      const abstractFile = app.vault.getAbstractFileByPath(pick.path);
-      if (!(abstractFile instanceof TFile)) {
-        excerptEl.setText(t.emptyExcerpt);
-        return;
-      }
-      void app.vault
-        .cachedRead(abstractFile)
-        .then((raw) => {
-          if (!isSurfaceLive(containerEl, state, surfaceGen) || state.excerptGen !== myExcerptGen) {
-            return;
-          }
-          const excerpt = extractCleanExcerpt(raw, 110);
-          excerptEl.setText(excerpt || t.emptyExcerpt);
-        })
-        .catch(() => {
-          if (!isSurfaceLive(containerEl, state, surfaceGen) || state.excerptGen !== myExcerptGen) {
-            return;
-          }
-          excerptEl.setText(t.emptyExcerpt);
-        });
-    };
-
-    const showPick = (index: number): void => {
-      activePickIndex = ((index % pool.length) + pool.length) % pool.length;
-      const pick = pool[activePickIndex];
+    const applyPickHeader = (pick: StartRediscoverPick): void => {
       titleEl.setText(pick.title);
       const metaParts = [formatFolderDisplay(pick.folder, t)];
       if (pick.ageLabel) {
@@ -399,7 +368,46 @@ function renderSurfaceContent(
       }
       metaEl.setText(metaParts.join(' · '));
       metaEl.toggleClass('is-anniversary', pick.isAnniversary);
-      loadPickExcerpt(pick);
+    };
+
+    const showPick = (startIndex: number): void => {
+      state.excerptGen += 1;
+      const myExcerptGen = state.excerptGen;
+      const initialIdx = ((startIndex % pool.length) + pool.length) % pool.length;
+      activePickIndex = initialIdx;
+      applyPickHeader(pool[initialIdx]);
+      excerptEl.setText(t.loadingExcerpt);
+
+      const maxProbes = Math.min(pool.length, 12);
+      void (async () => {
+        for (let offset = 0; offset < maxProbes; offset += 1) {
+          const probeIdx = (initialIdx + offset) % pool.length;
+          const candidate = pool[probeIdx];
+          const abstractFile = app.vault.getAbstractFileByPath(candidate.path);
+          if (!(abstractFile instanceof TFile)) {
+            continue;
+          }
+          try {
+            const raw = await app.vault.cachedRead(abstractFile);
+            if (!isSurfaceLive(containerEl, state, surfaceGen) || state.excerptGen !== myExcerptGen) {
+              return;
+            }
+            const excerpt = extractCleanExcerpt(raw, 110);
+            if (excerpt) {
+              activePickIndex = probeIdx;
+              applyPickHeader(candidate);
+              excerptEl.setText(excerpt);
+              return;
+            }
+          } catch {
+            // Try next candidate in pool.
+          }
+        }
+        if (!isSurfaceLive(containerEl, state, surfaceGen) || state.excerptGen !== myExcerptGen) {
+          return;
+        }
+        excerptEl.setText(t.emptyExcerpt);
+      })();
     };
 
     openOldBtn.addEventListener('click', () => {
@@ -463,11 +471,11 @@ function renderSurfaceContent(
     });
 
     const cal = model.rhythm.calendar;
-    const cellSize = Platform.isMobile ? 16 : 16.5;
-    const cellGap = Platform.isMobile ? 4 : 4;
+    const cellSize = Platform.isMobile ? 15 : 16.5;
+    const cellGap = Platform.isMobile ? 3.5 : 4;
     const pitch = cellSize + cellGap;
-    const ox = 20;
-    const oy = 16;
+    const ox = Platform.isMobile ? 18 : 20;
+    const oy = Platform.isMobile ? 15 : 16;
     const svgW = ox + cal.cols * pitch + 2;
     const svgH = oy + 7 * pitch + 2;
 

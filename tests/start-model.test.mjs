@@ -304,6 +304,87 @@ describe('buildStartPageModel', () => {
     assert.equal(enLabels.get('anniv-1.md'), 'On this day · 1 yr ago');
     assert.equal(enLabels.get('anniv-2.md'), 'On this day · 2 yr ago');
   });
+
+  it('deprioritizes short anniversary stubs and boilerplate notes below substantial notes', () => {
+    const now = new Date(2026, 11, 22, 20, 0, 0).getTime();
+    const threeYearsAgo = new Date(2023, 11, 22, 10, 0, 0).getTime();
+    const records = [
+      {
+        path: 'recent-1.md',
+        title: 'Recent 1',
+        folder: '1. Project',
+        words: 300,
+        activeAt: now - 60_000,
+        createdAt: now - DAY,
+        outLinks: 1,
+        inLinks: 0
+      },
+      {
+        path: 'recent-2.md',
+        title: 'Recent 2',
+        folder: '1. Project',
+        words: 280,
+        activeAt: now - 120_000,
+        createdAt: now - DAY,
+        outLinks: 1,
+        inLinks: 0
+      },
+      {
+        path: 'recent-3.md',
+        title: 'Recent 3',
+        folder: '1. Project',
+        words: 240,
+        activeAt: now - 180_000,
+        createdAt: now - DAY,
+        outLinks: 0,
+        inLinks: 0
+      },
+      {
+        path: '2. Areas/Effects and presets.md',
+        title: 'Effects and presets',
+        folder: '2. Areas',
+        words: 4,
+        activeAt: threeYearsAgo,
+        createdAt: threeYearsAgo,
+        outLinks: 0,
+        inLinks: 0
+      },
+      {
+        path: '1. Project/sketch.excalidraw.md',
+        title: 'sketch.excalidraw',
+        folder: '1. Project',
+        words: 2400,
+        activeAt: threeYearsAgo,
+        createdAt: threeYearsAgo,
+        outLinks: 0,
+        inLinks: 0
+      },
+      {
+        path: '1. Project/Video/ASSETS-MAP.md',
+        title: 'ASSETS-MAP',
+        folder: '1. Project',
+        words: 900,
+        activeAt: now - 90 * DAY,
+        createdAt: now - 90 * DAY,
+        outLinks: 0,
+        inLinks: 0
+      },
+      {
+        path: '3. Resources/real-essay.md',
+        title: 'Real Essay',
+        folder: '3. Resources',
+        words: 320,
+        activeAt: now - 100 * DAY,
+        createdAt: now - 100 * DAY,
+        outLinks: 2,
+        inLinks: 1
+      }
+    ];
+
+    const model = mod.buildStartPageModel(records, { now, lang: 'en', streakDays: 4 });
+    assert.equal(model.rediscoverPool[0].path, '3. Resources/real-essay.md');
+    assert.equal(model.rediscoverPool[0].isAnniversary, false);
+  });
 });
 
 describe('sliceRecentHeatmap and formatCompactStartWords', () => {

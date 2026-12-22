@@ -425,6 +425,10 @@ export function buildStartPageModel(
   }));
 
   const remaining = records.filter((n) => !recentPaths.has(n.path));
+  const isBoilerplateNote = (n: StartNoteCandidate): boolean => {
+    const lowerPath = n.path.toLowerCase();
+    return lowerPath.endsWith('.excalidraw.md') || n.title.toLowerCase() === 'assets-map';
+  };
   const nowYear = nowDate.getFullYear();
   const nowMonth = nowDate.getMonth();
   const nowDay = nowDate.getDate();
@@ -435,11 +439,15 @@ export function buildStartPageModel(
   const fallbackSmall: StartNoteCandidate[] = [];
 
   for (const note of remaining) {
+    if (isBoilerplateNote(note)) {
+      fallbackSmall.push(note);
+      continue;
+    }
     const refTs = getReferenceTimestamp(note);
     if (refTs > 0) {
       const refDate = new Date(refTs);
       const yearsAgo = nowYear - refDate.getFullYear();
-      if (yearsAgo >= 1 && refDate.getMonth() === nowMonth && refDate.getDate() === nowDay) {
+      if (yearsAgo >= 1 && refDate.getMonth() === nowMonth && refDate.getDate() === nowDay && note.words >= REDISCOVER_MIN_WORDS) {
         anniversaryItems.push({ note, yearsAgo });
         continue;
       }
