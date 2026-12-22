@@ -34,6 +34,7 @@ const SENTENCE_CASE_OPTS = {
     "PARA",
     "MOC",
     "2D",
+    "PNG",
   ],
 };
 

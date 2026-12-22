@@ -23,6 +23,7 @@ export interface CosmosUiCopy {
   paraRingNames: [string, string, string, string, string];
   voyageCometBtn: string;
   voyageCometTitle: string;
+  postcardBtn: string;
   orbitSettingsBtn: string;
   unmappedHint: string;
   configureOrbitsBtn: string;
@@ -164,6 +165,7 @@ export const COSMOS_COPY: Record<CosmosLanguage, CosmosUiCopy> = {
     paraRingNames: ['活跃项目', '长期领域', '参考资料', '待整理闪念', '历史归档'],
     voyageCometBtn: '闪念',
     voyageCometTitle: '聚焦待整理闪念',
+    postcardBtn: '明信片',
     orbitSettingsBtn: '轨道配置',
     unmappedHint: '尚未映射 PARA 目录：当前按默认启发式排布，可在轨道配置中指定目录。',
     configureOrbitsBtn: '配置轨道目录',
@@ -275,6 +277,7 @@ export const COSMOS_COPY: Record<CosmosLanguage, CosmosUiCopy> = {
     paraRingNames: ['Active projects', 'Evergreen areas', 'Resources', 'Inbox', 'Archive'],
     voyageCometBtn: 'Fleeting',
     voyageCometTitle: 'Focus fleeting note',
+    postcardBtn: 'Postcard',
     orbitSettingsBtn: 'Orbit settings',
     unmappedHint:
       'No PARA folders mapped yet. Using heuristic layout; map your folders in orbit settings.',

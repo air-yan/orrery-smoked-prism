@@ -4,3 +4,5 @@ export {
   createDefaultCosmosOrbitSettings,
   normalizeCosmosOrbitSettings
 } from './orbit-config';
+export { readObsidianVaultGraph } from './obsidian-graph';
+export { buildCosmosDatasetFromNoteGraph } from './vault-adapter';

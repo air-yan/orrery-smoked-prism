@@ -45,6 +45,7 @@ export interface CosmosHostPlugin {
   saveSettings(): Promise<void>;
   openCosmosSettings(): void;
   activateDashboard(tab?: string): Promise<void>;
+  openPostcardModal(source?: 'dashboard' | 'astrolabe'): void;
 }
 
 interface DirectedNeighborMaps {
@@ -1307,6 +1308,22 @@ export class OrreryCosmosView extends ItemView {
     showcaseBtn.addEventListener('click', () => this.setSourceMode('showcase'));
 
     const utilPill = right.createDiv({ cls: 'op-cosmos-pill-bar' });
+    const postcardBtn = utilPill.createEl('button', {
+      cls: 'op-cosmos-pill-item',
+      attr: { type: 'button' }
+    });
+    postcardBtn.appendChild(
+      createIconSvg(doc, 12, [
+        ['rect', { x: 3, y: 5, width: 18, height: 14, rx: 2 }],
+        ['circle', { cx: 8.5, cy: 10.5, r: 1.5 }],
+        ['polyline', { points: '21 15 16 10 5 21' }]
+      ])
+    );
+    postcardBtn.createSpan({ text: t.postcardBtn });
+    postcardBtn.addEventListener('click', () => this.plugin.openPostcardModal('astrolabe'));
+
+    utilPill.createSpan({ cls: 'op-cosmos-pill-sep', attr: { 'aria-hidden': 'true' } });
+
     const orbitsBtn = utilPill.createEl('button', {
       cls: 'op-cosmos-pill-item',
       attr: { type: 'button' }

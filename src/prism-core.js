@@ -22,8 +22,19 @@ module.exports = (function () {
     OrreryCosmosView,
     createDefaultCosmosOrbitSettings,
     normalizeCosmosOrbitSettings,
-    renderCosmosSettingsFold
+    renderCosmosSettingsFold,
+    readObsidianVaultGraph,
+    buildCosmosDatasetFromNoteGraph
   } = require('./cosmos/index');
+  const {
+    mountStartSurface,
+    unmountStartSurface,
+    normalizeEmptyTabMode
+  } = require('./start/index');
+  const {
+    OrreryPostcardModal,
+    buildPostcardSceneFromCosmos
+  } = require('./postcard/index');
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   function svgEl(doc, tag, attrs, children) {
@@ -71,6 +82,7 @@ const DEFAULT_SETTINGS = {
   language: 'auto',
   showDashboardRibbon: true,
   showDashboardEmptyAction: true,
+  emptyTabMode: 'start-page',
   dashboardDefaultTab: 'overview',
   cosmos: createDefaultCosmosOrbitSettings()
 };
@@ -96,10 +108,11 @@ const RIM_SELECTORS = [
   '.callout',
   '.search-input-container',
   '.op-dash-card',
-  '.op-stage-prism-card'
+  '.op-stage-prism-card',
+  '.op-start-prism-card'
 ].join(',');
 
-const DASHBOARD_RIM_SELECTOR = '.op-dash-card,.op-stage-prism-card';
+const DASHBOARD_RIM_SELECTOR = '.op-dash-card,.op-stage-prism-card,.op-start-prism-card';
 
 const PROXIMITY_PAD = 200;
 const FRAME_INTERVAL_ACTIVE_MS = 33;
@@ -2023,6 +2036,7 @@ const DASH_COPY = {
     title: 'Orrery Dashboard',
     subtitle: '知识轨道与本地洞察 · 灵感致谢 Orrery Desktop',
     openAstrolabe: '知识星盘',
+    openPostcard: '明信片',
     ctaDesktop: 'Orrery 官网',
     tabs: { overview: '总览', health: '健康度', writing: '写作节奏' },
     ranges: { all: '全部', '30d': '近 30 天', '90d': '近 90 天', '1y': '近 1 年' },
@@ -2104,6 +2118,7 @@ const DASH_COPY = {
     title: 'Orrery Dashboard',
     subtitle: 'Knowledge Orbit & local insights · Inspired by Orrery Desktop',
     openAstrolabe: 'Knowledge Astrolabe',
+    openPostcard: 'Postcard',
     ctaDesktop: 'Orrery',
     tabs: { overview: 'Overview', health: 'Health', writing: 'Writing' },
     ranges: { all: 'All', '30d': '30D', '90d': '90D', '1y': '1Y' },
@@ -2266,8 +2281,13 @@ const SETTINGS_COPY = {
     tabOpts: { overview: '总览', health: '健康度', writing: '写作节奏' },
     ribbonName: '左侧栏快捷图标',
     ribbonDesc: '在左侧工具栏显示入口（开关后重载生效）。',
-    emptyBtnName: '新标签页快捷按钮',
-    emptyBtnDesc: '在空白新标签页显示 Orrery Dashboard 入口。',
+    emptyBtnName: '新标签页首页',
+    emptyBtnDesc: '控制打开空白新标签页时展示星轨书桌、快捷按钮或原生空白页。',
+    emptyTabModeOpts: {
+      'start-page': '星轨书桌首页（推荐）',
+      'quick-button': '仅显示看板快捷按钮',
+      off: '保持默认空白页'
+    },
     ambientName: '棱镜光晕强度',
     ambientDesc: '调节环境氛围光与棱镜细边亮度。',
     ambientOpts: { full: '100% 饱满', med: '74% 适中', low: '42% 轻柔', off: '关闭' },
@@ -2369,8 +2389,13 @@ const SETTINGS_COPY = {
     tabOpts: { overview: 'Overview', health: 'Health', writing: 'Writing' },
     ribbonName: 'Left ribbon icon',
     ribbonDesc: 'Show dashboard shortcut in the left ribbon (reload to apply).',
-    emptyBtnName: 'New tab quick button',
-    emptyBtnDesc: 'Show an Orrery dashboard button on empty tabs.',
+    emptyBtnName: 'New tab page',
+    emptyBtnDesc: 'Choose what appears when opening an empty tab.',
+    emptyTabModeOpts: {
+      'start-page': 'Astral desk start page (recommended)',
+      'quick-button': 'Quick dashboard button only',
+      off: 'Default empty tab'
+    },
     ambientName: 'Ambient & rim intensity',
     ambientDesc: 'Scale ambient glow and prismatic border brightness.',
     ambientOpts: { full: 'Full (100%)', med: 'Medium (74%)', low: 'Subtle (42%)', off: 'Off' },
@@ -2533,6 +2558,28 @@ class OrreryDashboardView extends ItemView {
       );
       astrolabeBtn.createSpan({ text: t.openAstrolabe });
     }
+    const postcardBtn = actions.createEl('button', {
+      cls: 'op-dash-astrolabe-btn op-dash-postcard-btn',
+      attr: { type: 'button', 'data-open-postcard': '' }
+    });
+    postcardBtn.appendChild(
+      svgEl(doc, 'svg', {
+        width: 14,
+        height: 14,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': 2,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true'
+      }, [
+        svgEl(doc, 'rect', { x: 3, y: 5, width: 18, height: 14, rx: 2 }),
+        svgEl(doc, 'circle', { cx: 8.5, cy: 10.5, r: 1.5 }),
+        svgEl(doc, 'polyline', { points: '21 15 16 10 5 21' })
+      ])
+    );
+    postcardBtn.createSpan({ text: t.openPostcard });
     const cta = actions.createEl('a', {
       cls: 'op-dash-orrery-pill',
       attr: { href: ORRERY_URL, target: '_blank', rel: 'noopener' }
@@ -2990,6 +3037,13 @@ class OrreryDashboardView extends ItemView {
     if (cosmosBtn) {
       cosmosBtn.addEventListener('click', () => {
         void this.plugin.activateCosmos();
+      });
+    }
+
+    const postcardBtn = root.querySelector('[data-open-postcard]');
+    if (postcardBtn) {
+      postcardBtn.addEventListener('click', () => {
+        this.plugin.openPostcardModal('dashboard');
       });
     }
 
@@ -3532,11 +3586,17 @@ class SmokedPrismSettingTab extends PluginSettingTab {
     new Setting(dashBody)
       .setName(s.emptyBtnName)
       .setDesc(s.emptyBtnDesc)
-      .addToggle((t) =>
-        t.setValue(ps.showDashboardEmptyAction).onChange(async (value) => {
-          ps.showDashboardEmptyAction = value;
-          await this.plugin.saveSettings();
-        })
+      .addDropdown((dd) =>
+        dd
+          .addOption('start-page', s.emptyTabModeOpts['start-page'])
+          .addOption('quick-button', s.emptyTabModeOpts['quick-button'])
+          .addOption('off', s.emptyTabModeOpts.off)
+          .setValue(normalizeEmptyTabMode(ps.emptyTabMode, ps.showDashboardEmptyAction))
+          .onChange(async (value) => {
+            ps.emptyTabMode = normalizeEmptyTabMode(value);
+            ps.showDashboardEmptyAction = ps.emptyTabMode !== 'off';
+            await this.plugin.saveSettings();
+          })
       );
 
     new Setting(dashBody)
@@ -3572,7 +3632,12 @@ class SmokedPrismSettingTab extends PluginSettingTab {
 
 class SmokedPrismPlugin extends ObsidianPlugin {
   async onload() {
-    this.pluginSettings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    const saved = await this.loadData();
+    this.pluginSettings = Object.assign({}, DEFAULT_SETTINGS, saved);
+    this.pluginSettings.emptyTabMode = normalizeEmptyTabMode(
+      saved && saved.emptyTabMode,
+      saved && saved.showDashboardEmptyAction
+    );
     this.pluginSettings.cosmos = normalizeCosmosOrbitSettings(this.pluginSettings.cosmos);
     this.analytics = new VaultAnalyticsEngine(this.app);
     this._cosmosRibbonEl = null;
@@ -3627,6 +3692,14 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       name: 'Open writing dashboard',
       callback: () => {
         void this.activateDashboard('writing');
+      }
+    });
+
+    this.addCommand({
+      id: 'export-vault-postcard',
+      name: 'Export vault postcard',
+      callback: () => {
+        this.openPostcardModal(Platform.isMobile ? 'dashboard' : 'astrolabe');
       }
     });
 
@@ -4050,8 +4123,66 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     if (!this.pluginSettings.enableRimLight) {
       this._clearAllRims();
     }
-    this._syncEmptyStateClass();
+    this._syncEmptyStateClass(true);
     this._updateProgressHud();
+  }
+
+  async getStartSnapshot() {
+    const now = Date.now();
+    const needsScan = !this.analytics._lastScanAt || now - this.analytics._lastScanAt > 20000;
+    if (needsScan) {
+      await this.analytics.scanVault(false);
+    }
+    const computed = this.analytics.compute({ timeRange: 'all', folder: 'all', dateMode: 'active' });
+    const records = (this.analytics._records || []).map((r) => ({
+      path: r.path,
+      title: r.name,
+      folder: r.folder,
+      words: r.words || 0,
+      activeAt: r.activeAt || r.mtime || 0,
+      createdAt: r.createdAt || r.ctime || 0,
+      outLinks: r.outLinks || 0,
+      inLinks: r.inLinks || 0
+    }));
+    return {
+      records,
+      streakDays: (computed && computed.writing && computed.writing.currentStreak) || 0
+    };
+  }
+
+  async getPostcardSceneData(lang) {
+    const now = Date.now();
+    const needsScan = !this.analytics._lastScanAt || now - this.analytics._lastScanAt > 20000;
+    if (needsScan) {
+      await this.analytics.scanVault(false);
+    }
+    const computed = this.analytics.compute({ timeRange: 'all', folder: 'all', dateMode: 'active' });
+    const graph = readObsidianVaultGraph(this.app);
+    const dataset = buildCosmosDatasetFromNoteGraph(graph, now, lang, this.pluginSettings.cosmos);
+    const vaultName = this.app.vault && typeof this.app.vault.getName === 'function'
+      ? this.app.vault.getName()
+      : 'Vault';
+    const d = new Date(now);
+    const dateLabel = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    const stats = {
+      vaultName,
+      totalNotes: computed.metrics.totalNotes,
+      totalWords: computed.metrics.totalWords,
+      linkedRate: computed.metrics.linkedRate,
+      currentStreak: computed.writing.currentStreak,
+      dateLabel,
+      heatmap: computed.heatmap
+    };
+    return buildPostcardSceneFromCosmos(dataset, stats, lang);
+  }
+
+  openPostcardModal(source) {
+    const initialContent = Platform.isMobile
+      ? 'hybrid'
+      : source === 'astrolabe'
+        ? 'astrolabe'
+        : 'hybrid';
+    new OrreryPostcardModal(this.app, this, initialContent).open();
   }
 
   _syncCosmosRibbon() {
@@ -4511,21 +4642,33 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     }, 850);
   }
 
-  _syncEmptyStateClass() {
+  _syncEmptyStateClass(forceRefresh = false) {
     const activeView = this._getActiveRootView();
     const isEmpty = Boolean(activeView && activeView.getViewType() === 'empty');
     this._forEachDoc((doc) => {
       if (doc.body) doc.body.classList.toggle('op-empty-active', Boolean(this._uiActive && isEmpty));
     });
 
+    const mode = normalizeEmptyTabMode(
+      this.pluginSettings.emptyTabMode,
+      this.pluginSettings.showDashboardEmptyAction
+    );
     const leaves = this.app.workspace.getLeavesOfType('empty') || [];
     for (const leaf of leaves) {
       const container = leaf.view && leaf.view.contentEl;
       if (!container) continue;
       const list = container.querySelector('.empty-state-action-list');
+      const existingBtn = list ? list.querySelector('.op-empty-dash-btn') : null;
+
+      if (mode === 'start-page') {
+        if (existingBtn) existingBtn.remove();
+        mountStartSurface(container, this.app, this, forceRefresh);
+        continue;
+      }
+
+      unmountStartSurface(container);
       if (!list) continue;
-      const existingBtn = list.querySelector('.op-empty-dash-btn');
-      if (!this.pluginSettings.showDashboardEmptyAction) {
+      if (mode !== 'quick-button') {
         if (existingBtn) existingBtn.remove();
         continue;
       }
@@ -4775,8 +4918,11 @@ class SmokedPrismPlugin extends ObsidianPlugin {
         el.style.removeProperty('--op-px');
         el.style.removeProperty('--op-py');
       }
-      for (const el of doc.querySelectorAll('.op-horizon-css, .op-sidebar-glide-pill, .op-empty-dash-btn, .op-dash-tooltip')) {
+      for (const el of doc.querySelectorAll('.op-horizon-css, .op-sidebar-glide-pill, .op-empty-dash-btn, .op-dash-tooltip, .op-start-surface')) {
         el.remove();
+      }
+      for (const el of doc.querySelectorAll('.op-has-start-surface')) {
+        el.classList.remove('op-has-start-surface');
       }
       if (doc.body) {
         doc.body.classList.remove(...MANAGED_BODY_CLASSES);

@@ -79,6 +79,7 @@ var init_copy = __esm({
         paraRingNames: ["活跃项目", "长期领域", "参考资料", "待整理闪念", "历史归档"],
         voyageCometBtn: "闪念",
         voyageCometTitle: "聚焦待整理闪念",
+        postcardBtn: "明信片",
         orbitSettingsBtn: "轨道配置",
         unmappedHint: "尚未映射 PARA 目录：当前按默认启发式排布，可在轨道配置中指定目录。",
         configureOrbitsBtn: "配置轨道目录",
@@ -180,6 +181,7 @@ var init_copy = __esm({
         paraRingNames: ["Active projects", "Evergreen areas", "Resources", "Inbox", "Archive"],
         voyageCometBtn: "Fleeting",
         voyageCometTitle: "Focus fleeting note",
+        postcardBtn: "Postcard",
         orbitSettingsBtn: "Orbit settings",
         unmappedHint: "No PARA folders mapped yet. Using heuristic layout; map your folders in orbit settings.",
         configureOrbitsBtn: "Configure orbits",
@@ -7616,6 +7618,20 @@ var init_cosmos_view = __esm({
         });
         showcaseBtn.addEventListener("click", () => this.setSourceMode("showcase"));
         const utilPill = right.createDiv({ cls: "op-cosmos-pill-bar" });
+        const postcardBtn = utilPill.createEl("button", {
+          cls: "op-cosmos-pill-item",
+          attr: { type: "button" }
+        });
+        postcardBtn.appendChild(
+          createIconSvg(doc, 12, [
+            ["rect", { x: 3, y: 5, width: 18, height: 14, rx: 2 }],
+            ["circle", { cx: 8.5, cy: 10.5, r: 1.5 }],
+            ["polyline", { points: "21 15 16 10 5 21" }]
+          ])
+        );
+        postcardBtn.createSpan({ text: t.postcardBtn });
+        postcardBtn.addEventListener("click", () => this.plugin.openPostcardModal("astrolabe"));
+        utilPill.createSpan({ cls: "op-cosmos-pill-sep", attr: { "aria-hidden": "true" } });
         const orbitsBtn = utilPill.createEl("button", {
           cls: "op-cosmos-pill-item",
           attr: { type: "button" }
@@ -8820,8 +8836,10 @@ __export(cosmos_exports, {
   ORRERY_COSMOS_REF_URL: () => ORRERY_COSMOS_REF_URL,
   ORRERY_COSMOS_VIEW_TYPE: () => ORRERY_COSMOS_VIEW_TYPE,
   OrreryCosmosView: () => OrreryCosmosView,
+  buildCosmosDatasetFromNoteGraph: () => buildCosmosDatasetFromNoteGraph,
   createDefaultCosmosOrbitSettings: () => createDefaultCosmosOrbitSettings,
   normalizeCosmosOrbitSettings: () => normalizeCosmosOrbitSettings,
+  readObsidianVaultGraph: () => readObsidianVaultGraph,
   renderCosmosSettingsFold: () => renderCosmosSettingsFold
 });
 var init_cosmos = __esm({
@@ -8830,6 +8848,2479 @@ var init_cosmos = __esm({
     init_cosmos_view();
     init_cosmos_settings();
     init_orbit_config();
+    init_obsidian_graph();
+    init_vault_adapter();
+  }
+});
+
+// src/start/start-model.ts
+function normalizeEmptyTabMode(rawMode, legacyShowBtn) {
+  if (rawMode === "start-page" || rawMode === "quick-button" || rawMode === "off") {
+    return rawMode;
+  }
+  if (legacyShowBtn === false) {
+    return "off";
+  }
+  return "start-page";
+}
+function resolveGreetingPeriod(hour) {
+  const safeHour = Number.isFinite(hour) ? (Math.floor(hour) % 24 + 24) % 24 : 12;
+  if (safeHour >= 22 || safeHour <= 4) {
+    return "late-night";
+  }
+  if (safeHour <= 11) {
+    return "morning";
+  }
+  if (safeHour <= 17) {
+    return "afternoon";
+  }
+  return "evening";
+}
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+function formatClockTime(date) {
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+function formatIsoDate(date) {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+function startOfLocalDayMs(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+function formatRelativeTime(ts, now, lang) {
+  if (!Number.isFinite(ts) || ts <= 0 || !Number.isFinite(now)) {
+    return "";
+  }
+  const diffMs = Math.max(0, now - ts);
+  const diffMin = Math.floor(diffMs / MINUTE_MS);
+  if (diffMin < 1) {
+    return lang === "zh" ? "刚刚" : "Just now";
+  }
+  if (diffMin < 60) {
+    return lang === "zh" ? `${diffMin} 分钟前` : `${diffMin}m ago`;
+  }
+  const tsDate = new Date(ts);
+  const nowDate = new Date(now);
+  const calendarDayDiff = Math.round((startOfLocalDayMs(nowDate) - startOfLocalDayMs(tsDate)) / DAY_MS);
+  const hhmm = formatClockTime(tsDate);
+  if (calendarDayDiff === 0) {
+    return lang === "zh" ? `今天 ${hhmm}` : `Today ${hhmm}`;
+  }
+  if (calendarDayDiff === 1) {
+    const hour = tsDate.getHours();
+    if (hour >= 18 || hour < 5) {
+      return lang === "zh" ? `昨晚 ${hhmm}` : `Last night ${hhmm}`;
+    }
+    return lang === "zh" ? `昨天 ${hhmm}` : `Yesterday ${hhmm}`;
+  }
+  if (calendarDayDiff > 1 && calendarDayDiff < 30) {
+    return lang === "zh" ? `${calendarDayDiff} 天前` : `${calendarDayDiff}d ago`;
+  }
+  return formatIsoDate(tsDate);
+}
+function stripFencedCodeLines(raw) {
+  const lines = raw.split(/\r?\n/);
+  const kept = [];
+  let fenceChar = "";
+  let fenceLen = 0;
+  for (const line of lines) {
+    const trimmed = line.trimStart();
+    if (fenceChar) {
+      const closeMatch = trimmed.match(/^(`{3,}|~{3,})[ \t]*$/);
+      if (closeMatch && closeMatch[1][0] === fenceChar && closeMatch[1].length >= fenceLen) {
+        fenceChar = "";
+        fenceLen = 0;
+      }
+      continue;
+    }
+    const openMatch = trimmed.match(/^(`{3,}|~{3,})/);
+    if (openMatch) {
+      fenceChar = openMatch[1][0];
+      fenceLen = openMatch[1].length;
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept.join("\n");
+}
+function extractCleanExcerpt(markdown, maxChars = 110) {
+  if (typeof markdown !== "string" || markdown.length === 0) {
+    return "";
+  }
+  const limit = Number.isFinite(maxChars) && maxChars > 0 ? Math.floor(maxChars) : 110;
+  let text = markdown.replace(/^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/, "");
+  text = text.replace(/<!--[\s\S]*?-->/g, " ");
+  text = stripFencedCodeLines(text);
+  const lines = text.split(/\r?\n/);
+  const contentLines = [];
+  for (const line of lines) {
+    if (/^\s*(?:>\s*)+\[![^\]]+\][+-]?.*$/.test(line)) {
+      continue;
+    }
+    if (/^\s*(?:[-*_][ \t]*){3,}$/.test(line)) {
+      continue;
+    }
+    if (/^\s*#{1,6}[ \t]+/.test(line)) {
+      continue;
+    }
+    let cleanedLine = line.replace(/^\s*(?:>[ \t]*)+/, "");
+    cleanedLine = cleanedLine.replace(/^\s*(?:[-*+]|\d+\.)[ \t]+(?:\[[ xX]\][ \t]+)?/, "");
+    contentLines.push(cleanedLine);
+  }
+  let body = contentLines.join(" ");
+  body = body.replace(/!\[\[[^\]]*\]\]/g, " ");
+  body = body.replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
+  body = body.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2");
+  body = body.replace(/\[\[([^\]]+)\]\]/g, "$1");
+  body = body.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+  body = body.replace(/\*\*|\*|==|`|~~/g, "");
+  body = body.replace(/\s+/g, " ").trim();
+  if (body.length <= limit) {
+    return body;
+  }
+  return `${body.slice(0, Math.max(1, limit - 1)).trimEnd()}…`;
+}
+function hashDateSeed(seedStr) {
+  let h = 2166136261;
+  for (let i = 0; i < seedStr.length; i += 1) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function createSeededRng2(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = state + 1831565813 >>> 0;
+    let t = Math.imul(state ^ state >>> 15, 1 | state);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function seededShuffle(items, rng) {
+  const out = items.slice();
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = out[i];
+    out[i] = out[j];
+    out[j] = tmp;
+  }
+  return out;
+}
+function getReferenceTimestamp(note) {
+  if (Number.isFinite(note.createdAt) && note.createdAt > 0) {
+    return note.createdAt;
+  }
+  if (Number.isFinite(note.activeAt) && note.activeAt > 0) {
+    return note.activeAt;
+  }
+  return 0;
+}
+function formatAgeLabel(ageDays, refTs, now, lang) {
+  if (ageDays >= 365) {
+    const years = Math.floor(ageDays / 365);
+    return lang === "zh" ? `${years} 年前` : `${years}y ago`;
+  }
+  if (ageDays >= 1) {
+    return lang === "zh" ? `${ageDays} 天前` : `${ageDays}d ago`;
+  }
+  return formatRelativeTime(refTs, now, lang);
+}
+function formatAnniversaryLabel(yearsAgo, lang) {
+  if (lang === "zh") {
+    return yearsAgo <= 1 ? "去年今日" : `${yearsAgo} 年前今日`;
+  }
+  return `On this day · ${yearsAgo} yr ago`;
+}
+function compareByActiveDesc(a, b) {
+  if (b.activeAt !== a.activeAt) {
+    return b.activeAt - a.activeAt;
+  }
+  return a.path.localeCompare(b.path);
+}
+function buildStartPageModel(records, opts) {
+  const nowDate = new Date(opts.now);
+  const period = resolveGreetingPeriod(nowDate.getHours());
+  const streakDays = Number.isFinite(opts.streakDays) ? Math.max(0, Math.floor(opts.streakDays)) : 0;
+  const sortedByActive = records.slice().sort(compareByActiveDesc);
+  const orderedForRecent = sortedByActive.length > MAX_RECENT_DRAFTS ? [
+    ...sortedByActive.filter((n) => n.words > 0),
+    ...sortedByActive.filter((n) => n.words <= 0)
+  ] : sortedByActive;
+  const recentRecords = orderedForRecent.slice(0, MAX_RECENT_DRAFTS);
+  const recentPaths = new Set(recentRecords.map((n) => n.path));
+  const recentDrafts = recentRecords.map((n) => ({
+    path: n.path,
+    title: n.title,
+    folder: n.folder,
+    words: n.words,
+    activeAt: n.activeAt,
+    relativeLabel: formatRelativeTime(n.activeAt, opts.now, opts.lang)
+  }));
+  const remaining = records.filter((n) => !recentPaths.has(n.path));
+  const nowYear = nowDate.getFullYear();
+  const nowMonth = nowDate.getMonth();
+  const nowDay = nowDate.getDate();
+  const anniversaryItems = [];
+  const oldSubstantial = [];
+  const youngSubstantial = [];
+  const fallbackSmall = [];
+  for (const note of remaining) {
+    const refTs = getReferenceTimestamp(note);
+    if (refTs > 0) {
+      const refDate = new Date(refTs);
+      const yearsAgo = nowYear - refDate.getFullYear();
+      if (yearsAgo >= 1 && refDate.getMonth() === nowMonth && refDate.getDate() === nowDay) {
+        anniversaryItems.push({ note, yearsAgo });
+        continue;
+      }
+      const ageDays = Math.max(0, Math.floor((opts.now - refTs) / DAY_MS));
+      if (note.words >= REDISCOVER_MIN_WORDS) {
+        if (ageDays >= REDISCOVER_MIN_AGE_DAYS) {
+          oldSubstantial.push(note);
+        } else {
+          youngSubstantial.push(note);
+        }
+        continue;
+      }
+    } else if (note.words >= REDISCOVER_MIN_WORDS) {
+      youngSubstantial.push(note);
+      continue;
+    }
+    fallbackSmall.push(note);
+  }
+  const rng = createSeededRng2(hashDateSeed(formatIsoDate(nowDate)));
+  const sortedAnniversaries = seededShuffle(anniversaryItems, rng).map(({ note, yearsAgo }) => ({
+    path: note.path,
+    title: note.title,
+    folder: note.folder,
+    ageLabel: formatAnniversaryLabel(yearsAgo, opts.lang),
+    isAnniversary: true,
+    words: note.words
+  }));
+  const toRegularPick = (note) => {
+    const refTs = getReferenceTimestamp(note);
+    const ageDays = refTs > 0 ? Math.max(0, Math.floor((opts.now - refTs) / DAY_MS)) : 0;
+    return {
+      path: note.path,
+      title: note.title,
+      folder: note.folder,
+      ageLabel: refTs > 0 ? formatAgeLabel(ageDays, refTs, opts.now, opts.lang) : "",
+      isAnniversary: false,
+      words: note.words
+    };
+  };
+  const orderedRegulars = [
+    ...seededShuffle(oldSubstantial, rng),
+    ...seededShuffle(youngSubstantial, rng),
+    ...seededShuffle(fallbackSmall, rng)
+  ].map(toRegularPick);
+  const rediscoverPool = [...sortedAnniversaries, ...orderedRegulars].slice(0, MAX_REDISCOVER_POOL);
+  return {
+    period,
+    totalNotes: records.length,
+    streakDays,
+    recentDrafts,
+    rediscoverPool
+  };
+}
+var MINUTE_MS, DAY_MS, REDISCOVER_MIN_AGE_DAYS, REDISCOVER_MIN_WORDS, MAX_REDISCOVER_POOL, MAX_RECENT_DRAFTS;
+var init_start_model = __esm({
+  "src/start/start-model.ts"() {
+    "use strict";
+    MINUTE_MS = 6e4;
+    DAY_MS = 864e5;
+    REDISCOVER_MIN_AGE_DAYS = 45;
+    REDISCOVER_MIN_WORDS = 40;
+    MAX_REDISCOVER_POOL = 24;
+    MAX_RECENT_DRAFTS = 3;
+  }
+});
+
+// src/start/copy.ts
+var START_COPY;
+var init_copy2 = __esm({
+  "src/start/copy.ts"() {
+    "use strict";
+    START_COPY = {
+      zh: {
+        greetings: {
+          "late-night": "夜深了，接着写点什么",
+          morning: "早安，开启今天的思考",
+          afternoon: "午后，继续你的记录",
+          evening: "晚上好，整理今天的灵感"
+        },
+        streakLabel: (days) => `连续写作 ${days} 天`,
+        totalNotesLabel: (count) => `${count.toLocaleString()} 篇笔记`,
+        searchPlaceholder: "搜索或快速跳转笔记...",
+        searchAriaLabel: "打开快速切换器搜索笔记",
+        newNote: "新建笔记",
+        dailyNote: "今日日记",
+        commandPalette: "命令面板",
+        continueTitle: "继续写作",
+        recentThreeBadge: "最近 3 篇",
+        wordsLabel: (words) => `${words.toLocaleString()} 字`,
+        rootFolder: "根目录",
+        emptyDraftsTitle: "还没有笔记",
+        emptyDraftsDesc: "创建第一篇笔记后，这里会自动接住你最近在写的内容。",
+        createFirstNote: "写下第一篇笔记",
+        rediscoverTitle: "重逢一张旧笔记",
+        shuffle: "换一张",
+        shuffleAriaLabel: "换一张旧笔记",
+        openNote: "打开重读",
+        loadingExcerpt: "正在读取摘要...",
+        emptyExcerpt: "这篇笔记暂时没有正文摘要。",
+        emptyRediscoverTitle: "等待更多积累",
+        emptyRediscoverDesc: "多写几篇笔记后，这里会每天为你翻出一张值得重读的旧卡片。",
+        portalDashboard: "打开看板",
+        portalAstrolabe: "知识星盘",
+        portalPostcard: "导出明信片"
+      },
+      en: {
+        greetings: {
+          "late-night": "Late night, keep writing",
+          morning: "Good morning, start writing",
+          afternoon: "Good afternoon, continue your notes",
+          evening: "Good evening, gather your thoughts"
+        },
+        streakLabel: (days) => `${days}-day streak`,
+        totalNotesLabel: (count) => `${count.toLocaleString()} notes`,
+        searchPlaceholder: "Search or jump to a note...",
+        searchAriaLabel: "Open quick switcher to search notes",
+        newNote: "New note",
+        dailyNote: "Daily note",
+        commandPalette: "Command palette",
+        continueTitle: "Continue writing",
+        recentThreeBadge: "Recent 3",
+        wordsLabel: (words) => `${words.toLocaleString()} words`,
+        rootFolder: "Vault root",
+        emptyDraftsTitle: "No notes yet",
+        emptyDraftsDesc: "Create your first note and your recent drafts will appear here.",
+        createFirstNote: "Create first note",
+        rediscoverTitle: "Rediscover a note",
+        shuffle: "Shuffle",
+        shuffleAriaLabel: "Show another note",
+        openNote: "Open note",
+        loadingExcerpt: "Loading excerpt...",
+        emptyExcerpt: "This note has no text preview yet.",
+        emptyRediscoverTitle: "More notes ahead",
+        emptyRediscoverDesc: "Write a few more notes and a past note will surface here each day.",
+        portalDashboard: "Open dashboard",
+        portalAstrolabe: "Knowledge Astrolabe",
+        portalPostcard: "Export postcard"
+      }
+    };
+  }
+});
+
+// src/start/start-surface.ts
+function resolveStartLanguage(pref) {
+  if (pref === "zh" || pref === "en") return pref;
+  try {
+    const loc = (0, import_obsidian5.getLanguage)();
+    return String(loc || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+  } catch {
+    return "en";
+  }
+}
+function createSvgElement2(doc, tag, attrs, children) {
+  const node = doc.createElementNS(SVG_NS2, tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+  }
+  if (children) {
+    for (const child of children) {
+      node.appendChild(child);
+    }
+  }
+  return node;
+}
+function createIconSvg2(doc, size, strokeWidth, paths) {
+  return createSvgElement2(
+    doc,
+    "svg",
+    {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": strokeWidth,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+      class: "op-start-icon-svg"
+    },
+    paths.map(([tag, attrs]) => createSvgElement2(doc, tag, attrs))
+  );
+}
+function runCommand(app, commandIds) {
+  const commands = app.commands;
+  const executor = commands?.executeCommandById;
+  if (typeof executor !== "function") return false;
+  for (const id of commandIds) {
+    if (commands?.commands && !(id in commands.commands)) {
+      continue;
+    }
+    try {
+      if (executor.call(commands, id)) {
+        return true;
+      }
+    } catch {
+    }
+  }
+  return false;
+}
+function getAvailableDailyCommandId(app) {
+  const registry = app.commands?.commands;
+  if (!registry) return null;
+  if ("daily-notes" in registry) return "daily-notes";
+  if ("periodic-notes:open-daily-note" in registry) return "periodic-notes:open-daily-note";
+  return null;
+}
+async function createFallbackUntitledNote(app) {
+  const base = "Untitled";
+  let candidate = `${base}.md`;
+  let idx = 1;
+  while (app.vault.getAbstractFileByPath(candidate)) {
+    candidate = `${base} ${idx}.md`;
+    idx += 1;
+  }
+  const file = await app.vault.create(candidate, "");
+  const leaf = app.workspace.getLeaf(false);
+  await leaf.openFile(file);
+}
+function triggerNewNote(app) {
+  if (runCommand(app, ["file-explorer:new-file"])) {
+    return;
+  }
+  void createFallbackUntitledNote(app).catch(() => {
+  });
+}
+function formatFolderDisplay(folder, t) {
+  const trimmed = folder.trim();
+  return trimmed.length > 0 ? trimmed : t.rootFolder;
+}
+function isSurfaceLive(containerEl, state, gen) {
+  return state.generation === gen && MOUNTED_SURFACES.get(containerEl) === state && containerEl.contains(state.rootEl);
+}
+function renderSurfaceContent(containerEl, state, app, host, model, lang, surfaceGen, isLoading) {
+  const doc = containerEl.ownerDocument;
+  const t = START_COPY[lang];
+  const root = state.rootEl;
+  root.empty();
+  const horizon = root.createDiv({ cls: "op-start-horizon", attr: { "aria-hidden": "true" } });
+  void horizon;
+  const wrap = root.createDiv({ cls: "op-start-wrap" });
+  const greetingRow = wrap.createDiv({ cls: "op-start-greeting-row" });
+  greetingRow.createEl("h2", {
+    cls: "op-start-greeting",
+    text: t.greetings[model.period]
+  });
+  const pulseLine = greetingRow.createDiv({ cls: "op-start-pulse-line" });
+  pulseLine.createSpan({ cls: "op-start-pulse-dot", attr: { "aria-hidden": "true" } });
+  const pulseParts = [];
+  if (model.streakDays > 0) {
+    pulseParts.push(t.streakLabel(model.streakDays));
+  }
+  pulseParts.push(t.totalNotesLabel(model.totalNotes));
+  pulseLine.createSpan({ text: pulseParts.join(" · ") });
+  const searchBar = wrap.createDiv({ cls: "op-start-search-bar op-start-prism-card" });
+  const searchTrigger = searchBar.createEl("button", {
+    cls: "op-start-search-trigger",
+    attr: { type: "button", "aria-label": t.searchAriaLabel }
+  });
+  searchTrigger.appendChild(
+    createIconSvg2(doc, 16, 1.9, [
+      ["circle", { cx: 11, cy: 11, r: 8 }],
+      ["line", { x1: 21, y1: 21, x2: 16.65, y2: 16.65 }]
+    ])
+  );
+  searchTrigger.createSpan({ cls: "op-start-search-placeholder", text: t.searchPlaceholder });
+  if (!import_obsidian5.Platform.isMobile) {
+    searchTrigger.createSpan({
+      cls: "op-start-kbd-hint",
+      text: import_obsidian5.Platform.isMacOS ? "⌘ O" : "Ctrl O"
+    });
+  }
+  searchTrigger.addEventListener("click", () => {
+    runCommand(app, ["switcher:open", "global-search:open"]);
+  });
+  const quickActions = searchBar.createDiv({ cls: "op-start-quick-actions" });
+  const newNoteBtn = quickActions.createEl("button", {
+    cls: "op-start-act-btn is-primary",
+    attr: { type: "button" }
+  });
+  newNoteBtn.appendChild(
+    createIconSvg2(doc, 13, 2.1, [
+      ["line", { x1: 12, y1: 5, x2: 12, y2: 19 }],
+      ["line", { x1: 5, y1: 12, x2: 19, y2: 12 }]
+    ])
+  );
+  newNoteBtn.createSpan({ text: t.newNote });
+  newNoteBtn.addEventListener("click", () => {
+    triggerNewNote(app);
+  });
+  const dailyCmdId = getAvailableDailyCommandId(app);
+  const secondaryBtn = quickActions.createEl("button", {
+    cls: "op-start-act-btn",
+    attr: { type: "button" }
+  });
+  if (dailyCmdId) {
+    secondaryBtn.appendChild(
+      createIconSvg2(doc, 13, 1.9, [
+        ["rect", { x: 3, y: 4, width: 18, height: 18, rx: 2 }],
+        ["line", { x1: 16, y1: 2, x2: 16, y2: 6 }],
+        ["line", { x1: 8, y1: 2, x2: 8, y2: 6 }],
+        ["line", { x1: 3, y1: 10, x2: 21, y2: 10 }]
+      ])
+    );
+    secondaryBtn.createSpan({ text: t.dailyNote });
+    secondaryBtn.addEventListener("click", () => {
+      runCommand(app, [dailyCmdId, "command-palette:open"]);
+    });
+  } else {
+    secondaryBtn.appendChild(
+      createIconSvg2(doc, 13, 1.9, [
+        ["polyline", { points: "4 17 10 11 4 5" }],
+        ["line", { x1: 12, y1: 19, x2: 20, y2: 19 }]
+      ])
+    );
+    secondaryBtn.createSpan({ text: t.commandPalette });
+    secondaryBtn.addEventListener("click", () => {
+      runCommand(app, ["command-palette:open"]);
+    });
+  }
+  const grid = wrap.createDiv({ cls: "op-start-grid" });
+  const continueCard = grid.createDiv({ cls: "op-start-card op-start-prism-card" });
+  const continueHead = continueCard.createDiv({ cls: "op-start-card-head" });
+  const continueLabel = continueHead.createSpan({ cls: "op-start-card-label" });
+  continueLabel.appendChild(
+    createIconSvg2(doc, 13, 2, [
+      ["polyline", { points: "12 6 12 12 16 14" }],
+      ["circle", { cx: 12, cy: 12, r: 10 }]
+    ])
+  );
+  continueLabel.createSpan({ text: t.continueTitle });
+  continueHead.createSpan({ cls: "op-start-card-hint", text: t.recentThreeBadge });
+  if (isLoading) {
+    const skelList = continueCard.createDiv({ cls: "op-start-draft-list op-start-is-loading" });
+    for (let i = 0; i < 3; i += 1) {
+      skelList.createDiv({ cls: "op-start-skeleton-row" });
+    }
+  } else if (model.recentDrafts.length === 0) {
+    const emptyBox = continueCard.createDiv({ cls: "op-start-empty-box" });
+    emptyBox.createDiv({ cls: "op-start-empty-title", text: t.emptyDraftsTitle });
+    emptyBox.createEl("p", { cls: "op-start-empty-desc", text: t.emptyDraftsDesc });
+    const firstBtn = emptyBox.createEl("button", {
+      cls: "op-start-act-btn is-primary",
+      text: t.createFirstNote,
+      attr: { type: "button" }
+    });
+    firstBtn.addEventListener("click", () => {
+      triggerNewNote(app);
+    });
+  } else {
+    const draftList = continueCard.createDiv({ cls: "op-start-draft-list" });
+    model.recentDrafts.forEach((item, index) => {
+      const row = draftList.createEl("button", {
+        cls: index === 0 ? "op-start-draft-row is-top" : "op-start-draft-row",
+        attr: { type: "button" }
+      });
+      row.createSpan({ cls: "op-start-draft-title", text: item.title });
+      const meta = row.createSpan({ cls: "op-start-draft-meta" });
+      meta.createSpan({ cls: "op-start-chip", text: formatFolderDisplay(item.folder, t) });
+      const infoParts = [t.wordsLabel(item.words)];
+      if (item.relativeLabel) {
+        infoParts.push(item.relativeLabel);
+      }
+      meta.createSpan({ text: infoParts.join(" · ") });
+      row.addEventListener("click", () => {
+        void app.workspace.openLinkText(item.path, "", false);
+      });
+    });
+  }
+  const rediscoverCard = grid.createDiv({ cls: "op-start-card op-start-prism-card" });
+  const rediscoverHead = rediscoverCard.createDiv({ cls: "op-start-card-head" });
+  const rediscoverLabel = rediscoverHead.createSpan({ cls: "op-start-card-label" });
+  rediscoverLabel.appendChild(
+    createIconSvg2(doc, 13, 2, [
+      [
+        "polygon",
+        {
+          points: "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+        }
+      ]
+    ])
+  );
+  rediscoverLabel.createSpan({ text: t.rediscoverTitle });
+  const pool = model.rediscoverPool;
+  let activePickIndex = 0;
+  if (isLoading) {
+    const skelBody = rediscoverCard.createDiv({ cls: "op-start-rediscover-body op-start-is-loading" });
+    skelBody.createDiv({ cls: "op-start-skeleton-block" });
+  } else if (pool.length === 0) {
+    const emptyBox = rediscoverCard.createDiv({ cls: "op-start-empty-box" });
+    emptyBox.createDiv({ cls: "op-start-empty-title", text: t.emptyRediscoverTitle });
+    emptyBox.createEl("p", { cls: "op-start-empty-desc", text: t.emptyRediscoverDesc });
+  } else {
+    const body = rediscoverCard.createDiv({ cls: "op-start-rediscover-body" });
+    const textWrap = body.createDiv({ cls: "op-start-old-copy" });
+    const titleEl = textWrap.createDiv({ cls: "op-start-old-title" });
+    const excerptEl = textWrap.createEl("p", { cls: "op-start-old-excerpt", text: t.loadingExcerpt });
+    const foot = body.createDiv({ cls: "op-start-old-foot" });
+    const metaEl = foot.createSpan({ cls: "op-start-old-meta" });
+    const openOldBtn = foot.createEl("button", {
+      cls: "op-start-text-btn is-accent",
+      text: t.openNote,
+      attr: { type: "button" }
+    });
+    const loadPickExcerpt = (pick) => {
+      state.excerptGen += 1;
+      const myExcerptGen = state.excerptGen;
+      excerptEl.setText(t.loadingExcerpt);
+      const abstractFile = app.vault.getAbstractFileByPath(pick.path);
+      if (!(abstractFile instanceof import_obsidian5.TFile)) {
+        excerptEl.setText(t.emptyExcerpt);
+        return;
+      }
+      void app.vault.cachedRead(abstractFile).then((raw) => {
+        if (!isSurfaceLive(containerEl, state, surfaceGen) || state.excerptGen !== myExcerptGen) {
+          return;
+        }
+        const excerpt = extractCleanExcerpt(raw, 110);
+        excerptEl.setText(excerpt || t.emptyExcerpt);
+      }).catch(() => {
+        if (!isSurfaceLive(containerEl, state, surfaceGen) || state.excerptGen !== myExcerptGen) {
+          return;
+        }
+        excerptEl.setText(t.emptyExcerpt);
+      });
+    };
+    const showPick = (index) => {
+      activePickIndex = (index % pool.length + pool.length) % pool.length;
+      const pick = pool[activePickIndex];
+      titleEl.setText(pick.title);
+      const metaParts = [formatFolderDisplay(pick.folder, t)];
+      if (pick.ageLabel) {
+        metaParts.push(pick.ageLabel);
+      }
+      metaEl.setText(metaParts.join(" · "));
+      metaEl.toggleClass("is-anniversary", pick.isAnniversary);
+      loadPickExcerpt(pick);
+    };
+    openOldBtn.addEventListener("click", () => {
+      const pick = pool[activePickIndex];
+      if (pick) {
+        void app.workspace.openLinkText(pick.path, "", false);
+      }
+    });
+    if (pool.length > 1) {
+      const shuffleBtn = rediscoverHead.createEl("button", {
+        cls: "op-start-text-btn",
+        attr: { type: "button", "aria-label": t.shuffleAriaLabel }
+      });
+      shuffleBtn.appendChild(
+        createIconSvg2(doc, 12, 2, [
+          ["polyline", { points: "1 4 1 10 7 10" }],
+          ["path", { d: "M3.51 15a9 9 0 1 0 2.13-9.36L1 10" }]
+        ])
+      );
+      shuffleBtn.createSpan({ text: t.shuffle });
+      shuffleBtn.addEventListener("click", () => {
+        showPick(activePickIndex + 1);
+      });
+    }
+    showPick(0);
+  }
+  const portals = wrap.createDiv({ cls: "op-start-portals" });
+  const dashboardBtn = portals.createEl("button", {
+    cls: "op-start-portal-pill",
+    attr: { type: "button" }
+  });
+  dashboardBtn.appendChild(
+    createIconSvg2(doc, 13, 1.9, [
+      ["rect", { x: 3, y: 3, width: 7, height: 9, rx: 1 }],
+      ["rect", { x: 14, y: 3, width: 7, height: 5, rx: 1 }],
+      ["rect", { x: 14, y: 12, width: 7, height: 9, rx: 1 }],
+      ["rect", { x: 3, y: 16, width: 7, height: 5, rx: 1 }]
+    ])
+  );
+  dashboardBtn.createSpan({ text: t.portalDashboard });
+  dashboardBtn.addEventListener("click", () => {
+    void host.activateDashboard();
+  });
+  if (!import_obsidian5.Platform.isMobile) {
+    const astrolabeBtn = portals.createEl("button", {
+      cls: "op-start-portal-pill",
+      attr: { type: "button" }
+    });
+    astrolabeBtn.appendChild(
+      createIconSvg2(doc, 13, 1.9, [
+        ["circle", { cx: 12, cy: 12, r: 3 }],
+        ["path", { d: "M10.4 21.9a10 10 0 0 0 9.94-15.42" }],
+        ["path", { d: "M13.5 2.1a10 10 0 0 0-9.84 15.42" }]
+      ])
+    );
+    astrolabeBtn.createSpan({ text: t.portalAstrolabe });
+    astrolabeBtn.addEventListener("click", () => {
+      void host.activateCosmos();
+    });
+  }
+  const postcardBtn = portals.createEl("button", {
+    cls: "op-start-portal-pill",
+    attr: { type: "button" }
+  });
+  postcardBtn.appendChild(
+    createIconSvg2(doc, 13, 1.9, [
+      ["rect", { x: 3, y: 5, width: 18, height: 14, rx: 2 }],
+      ["circle", { cx: 8.5, cy: 10.5, r: 1.5 }],
+      ["polyline", { points: "21 15 16 10 5 21" }]
+    ])
+  );
+  postcardBtn.createSpan({ text: t.portalPostcard });
+  postcardBtn.addEventListener("click", () => {
+    host.openPostcardModal("dashboard");
+  });
+}
+function mountStartSurface(containerEl, app, host, forceRefresh = false) {
+  const existing = MOUNTED_SURFACES.get(containerEl);
+  if (existing && containerEl.contains(existing.rootEl) && !forceRefresh) {
+    return;
+  }
+  if (existing) {
+    unmountStartSurface(containerEl);
+  }
+  containerEl.addClass(HOST_CLASS);
+  const rootEl = containerEl.createDiv({ cls: SURFACE_CLASS });
+  const state = {
+    rootEl,
+    generation: 1,
+    excerptGen: 0
+  };
+  const currentGen = state.generation;
+  MOUNTED_SURFACES.set(containerEl, state);
+  const lang = resolveStartLanguage(host.pluginSettings.language);
+  const fallbackModel = buildStartPageModel([], { now: Date.now(), lang, streakDays: 0 });
+  renderSurfaceContent(containerEl, state, app, host, fallbackModel, lang, currentGen, true);
+  void host.getStartSnapshot().then((snapshot) => {
+    if (!isSurfaceLive(containerEl, state, currentGen)) {
+      return;
+    }
+    const nextLang = resolveStartLanguage(host.pluginSettings.language);
+    const model = buildStartPageModel(snapshot.records, {
+      now: Date.now(),
+      lang: nextLang,
+      streakDays: snapshot.streakDays
+    });
+    renderSurfaceContent(containerEl, state, app, host, model, nextLang, currentGen, false);
+  }).catch(() => {
+    if (!isSurfaceLive(containerEl, state, currentGen)) {
+      return;
+    }
+    renderSurfaceContent(containerEl, state, app, host, fallbackModel, lang, currentGen, false);
+  });
+}
+function unmountStartSurface(containerEl) {
+  const existing = MOUNTED_SURFACES.get(containerEl);
+  if (existing) {
+    existing.generation += 1;
+    existing.excerptGen += 1;
+    existing.rootEl.remove();
+    MOUNTED_SURFACES.delete(containerEl);
+  }
+  const stray = containerEl.querySelector(`.${SURFACE_CLASS}`);
+  if (stray) {
+    stray.remove();
+  }
+  containerEl.removeClass(HOST_CLASS);
+}
+var import_obsidian5, SVG_NS2, HOST_CLASS, SURFACE_CLASS, MOUNTED_SURFACES;
+var init_start_surface = __esm({
+  "src/start/start-surface.ts"() {
+    "use strict";
+    import_obsidian5 = require("obsidian");
+    init_copy2();
+    init_start_model();
+    SVG_NS2 = "http://www.w3.org/2000/svg";
+    HOST_CLASS = "op-has-start-surface";
+    SURFACE_CLASS = "op-start-surface";
+    MOUNTED_SURFACES = /* @__PURE__ */ new WeakMap();
+  }
+});
+
+// src/start/index.ts
+var start_exports = {};
+__export(start_exports, {
+  START_COPY: () => START_COPY,
+  buildStartPageModel: () => buildStartPageModel,
+  extractCleanExcerpt: () => extractCleanExcerpt,
+  formatRelativeTime: () => formatRelativeTime,
+  mountStartSurface: () => mountStartSurface,
+  normalizeEmptyTabMode: () => normalizeEmptyTabMode,
+  resolveGreetingPeriod: () => resolveGreetingPeriod,
+  unmountStartSurface: () => unmountStartSurface
+});
+var init_start = __esm({
+  "src/start/index.ts"() {
+    "use strict";
+    init_start_model();
+    init_copy2();
+    init_start_surface();
+  }
+});
+
+// src/postcard/copy.ts
+var POSTCARD_COPY;
+var init_copy3 = __esm({
+  "src/postcard/copy.ts"() {
+    "use strict";
+    POSTCARD_COPY = {
+      zh: {
+        modalTitle: "Orrery 脱敏星盘明信片",
+        closeLabel: "关闭明信片工坊",
+        previewLoading: "正在本地测绘星盘数据...",
+        previewEmptyHint: "当前库暂无笔记，仍可导出纯净轨道留白明信片。",
+        metaCaption: (width, height, styleLabel, privacyLabel) => `${width} × ${height} PNG · ${styleLabel} · 隐私档位：${privacyLabel}`,
+        sectionStyle: "版式模板",
+        sectionStyleHint: "3 款精修",
+        sectionContent: "画面内容",
+        sectionContentHint: "实时重绘",
+        sectionRatio: "构图比例",
+        sectionRatioHint: "适配平台",
+        sectionTheme: "光影纸感",
+        sectionThemeHint: "深浅双校",
+        sectionPrivacy: "隐私脱敏档位",
+        sectionPrivacyHint: "防掉马核心",
+        sectionCaption: "明信片题记",
+        sectionCaptionHint: "可选留白",
+        captionPlaceholder: "写一句给自己的题记...",
+        watermarkLabel: "显示极淡 Orrery 铭牌",
+        actionSavePng: "保存高清 PNG",
+        actionCopyImage: "复制图片到剪贴板",
+        noticeSavedDownload: (filename) => `已导出明信片：${filename}`,
+        noticeSavedVault: (path) => `已保存明信片至仓库：${path}`,
+        noticeSaveFailed: "导出 PNG 失败，请重试。",
+        noticeCopied: "已复制 PNG 到剪贴板。",
+        noticeCopyFallback: "当前环境不支持直接复制图片，请点击「保存高清 PNG」。",
+        styles: {
+          observatory: "深空天文台",
+          ticket: "棱镜收藏卡",
+          gallery: "画廊装裱"
+        },
+        contents: {
+          astrolabe: "知识星盘",
+          hybrid: "星盘+热力",
+          heatmap: "年度热力"
+        },
+        ratios: {
+          "16:9": "16:9 横版",
+          "3:4": "3:4 竖卡",
+          "1:1": "1:1 方卡"
+        },
+        themes: {
+          obsidian: "黑曜石",
+          warm: "暖炭琥珀",
+          daylight: "日光水晶",
+          alabaster: "暖雪花石"
+        },
+        privacy: {
+          pure: {
+            label: "完全隐私（纯星海）",
+            desc: "隐藏库名、目录与全部笔记标题，只留星轨与总数"
+          },
+          structure: {
+            label: "结构脱敏（仅显大类）",
+            desc: "仅标出项目、领域、资料等通用环名，不露具体名称"
+          },
+          full: {
+            label: "原貌展示（含目录名）",
+            desc: "展示库名与核心星域目录名，适合公开教程或演示库"
+          }
+        }
+      },
+      en: {
+        modalTitle: "Orrery Astrolabe postcard studio",
+        closeLabel: "Close postcard studio",
+        previewLoading: "Mapping local vault star chart...",
+        previewEmptyHint: "No notes yet. You can still export a quiet orbital postcard.",
+        metaCaption: (width, height, styleLabel, privacyLabel) => `${width} × ${height} PNG · ${styleLabel} · ${privacyLabel}`,
+        sectionStyle: "Template style",
+        sectionStyleHint: "3 styles",
+        sectionContent: "Artwork",
+        sectionContentHint: "Live preview",
+        sectionRatio: "Aspect ratio",
+        sectionRatioHint: "Share ready",
+        sectionTheme: "Theme finish",
+        sectionThemeHint: "4 calibrated",
+        sectionPrivacy: "Privacy mode",
+        sectionPrivacyHint: "Zero leaks",
+        sectionCaption: "Caption",
+        sectionCaptionHint: "Optional",
+        captionPlaceholder: "Add a quiet note to yourself...",
+        watermarkLabel: "Show subtle Orrery mark",
+        actionSavePng: "Save PNG",
+        actionCopyImage: "Copy image",
+        noticeSavedDownload: (filename) => `Exported postcard: ${filename}`,
+        noticeSavedVault: (path) => `Saved postcard to vault: ${path}`,
+        noticeSaveFailed: "Could not export PNG. Please try again.",
+        noticeCopied: "Copied PNG image to clipboard.",
+        noticeCopyFallback: "Image clipboard copy is unavailable here. Use Save PNG instead.",
+        styles: {
+          observatory: "Observatory",
+          ticket: "Prism ticket",
+          gallery: "Gallery frame"
+        },
+        contents: {
+          astrolabe: "Astrolabe",
+          hybrid: "Hybrid",
+          heatmap: "Heatmap"
+        },
+        ratios: {
+          "16:9": "16:9 wide",
+          "3:4": "3:4 portrait",
+          "1:1": "1:1 square"
+        },
+        themes: {
+          obsidian: "Obsidian",
+          warm: "Warm amber",
+          daylight: "Daylight",
+          alabaster: "Alabaster"
+        },
+        privacy: {
+          pure: {
+            label: "Pure galaxy",
+            desc: "Hides vault name, folders, and note titles. Shows only orbits and totals."
+          },
+          structure: {
+            label: "Structure only",
+            desc: "Shows generic PARA ring labels and lettered areas without private names."
+          },
+          full: {
+            label: "Full vault",
+            desc: "Shows vault name and top area names. Best for public demos."
+          }
+        }
+      }
+    };
+  }
+});
+
+// src/postcard/postcard-model.ts
+function clamp5(value, lo, hi) {
+  if (!Number.isFinite(value)) return lo;
+  return Math.max(lo, Math.min(hi, value));
+}
+function getPostcardDimensions(ratio) {
+  if (ratio === "3:4") return { width: 1080, height: 1440 };
+  if (ratio === "1:1") return { width: 1200, height: 1200 };
+  return { width: 1600, height: 900 };
+}
+function resolvePostcardTheme(isDark, palette) {
+  const isWarm = (palette ?? "").trim().toLowerCase() === "warm";
+  if (isDark) return isWarm ? "warm" : "obsidian";
+  return isWarm ? "alabaster" : "daylight";
+}
+function formatCompactCount(n) {
+  const safe = Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+  return safe.toLocaleString("en-US");
+}
+function formatCompactWords(n) {
+  const safe = Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+  if (safe >= 1e6) {
+    return `${(safe / 1e6).toFixed(1)}M`;
+  }
+  if (safe >= 1e4) {
+    return `${Math.round(safe / 1e3)}K`;
+  }
+  return safe.toLocaleString("en-US");
+}
+function computeVaultPersona(stats, lang) {
+  const notes = Number.isFinite(stats.totalNotes) ? Math.max(0, stats.totalNotes) : 0;
+  const words = Number.isFinite(stats.totalWords) ? Math.max(0, stats.totalWords) : 0;
+  const linked = Number.isFinite(stats.linkedRate) ? clamp5(stats.linkedRate, 0, 100) : 0;
+  const streak = Number.isFinite(stats.currentStreak) ? Math.max(0, stats.currentStreak) : 0;
+  const isZh = lang === "zh";
+  if (notes === 0) return isZh ? "初醒观测者" : "First-light observer";
+  if (streak >= 30 && linked >= 70) return isZh ? "恒星织网人" : "Stellar weaver";
+  if (linked >= 75 && notes >= 500) return isZh ? "星图建筑师" : "Star-chart architect";
+  if (words >= 3e5) return isZh ? "长夜著述者" : "Long-night chronicler";
+  if (streak >= 14) return isZh ? "守望轨迹者" : "Orbit keeper";
+  if (linked >= 60) return isZh ? "引力引航员" : "Gravity navigator";
+  if (streak >= 7) return isZh ? "深夜造星师" : "Midnight star-smith";
+  if (notes >= 300) return isZh ? "星云采集者" : "Nebula collector";
+  return isZh ? "微光探索者" : "Starlight explorer";
+}
+function formatYearMonth(dateLabel) {
+  const trimmed = dateLabel.trim();
+  const match = trimmed.match(/^(\d{4})[-./](\d{1,2})/);
+  if (match) {
+    return `${match[1]}.${match[2].padStart(2, "0")}`;
+  }
+  return trimmed || "2026.12";
+}
+function genericAreaLabel(index, lang) {
+  const letter = String.fromCharCode(65 + index % 26);
+  return lang === "zh" ? `领域 ${letter}` : `Area ${letter}`;
+}
+function buildPostcardSceneFromCosmos(dataset, stats, lang) {
+  const fallbackRings = GENERIC_RING_LABELS[lang];
+  const ringLabels = [
+    fallbackRings[0],
+    fallbackRings[1],
+    fallbackRings[2],
+    fallbackRings[3],
+    fallbackRings[4]
+  ];
+  for (const ring of dataset.paraRings) {
+    if (ring.id >= 0 && ring.id < 5 && ring.label.trim().length > 0) {
+      ringLabels[ring.id] = ring.label.trim();
+    }
+  }
+  const sortedDomains = [...dataset.domains].sort((a, b) => b.count - a.count || a.id - b.id).slice(0, MAX_DOMAINS);
+  const domainIdToAnchorIdx = /* @__PURE__ */ new Map();
+  const anchors = sortedDomains.map((dom, idx) => {
+    domainIdToAnchorIdx.set(dom.id, idx);
+    const angle = -Math.PI * 0.5 + (idx + 0.5) / Math.max(1, sortedDomains.length) * Math.PI * 2;
+    const rawName = (dom.short || dom.name || "").trim();
+    return {
+      name: rawName || genericAreaLabel(idx, lang),
+      genericName: genericAreaLabel(idx, lang),
+      angle,
+      count: dom.count,
+      colorIdx: idx
+    };
+  });
+  let selectedNotes = dataset.notes;
+  if (selectedNotes.length > MAX_PROJECTED_POINTS) {
+    selectedNotes = [...selectedNotes].sort((a, b) => {
+      const degA = a.inDeg + a.outDeg;
+      const degB = b.inDeg + b.outDeg;
+      const scoreA = Math.min(degA, 20) * 0.03 + hashCosmosString(`pc:${a.id}:${a.relPath}`) / 4294967295;
+      const scoreB = Math.min(degB, 20) * 0.03 + hashCosmosString(`pc:${b.id}:${b.relPath}`) / 4294967295;
+      return scoreB - scoreA || a.id - b.id;
+    }).slice(0, MAX_PROJECTED_POINTS);
+  }
+  const anchorSpread = anchors.length > 0 ? Math.min(1.05, Math.PI * 2 / anchors.length * 0.86) : Math.PI * 2;
+  const coordByNoteId = /* @__PURE__ */ new Map();
+  const points = selectedNotes.map((note) => {
+    const ringIdx = clamp5(Math.floor(note.paraRing), 0, 4);
+    const rng = createSeededRng(hashCosmosString(`pt:${note.id}:${note.relPath}`));
+    let domainIdx = 0;
+    let baseAngle;
+    if (anchors.length > 0) {
+      const mapped = domainIdToAnchorIdx.get(note.domainIdx);
+      domainIdx = mapped !== void 0 ? mapped : hashCosmosString(note.relPath) % anchors.length;
+      const spreadFactor = ringIdx === 4 ? 1.15 : ringIdx === 3 ? 0.95 : 0.78;
+      baseAngle = anchors[domainIdx].angle + (rng() - 0.5) * anchorSpread * spreadFactor;
+    } else {
+      baseAngle = rng() * Math.PI * 2;
+    }
+    const baseR = POSTCARD_RING_RATIOS[ringIdx];
+    const bandHalf = ringIdx === 1 ? 0.07 : ringIdx === 0 ? 0.045 : 0.042;
+    const r = clamp5(baseR + (rng() - 0.5) * 2 * bandHalf, 0.08, MAX_NORM_RADIUS);
+    const nx = clamp5(Math.cos(baseAngle) * r, -1, 1);
+    const ny = clamp5(Math.sin(baseAngle) * r, -1, 1);
+    const deg = Math.max(0, note.inDeg + note.outDeg);
+    const baseSize = ringIdx === 0 ? 2 : ringIdx === 4 ? 1.15 : 1.35;
+    const size = clamp5(baseSize + Math.min(2.2, deg * 0.14) + rng() * 0.8, 1, 4.5);
+    coordByNoteId.set(note.id, { nx, ny, domainIdx });
+    return { nx, ny, ringIdx, domainIdx, size };
+  });
+  const links = [];
+  const step = Math.max(1, Math.floor(dataset.links.length / Math.max(1, MAX_LINK_CURVES * 2)));
+  for (let i = 0; i < dataset.links.length && links.length < MAX_LINK_CURVES; i += step) {
+    const [srcId, dstId] = dataset.links[i];
+    if (srcId === dstId) continue;
+    const p1 = coordByNoteId.get(srcId);
+    const p2 = coordByNoteId.get(dstId);
+    if (!p1 || !p2) continue;
+    links.push({
+      x1: p1.nx,
+      y1: p1.ny,
+      x2: p2.nx,
+      y2: p2.ny,
+      domainIdx: p1.domainIdx
+    });
+  }
+  return {
+    stats,
+    points,
+    anchors,
+    links,
+    ringLabels,
+    personaLabel: computeVaultPersona(stats, lang)
+  };
+}
+function redactPostcardText(scene, opts) {
+  const isZh = opts.lang === "zh";
+  const trimmedCaption = opts.caption.trim();
+  const ym = formatYearMonth(scene.stats.dateLabel);
+  if (opts.privacy === "pure") {
+    return {
+      title: trimmedCaption || (isZh ? "我的知识星海" : "My knowledge galaxy"),
+      subtitle: isZh ? `${ym} · 纯本地知识星轨` : `${ym} · Local knowledge orbit`,
+      ringLabels: null,
+      anchorLabels: null
+    };
+  }
+  if (opts.privacy === "structure") {
+    return {
+      title: trimmedCaption || (isZh ? "我的知识星海" : "My knowledge galaxy"),
+      subtitle: isZh ? `${ym} · 结构脱敏星轨` : `${ym} · Structure-only orbit`,
+      ringLabels: [...GENERIC_RING_LABELS[opts.lang]],
+      anchorLabels: scene.anchors.map((anchor) => anchor.genericName)
+    };
+  }
+  const vaultTitle = scene.stats.vaultName.trim();
+  return {
+    title: vaultTitle || trimmedCaption || (isZh ? "我的知识库" : "My vault"),
+    subtitle: trimmedCaption || (isZh ? `${scene.stats.dateLabel.trim() || ym} · 本地知识库档案` : `${scene.stats.dateLabel.trim() || ym} · Local vault chart`),
+    ringLabels: [...scene.ringLabels],
+    anchorLabels: scene.anchors.map((anchor) => anchor.name)
+  };
+}
+function sanitizeFilenameSegment(raw) {
+  return raw.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+}
+function buildPostcardFilename(opts, dateLabel) {
+  const stylePart = sanitizeFilenameSegment(opts.style) || "observatory";
+  const ratioPart = sanitizeFilenameSegment(opts.ratio.replace(":", "x")) || "16x9";
+  const datePart = sanitizeFilenameSegment(dateLabel.replace(/[./]/g, "-")) || "today";
+  return `orrery-postcard-${stylePart}-${ratioPart}-${datePart}.png`;
+}
+var POSTCARD_RING_RATIOS, GENERIC_RING_LABELS, MAX_PROJECTED_POINTS, MAX_DOMAINS, MAX_LINK_CURVES, MAX_NORM_RADIUS;
+var init_postcard_model = __esm({
+  "src/postcard/postcard-model.ts"() {
+    "use strict";
+    init_types();
+    POSTCARD_RING_RATIOS = [
+      0.22,
+      0.44,
+      0.65,
+      0.8,
+      0.94
+    ];
+    GENERIC_RING_LABELS = {
+      zh: ["项目", "领域", "资料", "闪念", "归档"],
+      en: ["Project", "Area", "Resource", "Inbox", "Archive"]
+    };
+    MAX_PROJECTED_POINTS = 900;
+    MAX_DOMAINS = 7;
+    MAX_LINK_CURVES = 80;
+    MAX_NORM_RADIUS = 0.985;
+  }
+});
+
+// src/postcard/postcard-renderer.ts
+function drawRoundedRectPath3(ctx, x, y, w, h, radius) {
+  if (typeof ctx.roundRect === "function") {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, radius);
+    return;
+  }
+  const r = Math.min(radius, w * 0.5, h * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function buildHeatmapLevels(heatmap, totalCells) {
+  const levels = new Array(totalCells).fill(0);
+  if (heatmap.length === 0 || totalCells <= 0) return levels;
+  const slice = heatmap.slice(-totalCells);
+  const offset = Math.max(0, totalCells - slice.length);
+  let maxVal = 0;
+  for (let i = 0; i < slice.length; i++) {
+    const val = Number.isFinite(slice[i][1]) ? Math.max(0, slice[i][1]) : 0;
+    if (val > maxVal) maxVal = val;
+  }
+  if (maxVal <= 0) return levels;
+  for (let i = 0; i < slice.length; i++) {
+    const val = Number.isFinite(slice[i][1]) ? Math.max(0, slice[i][1]) : 0;
+    if (val <= 0) {
+      levels[offset + i] = 0;
+      continue;
+    }
+    const ratio = val / maxVal;
+    levels[offset + i] = ratio < 0.25 ? 1 : ratio < 0.52 ? 2 : ratio < 0.78 ? 3 : 4;
+  }
+  return levels;
+}
+function drawHeatmapBlock(ctx, x, y, w, h, pal, heatmap, cols, rows, alignLeft = false) {
+  const safeCols = Math.max(1, cols);
+  const safeRows = Math.max(1, rows);
+  const gap = Math.max(2, Math.floor(Math.min(w / safeCols, h / safeRows) * 0.24));
+  const cellW = (w - gap * (safeCols - 1)) / safeCols;
+  const cellH = (h - gap * (safeRows - 1)) / safeRows;
+  const cell = Math.max(2, Math.min(cellW, cellH));
+  const totalW = safeCols * cell + (safeCols - 1) * gap;
+  const totalH = safeRows * cell + (safeRows - 1) * gap;
+  const ox = alignLeft ? x : x + (w - totalW) / 2;
+  const oy = y + (h - totalH) / 2;
+  const levels = buildHeatmapLevels(heatmap, safeCols * safeRows);
+  for (let c = 0; c < safeCols; c++) {
+    for (let r = 0; r < safeRows; r++) {
+      const idx = c * safeRows + r;
+      const lv = levels[idx] ?? 0;
+      ctx.fillStyle = pal.heat[lv];
+      drawRoundedRectPath3(
+        ctx,
+        ox + c * (cell + gap),
+        oy + r * (cell + gap),
+        cell,
+        cell,
+        Math.max(1.5, cell * 0.24)
+      );
+      ctx.fill();
+    }
+  }
+}
+function drawAstrolabeScene(ctx, cx, cy, radius, pal, scene, redacted) {
+  if (pal.isLight) {
+    const halo = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, radius * 1.08);
+    halo.addColorStop(0, "rgba(255,255,255,0.72)");
+    halo.addColorStop(0.52, "rgba(255,255,255,0.22)");
+    halo.addColorStop(1, "transparent");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 1.08, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const halo = ctx.createRadialGradient(cx, cy, radius * 0.05, cx, cy, radius * 1.15);
+    halo.addColorStop(0, "rgba(102,157,246,0.16)");
+    halo.addColorStop(0.55, "rgba(155,114,203,0.07)");
+    halo.addColorStop(1, "transparent");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 1.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.save();
+  const outerR = radius * 0.985;
+  for (let deg = 0; deg < 360; deg += 5) {
+    const rad = deg * Math.PI / 180;
+    const major = deg % 30 === 0;
+    const mid = deg % 15 === 0;
+    const len = major ? 9 : mid ? 5.5 : 3;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(rad) * (outerR - len), cy + Math.sin(rad) * (outerR - len));
+    ctx.lineTo(cx + Math.cos(rad) * outerR, cy + Math.sin(rad) * outerR);
+    ctx.strokeStyle = major ? pal.border : pal.tickColor;
+    ctx.lineWidth = major ? 1.2 : 0.8;
+    ctx.stroke();
+  }
+  ctx.restore();
+  POSTCARD_RING_RATIOS.forEach((rr, idx) => {
+    const r = radius * rr;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = idx === 1 ? pal.border : pal.subtleLine;
+    ctx.lineWidth = idx === 1 ? pal.isLight ? 1.5 : 1.4 : pal.isLight ? 1.1 : 1;
+    if (idx === 3) ctx.setLineDash([4, 6]);
+    ctx.stroke();
+    ctx.restore();
+    if (redacted.ringLabels) {
+      const label = redacted.ringLabels[idx] ?? "";
+      if (label) {
+        ctx.save();
+        ctx.font = `600 ${Math.max(11, Math.round(radius * 0.036))}px ${SANS_FONT}`;
+        ctx.fillStyle = pal.isLight ? pal.muted : pal.faint;
+        ctx.textAlign = "center";
+        ctx.fillText(label, cx, cy - r - 7, radius * 0.44);
+        ctx.restore();
+      }
+    }
+  });
+  if (scene.links.length > 0) {
+    const curveRng = createSeededRng(20261222);
+    ctx.save();
+    for (const link of scene.links) {
+      const color = pal.domainColors[Math.abs(link.domainIdx) % pal.domainColors.length];
+      const x1 = cx + link.x1 * radius;
+      const y1 = cy + link.y1 * radius;
+      const x2 = cx + link.x2 * radius;
+      const y2 = cy + link.y2 * radius;
+      const ctrlX = cx + (curveRng() - 0.5) * radius * 0.16;
+      const ctrlY = cy + (curveRng() - 0.5) * radius * 0.16;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, x2, y2);
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = pal.isLight ? 0.22 : 0.13;
+      ctx.lineWidth = pal.isLight ? 1.05 : 0.9;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (scene.points.length > 0) {
+    ctx.save();
+    for (const pt of scene.points) {
+      const color = pal.domainColors[Math.abs(pt.domainIdx) % pal.domainColors.length];
+      const x = cx + pt.nx * radius;
+      const y = cy + pt.ny * radius;
+      ctx.beginPath();
+      ctx.arc(x, y, pt.size, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.globalAlpha = pt.ringIdx === 4 ? pal.isLight ? 0.38 : 0.28 : pal.isLight ? 0.82 : 0.78;
+      ctx.fill();
+    }
+    ctx.restore();
+  } else {
+    const emptyRng = createSeededRng(4041222);
+    ctx.save();
+    for (let i = 0; i < 36; i++) {
+      const rr = POSTCARD_RING_RATIOS[i % POSTCARD_RING_RATIOS.length];
+      const ang = emptyRng() * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(
+        cx + Math.cos(ang) * radius * rr,
+        cy + Math.sin(ang) * radius * rr,
+        1.1 + emptyRng() * 1.2,
+        0,
+        Math.PI * 2
+      );
+      ctx.fillStyle = pal.faint;
+      ctx.globalAlpha = pal.isLight ? 0.24 : 0.28;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  scene.anchors.forEach((anchor, idx) => {
+    const color = pal.domainColors[anchor.colorIdx % pal.domainColors.length];
+    const ax = cx + Math.cos(anchor.angle) * radius * 0.44;
+    const ay = cy + Math.sin(anchor.angle) * radius * 0.44;
+    if (pal.isLight) {
+      ctx.beginPath();
+      ctx.arc(ax, ay, Math.max(9, radius * 0.03), 0, Math.PI * 2);
+      ctx.fillStyle = `${color}1E`;
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = `${color}66`;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(ax, ay, Math.max(4.8, radius * 0.017), 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.stroke();
+    } else {
+      const glow = ctx.createRadialGradient(ax, ay, 1, ax, ay, radius * 0.075);
+      glow.addColorStop(0, color);
+      glow.addColorStop(0.4, `${color}55`);
+      glow.addColorStop(1, "transparent");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(ax, ay, radius * 0.075, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(ax, ay, Math.max(4.5, radius * 0.017), 0, Math.PI * 2);
+      ctx.fillStyle = "#FFF9EB";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    }
+    if (redacted.anchorLabels) {
+      const label = redacted.anchorLabels[idx] ?? "";
+      if (label) {
+        const fontSize = Math.max(12, Math.round(radius * 0.042));
+        const maxLabelW = radius * 0.42;
+        ctx.save();
+        ctx.font = `600 ${fontSize}px ${SANS_FONT}`;
+        ctx.textAlign = "center";
+        const ly = ay + radius * 0.074;
+        if (pal.isLight) {
+          const measured = Math.min(maxLabelW, ctx.measureText(label).width);
+          drawRoundedRectPath3(
+            ctx,
+            ax - measured / 2 - 7,
+            ly - fontSize + 1,
+            measured + 14,
+            fontSize + 6,
+            6
+          );
+          ctx.fillStyle = pal.labelHalo;
+          ctx.fill();
+        }
+        ctx.fillStyle = pal.fg;
+        ctx.fillText(label, ax, ly, maxLabelW);
+        ctx.restore();
+      }
+    }
+  });
+  if (pal.isLight) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(14, radius * 0.056), 0, Math.PI * 2);
+    ctx.fillStyle = pal.labelHalo;
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = pal.coreStroke;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(20, radius * 0.082), -0.6, 2.2);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = `${pal.coreStroke}88`;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(5.5, radius * 0.022), 0, Math.PI * 2);
+    ctx.fillStyle = pal.coreStroke;
+    ctx.fill();
+  } else {
+    const cg = ctx.createRadialGradient(cx, cy, 2, cx, cy, radius * 0.13);
+    cg.addColorStop(0, pal.coreFill);
+    cg.addColorStop(0.38, pal.coreAura);
+    cg.addColorStop(1, "transparent");
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 0.13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(6, radius * 0.022), 0, Math.PI * 2);
+    ctx.fillStyle = pal.coreFill;
+    ctx.fill();
+  }
+}
+function renderPostcardCanvas(canvas, scene, opts) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const { width: W, height: H } = getPostcardDimensions(opts.ratio);
+  canvas.width = W;
+  canvas.height = H;
+  const pal = POSTCARD_PALETTES[opts.theme];
+  const redacted = redactPostcardText(scene, opts);
+  const isTall = H > W;
+  const isSquare = W === H;
+  const isZh = opts.lang === "zh";
+  const countStr = formatCompactCount(scene.stats.totalNotes);
+  const wordsStr = formatCompactWords(scene.stats.totalWords);
+  const linkedStr = `${Math.max(0, Math.min(100, Math.round(scene.stats.linkedRate)))}%`;
+  const streakStr = isZh ? `${Math.max(0, Math.round(scene.stats.currentStreak))} 天` : `${Math.max(0, Math.round(scene.stats.currentStreak))}d`;
+  const inlineSummary = isZh ? `${countStr} 篇笔记  ·  ${wordsStr} 字  ·  ${linkedStr} 建链  ·  连击 ${streakStr}` : `${countStr} NOTES  ·  ${wordsStr} WORDS  ·  ${linkedStr} LINKED  ·  ${streakStr} STREAK`;
+  const safeDate = scene.stats.dateLabel.trim() || "2026.12.22";
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, pal.bg0);
+  bgGrad.addColorStop(1, pal.bg1);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+  const aur1 = ctx.createRadialGradient(W * 0.48, H * 1.02, 10, W * 0.48, H * 1.02, W * 0.65);
+  aur1.addColorStop(0, pal.aurora1);
+  aur1.addColorStop(0.55, pal.aurora2);
+  aur1.addColorStop(1, "transparent");
+  ctx.fillStyle = aur1;
+  ctx.fillRect(0, 0, W, H);
+  const aur2 = ctx.createRadialGradient(W * 0.78, H * 0.96, 10, W * 0.78, H * 0.96, W * 0.42);
+  aur2.addColorStop(0, pal.aurora3);
+  aur2.addColorStop(1, "transparent");
+  ctx.fillStyle = aur2;
+  ctx.fillRect(0, 0, W, H);
+  const bgRng = createSeededRng(771);
+  ctx.save();
+  for (let i = 0; i < 90; i++) {
+    ctx.fillStyle = pal.faint;
+    ctx.globalAlpha = 0.2 + bgRng() * 0.4;
+    ctx.beginPath();
+    ctx.arc(bgRng() * W, bgRng() * H, 0.8 + bgRng() * 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  if (opts.style === "gallery") {
+    const pad3 = Math.round(Math.min(W, H) * 0.055);
+    const footH = Math.round(Math.min(W, H) * 0.13);
+    ctx.fillStyle = pal.frameBg;
+    ctx.fillRect(0, 0, W, H);
+    const artX = pad3;
+    const artY = pad3;
+    const artW2 = W - pad3 * 2;
+    const artH2 = H - pad3 - footH;
+    const artGrad = ctx.createLinearGradient(artX, artY, artX + artW2, artY + artH2);
+    artGrad.addColorStop(0, pal.artBg0);
+    artGrad.addColorStop(1, pal.artBg1);
+    ctx.save();
+    drawRoundedRectPath3(ctx, artX, artY, artW2, artH2, 14);
+    ctx.clip();
+    ctx.fillStyle = artGrad;
+    ctx.fillRect(artX, artY, artW2, artH2);
+    ctx.fillStyle = aur1;
+    ctx.fillRect(artX, artY, artW2, artH2);
+    ctx.fillStyle = aur2;
+    ctx.fillRect(artX, artY, artW2, artH2);
+    if (opts.content === "heatmap") {
+      drawHeatmapBlock(
+        ctx,
+        artX + artW2 * 0.08,
+        artY + artH2 * 0.28,
+        artW2 * 0.84,
+        artH2 * 0.44,
+        pal,
+        scene.stats.heatmap,
+        isTall ? 26 : 52,
+        7
+      );
+    } else if (opts.content === "hybrid") {
+      const rad = Math.min(artW2 * 0.32, artH2 * 0.3);
+      drawAstrolabeScene(ctx, artX + artW2 * 0.5, artY + artH2 * 0.4, rad, pal, scene, redacted);
+      drawHeatmapBlock(
+        ctx,
+        artX + artW2 * 0.12,
+        artY + artH2 * 0.77,
+        artW2 * 0.76,
+        artH2 * 0.15,
+        pal,
+        scene.stats.heatmap,
+        isTall ? 30 : 52,
+        7
+      );
+    } else {
+      const rad = Math.min(artW2, artH2) * 0.42;
+      drawAstrolabeScene(ctx, artX + artW2 * 0.5, artY + artH2 * 0.5, rad, pal, scene, redacted);
+    }
+    ctx.restore();
+    drawRoundedRectPath3(ctx, artX, artY, artW2, artH2, 14);
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    drawRoundedRectPath3(ctx, artX + 5, artY + 5, artW2 - 10, artH2 - 10, 10);
+    ctx.strokeStyle = pal.subtleLine;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    if (isTall || isSquare) {
+      const fy1 = artY + artH2 + footH * 0.4;
+      const fy2 = artY + artH2 + footH * 0.74;
+      ctx.font = `600 ${Math.round(Math.min(W, H) * 0.026)}px ${SANS_FONT}`;
+      ctx.fillStyle = pal.fg;
+      ctx.textAlign = "left";
+      ctx.fillText(redacted.title, artX + 4, fy1, artW2 * (opts.showWatermark ? 0.64 : 0.96));
+      if (opts.showWatermark) {
+        ctx.font = `500 ${Math.round(Math.min(W, H) * 0.015)}px ${MONO_FONT}`;
+        ctx.fillStyle = pal.faint;
+        ctx.textAlign = "right";
+        ctx.fillText("ORRERY SMOKED PRISM", W - artX - 4, fy1, artW2 * 0.34);
+      }
+      ctx.font = `500 ${Math.round(Math.min(W, H) * 0.016)}px ${MONO_FONT}`;
+      ctx.fillStyle = pal.muted;
+      ctx.textAlign = "left";
+      ctx.fillText(inlineSummary, artX + 4, fy2, artW2 - 8);
+    } else {
+      const fy = artY + artH2 + footH * 0.56;
+      ctx.font = `600 ${Math.round(Math.min(W, H) * 0.025)}px ${SANS_FONT}`;
+      ctx.fillStyle = pal.fg;
+      ctx.textAlign = "left";
+      ctx.fillText(redacted.title, artX + 4, fy, artW2 * 0.3);
+      ctx.font = `500 ${Math.round(Math.min(W, H) * 0.0165)}px ${MONO_FONT}`;
+      ctx.fillStyle = pal.muted;
+      ctx.textAlign = "center";
+      ctx.fillText(inlineSummary, W / 2, fy, artW2 * 0.44);
+      if (opts.showWatermark) {
+        ctx.font = `500 ${Math.round(Math.min(W, H) * 0.0145)}px ${MONO_FONT}`;
+        ctx.fillStyle = pal.faint;
+        ctx.textAlign = "right";
+        ctx.fillText("ORRERY SMOKED PRISM", W - artX - 4, fy, artW2 * 0.24);
+      }
+    }
+    return;
+  }
+  if (opts.style === "ticket") {
+    const m = Math.round(Math.min(W, H) * 0.04);
+    const cardX = m;
+    const cardY = m;
+    const cardW = W - m * 2;
+    const cardH = H - m * 2;
+    const radCorner = 24;
+    ctx.save();
+    drawRoundedRectPath3(ctx, cardX, cardY, cardW, cardH, radCorner);
+    ctx.fillStyle = pal.isLight ? pal.artBg0 : "rgba(13,15,22,0.72)";
+    ctx.fill();
+    ctx.clip();
+    const splitVert = isTall || isSquare;
+    const artBox = splitVert ? { x: cardX, y: cardY, w: cardW, h: cardH * 0.62 } : { x: cardX, y: cardY, w: cardW * 0.62, h: cardH };
+    const infoBox = splitVert ? { x: cardX, y: cardY + cardH * 0.62, w: cardW, h: cardH * 0.38 } : { x: cardX + cardW * 0.62, y: cardY, w: cardW * 0.38, h: cardH };
+    if (pal.isLight) {
+      ctx.fillStyle = pal.stubBg;
+      ctx.fillRect(infoBox.x, infoBox.y, infoBox.w, infoBox.h);
+    }
+    if (opts.content === "heatmap") {
+      drawHeatmapBlock(
+        ctx,
+        artBox.x + artBox.w * 0.08,
+        artBox.y + artBox.h * 0.3,
+        artBox.w * 0.84,
+        artBox.h * 0.42,
+        pal,
+        scene.stats.heatmap,
+        isTall ? 26 : 44,
+        7
+      );
+    } else if (opts.content === "hybrid") {
+      const r = Math.min(artBox.w * 0.36, artBox.h * 0.34);
+      drawAstrolabeScene(
+        ctx,
+        artBox.x + artBox.w * 0.5,
+        artBox.y + artBox.h * 0.42,
+        r,
+        pal,
+        scene,
+        redacted
+      );
+      drawHeatmapBlock(
+        ctx,
+        artBox.x + artBox.w * 0.1,
+        artBox.y + artBox.h * 0.78,
+        artBox.w * 0.8,
+        artBox.h * 0.15,
+        pal,
+        scene.stats.heatmap,
+        isTall ? 30 : 44,
+        5
+      );
+    } else {
+      const r = Math.min(artBox.w, artBox.h) * 0.42;
+      drawAstrolabeScene(
+        ctx,
+        artBox.x + artBox.w * 0.5,
+        artBox.y + artBox.h * 0.5,
+        r,
+        pal,
+        scene,
+        redacted
+      );
+    }
+    ctx.save();
+    ctx.setLineDash([6, 8]);
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (splitVert) {
+      ctx.moveTo(cardX + 24, infoBox.y);
+      ctx.lineTo(cardX + cardW - 24, infoBox.y);
+    } else {
+      ctx.moveTo(infoBox.x, cardY + 24);
+      ctx.lineTo(infoBox.x, cardY + cardH - 24);
+    }
+    ctx.stroke();
+    ctx.restore();
+    const ix = infoBox.x + 40;
+    const iy = infoBox.y + 42;
+    const iw = infoBox.w - 80;
+    ctx.font = `600 14px ${MONO_FONT}`;
+    ctx.fillStyle = pal.accent;
+    ctx.textAlign = "left";
+    ctx.fillText(`VAULT SPECIMEN · NO. ${String(scene.stats.totalNotes).padStart(4, "0")}`, ix, iy, iw);
+    ctx.font = `700 ${splitVert ? 32 : 34}px ${SANS_FONT}`;
+    ctx.fillStyle = pal.fg;
+    ctx.fillText(redacted.title, ix, iy + 48, iw);
+    ctx.font = `500 17px ${SANS_FONT}`;
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(
+      isZh ? `星象画像 · ${scene.personaLabel}` : `Archetype · ${scene.personaLabel}`,
+      ix,
+      iy + 82,
+      iw
+    );
+    const statsGrid = isZh ? [
+      [countStr, "知识星体"],
+      [wordsStr, "累计字数"],
+      [linkedStr, "双链建链率"],
+      [streakStr, "当前连击"]
+    ] : [
+      [countStr, "Notes"],
+      [wordsStr, "Words"],
+      [linkedStr, "Linked"],
+      [streakStr, "Streak"]
+    ];
+    const gridY = iy + (splitVert ? 136 : 148);
+    const colW = iw / 2;
+    const rowH = splitVert ? 82 : 96;
+    statsGrid.forEach((st, idx) => {
+      const sx = ix + idx % 2 * colW;
+      const sy = gridY + Math.floor(idx / 2) * rowH;
+      ctx.font = `700 ${splitVert ? 32 : 36}px ${MONO_FONT}`;
+      ctx.fillStyle = pal.fg;
+      ctx.fillText(st[0], sx, sy, colW - 12);
+      ctx.font = `500 15px ${SANS_FONT}`;
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(st[1], sx, sy + 24, colW - 12);
+    });
+    const hmY = infoBox.y + infoBox.h - (opts.showWatermark ? 116 : 92);
+    drawHeatmapBlock(
+      ctx,
+      ix,
+      hmY,
+      iw,
+      58,
+      pal,
+      scene.stats.heatmap,
+      splitVert ? 42 : 28,
+      4,
+      true
+    );
+    if (opts.showWatermark) {
+      ctx.font = `500 13px ${MONO_FONT}`;
+      ctx.fillStyle = pal.faint;
+      ctx.textAlign = "left";
+      ctx.fillText("ORRERY SMOKED PRISM · PURE LOCAL", ix, infoBox.y + infoBox.h - 26, iw);
+    }
+    ctx.restore();
+    const pGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+    pal.prismStops.forEach((c, i) => pGrad.addColorStop(i / (pal.prismStops.length - 1), c));
+    drawRoundedRectPath3(ctx, cardX, cardY, cardW, cardH, radCorner);
+    ctx.strokeStyle = pGrad;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    return;
+  }
+  const pad = Math.round(Math.min(W, H) * 0.045);
+  drawRoundedRectPath3(ctx, pad, pad, W - pad * 2, H - pad * 2, 18);
+  ctx.strokeStyle = pal.border;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.font = `500 14px ${MONO_FONT}`;
+  ctx.fillStyle = pal.faint;
+  ctx.textAlign = "left";
+  ctx.fillText("ORRERY OBSERVATORY · LOCAL VAULT CHART", pad + 26, pad + 34, W * 0.6);
+  ctx.textAlign = "right";
+  ctx.fillText(safeDate, W - pad - 26, pad + 34, W * 0.25);
+  const dockH = isTall ? 236 : isSquare ? 204 : 168;
+  const artTop = pad + 48;
+  const artBottom = H - pad - dockH - 18;
+  const artH = artBottom - artTop;
+  const artW = W - pad * 2;
+  if (opts.content === "heatmap") {
+    drawHeatmapBlock(
+      ctx,
+      pad + artW * 0.07,
+      artTop + artH * 0.24,
+      artW * 0.86,
+      artH * 0.5,
+      pal,
+      scene.stats.heatmap,
+      isTall ? 26 : 52,
+      7
+    );
+  } else if (opts.content === "hybrid") {
+    const r = Math.min(artW * 0.36, artH * 0.35);
+    drawAstrolabeScene(ctx, W / 2, artTop + artH * 0.42, r, pal, scene, redacted);
+    drawHeatmapBlock(
+      ctx,
+      pad + artW * 0.14,
+      artTop + artH * 0.8,
+      artW * 0.72,
+      artH * 0.16,
+      pal,
+      scene.stats.heatmap,
+      isTall ? 30 : 52,
+      7
+    );
+  } else {
+    const r = Math.min(artW, artH) * 0.46;
+    drawAstrolabeScene(ctx, W / 2, artTop + artH * 0.5, r, pal, scene, redacted);
+  }
+  const dockX = pad + 20;
+  const dockY = H - pad - dockH - 16;
+  const dockW = W - (pad + 20) * 2;
+  ctx.save();
+  ctx.shadowColor = pal.glassShadow;
+  ctx.shadowBlur = pal.isLight ? 26 : 18;
+  ctx.shadowOffsetY = pal.isLight ? 8 : 6;
+  drawRoundedRectPath3(ctx, dockX, dockY, dockW, dockH, 14);
+  ctx.fillStyle = pal.glass;
+  ctx.fill();
+  ctx.restore();
+  drawRoundedRectPath3(ctx, dockX, dockY, dockW, dockH, 14);
+  ctx.strokeStyle = pal.border;
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+  const sheenGrad = ctx.createLinearGradient(dockX, dockY, dockX + dockW, dockY);
+  sheenGrad.addColorStop(0, "transparent");
+  sheenGrad.addColorStop(0.22, pal.prismStops[1]);
+  sheenGrad.addColorStop(0.52, pal.prismStops[2]);
+  sheenGrad.addColorStop(0.78, pal.prismStops[3]);
+  sheenGrad.addColorStop(1, "transparent");
+  ctx.save();
+  ctx.fillStyle = sheenGrad;
+  ctx.globalAlpha = pal.isLight ? 0.68 : 0.48;
+  ctx.fillRect(dockX + 20, dockY, dockW - 40, 2);
+  ctx.restore();
+  const metrics = isZh ? [
+    { v: countStr, l: "笔记总数" },
+    { v: wordsStr, l: "总字数" },
+    { v: linkedStr, l: "双链覆盖" },
+    { v: streakStr, l: "连续写作" }
+  ] : [
+    { v: countStr, l: "Notes" },
+    { v: wordsStr, l: "Words" },
+    { v: linkedStr, l: "Linked" },
+    { v: streakStr, l: "Streak" }
+  ];
+  if (isTall) {
+    ctx.textAlign = "left";
+    ctx.font = `700 32px ${SANS_FONT}`;
+    ctx.fillStyle = pal.fg;
+    ctx.fillText(redacted.title, dockX + 28, dockY + 52, dockW * (opts.showWatermark ? 0.62 : 0.9));
+    ctx.font = `500 16px ${SANS_FONT}`;
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(redacted.subtitle, dockX + 28, dockY + 82, dockW - 56);
+    const mStep = (dockW - 56) / 4;
+    metrics.forEach((m, i) => {
+      const mx = dockX + 28 + i * mStep;
+      ctx.font = `700 28px ${MONO_FONT}`;
+      ctx.fillStyle = pal.fg;
+      ctx.fillText(m.v, mx, dockY + 140, mStep - 10);
+      ctx.font = `500 14px ${SANS_FONT}`;
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(m.l, mx, dockY + 164, mStep - 10);
+    });
+    drawHeatmapBlock(
+      ctx,
+      dockX + 28,
+      dockY + 184,
+      dockW - 56,
+      26,
+      pal,
+      scene.stats.heatmap,
+      46,
+      3,
+      true
+    );
+    if (opts.showWatermark) {
+      ctx.textAlign = "right";
+      ctx.font = `500 13px ${MONO_FONT}`;
+      ctx.fillStyle = pal.faint;
+      ctx.fillText("Orrery Smoked Prism", dockX + dockW - 28, dockY + 50, dockW * 0.32);
+    }
+  } else {
+    ctx.textAlign = "left";
+    ctx.font = `700 ${isSquare ? 28 : 32}px ${SANS_FONT}`;
+    ctx.fillStyle = pal.fg;
+    ctx.fillText(redacted.title, dockX + 32, dockY + 56, dockW * 0.44);
+    ctx.font = `500 16px ${SANS_FONT}`;
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(redacted.subtitle, dockX + 32, dockY + 86, dockW * 0.44);
+    drawHeatmapBlock(
+      ctx,
+      dockX + 32,
+      dockY + 108,
+      dockW * 0.42,
+      34,
+      pal,
+      scene.stats.heatmap,
+      38,
+      3,
+      true
+    );
+    const rightStart = dockX + dockW * 0.5;
+    const mStep = dockW * 0.48 / 4;
+    metrics.forEach((m, i) => {
+      const mx = rightStart + i * mStep;
+      ctx.textAlign = "left";
+      ctx.font = `700 ${isSquare ? 24 : 30}px ${MONO_FONT}`;
+      ctx.fillStyle = pal.fg;
+      ctx.fillText(m.v, mx, dockY + 68, mStep - 10);
+      ctx.font = `500 14px ${SANS_FONT}`;
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(m.l, mx, dockY + 94, mStep - 10);
+    });
+    if (opts.showWatermark) {
+      ctx.textAlign = "right";
+      ctx.font = `500 13px ${MONO_FONT}`;
+      ctx.fillStyle = pal.faint;
+      ctx.fillText(
+        "Orrery Smoked Prism · Pure Local",
+        dockX + dockW - 28,
+        dockY + dockH - 22,
+        dockW * 0.44
+      );
+    }
+  }
+}
+var POSTCARD_PALETTES, SANS_FONT, MONO_FONT;
+var init_postcard_renderer = __esm({
+  "src/postcard/postcard-renderer.ts"() {
+    "use strict";
+    init_types();
+    init_postcard_model();
+    POSTCARD_PALETTES = {
+      obsidian: {
+        isLight: false,
+        bg0: "#07080C",
+        bg1: "#0D0F16",
+        frameBg: "#12141B",
+        artBg0: "#07080C",
+        artBg1: "#0E1018",
+        stubBg: "rgba(14,16,23,0.78)",
+        aurora1: "rgba(66,133,244,0.34)",
+        aurora2: "rgba(155,114,203,0.25)",
+        aurora3: "rgba(110,199,206,0.18)",
+        fg: "#F2F2F5",
+        muted: "#8A8A98",
+        faint: "#5E6070",
+        border: "rgba(218,228,255,0.14)",
+        subtleLine: "rgba(218,228,255,0.075)",
+        tickColor: "rgba(218,228,255,0.18)",
+        glass: "rgba(14,16,23,0.80)",
+        glassShadow: "rgba(0,0,0,0.48)",
+        accent: "#669DF6",
+        coreStroke: "#DFC088",
+        coreFill: "#FFF8E8",
+        coreAura: "rgba(223,192,136,0.36)",
+        labelHalo: "rgba(14,16,23,0.72)",
+        domainColors: ["#6EC7CE", "#779FC9", "#D88A76", "#DFC088", "#B8A0DC", "#7EB896", "#D6CCB8"],
+        prismStops: ["#FFFFFF", "#4285F4", "#9B72CB", "#EA4335", "#FBBC04"],
+        heat: [
+          "rgba(218,228,255,0.06)",
+          "rgba(102,157,246,0.26)",
+          "rgba(102,157,246,0.52)",
+          "rgba(155,114,203,0.78)",
+          "#6EC7CE"
+        ]
+      },
+      warm: {
+        isLight: false,
+        bg0: "#100F0D",
+        bg1: "#171512",
+        frameBg: "#1D1B17",
+        artBg0: "#100F0D",
+        artBg1: "#181512",
+        stubBg: "rgba(24,22,19,0.78)",
+        aurora1: "rgba(217,119,87,0.34)",
+        aurora2: "rgba(246,189,96,0.22)",
+        aurora3: "rgba(184,160,220,0.14)",
+        fg: "#F4EFE6",
+        muted: "#9A9082",
+        faint: "#6A6257",
+        border: "rgba(245,240,230,0.14)",
+        subtleLine: "rgba(245,240,230,0.08)",
+        tickColor: "rgba(245,240,230,0.18)",
+        glass: "rgba(24,22,19,0.80)",
+        glassShadow: "rgba(0,0,0,0.45)",
+        accent: "#F0A37E",
+        coreStroke: "#DFC088",
+        coreFill: "#FFF4DC",
+        coreAura: "rgba(223,192,136,0.38)",
+        labelHalo: "rgba(24,22,19,0.72)",
+        domainColors: ["#DFC088", "#D88A76", "#E59866", "#B8A0DC", "#7EB896", "#6EC7CE", "#D6CCB8"],
+        prismStops: ["#FFF6EE", "#F6BD60", "#F0A37E", "#D97757", "#DFC088"],
+        heat: [
+          "rgba(245,240,230,0.06)",
+          "rgba(240,163,126,0.28)",
+          "rgba(240,163,126,0.52)",
+          "rgba(246,189,96,0.78)",
+          "#F6BD60"
+        ]
+      },
+      daylight: {
+        isLight: true,
+        bg0: "#F5F8FE",
+        bg1: "#E8F0FC",
+        frameBg: "#FFFFFF",
+        artBg0: "#E5EEFA",
+        artBg1: "#F4F8FE",
+        stubBg: "rgba(255,255,255,0.92)",
+        aurora1: "rgba(56,189,248,0.28)",
+        aurora2: "rgba(129,140,248,0.22)",
+        aurora3: "rgba(244,114,182,0.16)",
+        fg: "#0B1324",
+        muted: "#52647F",
+        faint: "#7B8DA8",
+        border: "rgba(30,58,138,0.16)",
+        subtleLine: "rgba(30,58,138,0.10)",
+        tickColor: "rgba(30,58,138,0.22)",
+        glass: "rgba(255,255,255,0.88)",
+        glassShadow: "rgba(30,64,175,0.12)",
+        accent: "#1D4ED8",
+        coreStroke: "#1D4ED8",
+        coreFill: "#FFFFFF",
+        coreAura: "rgba(29,78,216,0.12)",
+        labelHalo: "rgba(255,255,255,0.80)",
+        domainColors: ["#0D9488", "#1D4ED8", "#BE123C", "#B45309", "#6D28D9", "#0369A1", "#475569"],
+        prismStops: ["#0EA5E9", "#2563EB", "#7C3AED", "#EC4899", "#F59E0B"],
+        heat: [
+          "rgba(30,58,138,0.07)",
+          "rgba(56,189,248,0.34)",
+          "rgba(37,99,235,0.56)",
+          "rgba(109,40,217,0.78)",
+          "#1D4ED8"
+        ]
+      },
+      alabaster: {
+        isLight: true,
+        bg0: "#FAF6EE",
+        bg1: "#EFE7D8",
+        frameBg: "#FFFDF9",
+        artBg0: "#ECE3D3",
+        artBg1: "#F8F4EB",
+        stubBg: "rgba(255,253,249,0.94)",
+        aurora1: "rgba(234,146,94,0.26)",
+        aurora2: "rgba(245,194,107,0.24)",
+        aurora3: "rgba(166,120,162,0.14)",
+        fg: "#1F1914",
+        muted: "#6F6356",
+        faint: "#938575",
+        border: "rgba(74,52,32,0.17)",
+        subtleLine: "rgba(74,52,32,0.105)",
+        tickColor: "rgba(122,82,42,0.24)",
+        glass: "rgba(255,253,249,0.88)",
+        glassShadow: "rgba(102,68,36,0.11)",
+        accent: "#B84D27",
+        coreStroke: "#9A6B2F",
+        coreFill: "#FFFDF9",
+        coreAura: "rgba(154,107,47,0.12)",
+        labelHalo: "rgba(255,253,249,0.84)",
+        domainColors: ["#1E6B5C", "#334B7E", "#B84D27", "#A16207", "#7E3B6B", "#854D0E", "#57534E"],
+        prismStops: ["#9A3412", "#C25934", "#D97757", "#C98212", "#7E5A9B"],
+        heat: [
+          "rgba(74,52,32,0.07)",
+          "rgba(217,119,87,0.30)",
+          "rgba(194,89,52,0.54)",
+          "rgba(154,52,18,0.78)",
+          "#9A3412"
+        ]
+      }
+    };
+    SANS_FONT = 'Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+    MONO_FONT = '"JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace';
+  }
+});
+
+// src/postcard/postcard-modal.ts
+function resolveLanguage(raw) {
+  const value = (raw && raw !== "auto" ? raw : (0, import_obsidian6.getLanguage)() || "en").toLowerCase();
+  return value.startsWith("zh") ? "zh" : "en";
+}
+function canvasToPngBlob(canvas) {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), "image/png");
+  });
+}
+var import_obsidian6, STYLE_ORDER, CONTENT_ORDER, RATIO_ORDER, THEME_ORDER, PRIVACY_ORDER, OrreryPostcardModal;
+var init_postcard_modal = __esm({
+  "src/postcard/postcard-modal.ts"() {
+    "use strict";
+    import_obsidian6 = require("obsidian");
+    init_copy3();
+    init_postcard_model();
+    init_postcard_renderer();
+    STYLE_ORDER = ["observatory", "ticket", "gallery"];
+    CONTENT_ORDER = ["astrolabe", "hybrid", "heatmap"];
+    RATIO_ORDER = ["16:9", "3:4", "1:1"];
+    THEME_ORDER = ["obsidian", "warm", "daylight", "alabaster"];
+    PRIVACY_ORDER = ["pure", "structure", "full"];
+    OrreryPostcardModal = class extends import_obsidian6.Modal {
+      constructor(app, host, initialContent) {
+        super(app);
+        this.scene = null;
+        this.canvasEl = null;
+        this.metaEl = null;
+        this.statusEl = null;
+        this.closed = false;
+        this.pendingRaf = 0;
+        this.styleButtons = /* @__PURE__ */ new Map();
+        this.contentButtons = /* @__PURE__ */ new Map();
+        this.ratioButtons = /* @__PURE__ */ new Map();
+        this.themeButtons = /* @__PURE__ */ new Map();
+        this.privacyButtons = /* @__PURE__ */ new Map();
+        this.host = host;
+        const lang = resolveLanguage(host.pluginSettings.language);
+        this.copy = POSTCARD_COPY[lang];
+        const doc = this.contentEl.ownerDocument;
+        const isLight = doc.body.classList.contains("theme-light");
+        this.opts = {
+          style: "observatory",
+          content: initialContent ?? "astrolabe",
+          ratio: "16:9",
+          privacy: "pure",
+          theme: resolvePostcardTheme(!isLight, host.pluginSettings.palette),
+          caption: "",
+          showWatermark: true,
+          lang
+        };
+      }
+      onOpen() {
+        this.closed = false;
+        this.modalEl.addClass("op-pc-modal");
+        this.setTitle(this.copy.modalTitle);
+        const { contentEl } = this;
+        contentEl.empty();
+        contentEl.addClass("op-pc-root");
+        const layout = contentEl.createDiv({ cls: "op-pc-layout" });
+        this.buildPreviewStage(layout);
+        this.buildControlsColumn(layout);
+        this.syncActiveButtons();
+        void this.loadScene();
+      }
+      onClose() {
+        this.closed = true;
+        const win = this.contentEl.ownerDocument.defaultView;
+        if (this.pendingRaf && win) {
+          win.cancelAnimationFrame(this.pendingRaf);
+          this.pendingRaf = 0;
+        }
+        this.styleButtons.clear();
+        this.contentButtons.clear();
+        this.ratioButtons.clear();
+        this.themeButtons.clear();
+        this.privacyButtons.clear();
+        this.canvasEl = null;
+        this.metaEl = null;
+        this.statusEl = null;
+        this.scene = null;
+        this.contentEl.empty();
+      }
+      buildPreviewStage(parent) {
+        const stage = parent.createDiv({ cls: "op-pc-stage" });
+        const wrap = stage.createDiv({ cls: "op-pc-canvas-wrap" });
+        this.canvasEl = wrap.createEl("canvas", {
+          cls: "op-pc-canvas",
+          attr: { "aria-label": this.copy.modalTitle }
+        });
+        this.statusEl = stage.createDiv({
+          cls: "op-pc-status",
+          text: this.copy.previewLoading
+        });
+        this.metaEl = stage.createDiv({ cls: "op-pc-meta-caption" });
+        this.updateMetaCaption();
+      }
+      buildControlsColumn(parent) {
+        const controls = parent.createDiv({ cls: "op-pc-controls" });
+        const styleGrid = this.createControlSection(
+          controls,
+          this.copy.sectionStyle,
+          this.copy.sectionStyleHint,
+          "op-pc-grid-3",
+          "radiogroup"
+        );
+        for (const style of STYLE_ORDER) {
+          const btn = styleGrid.createEl("button", {
+            cls: "op-pc-btn",
+            text: this.copy.styles[style],
+            attr: { type: "button", role: "radio", "aria-checked": "false" }
+          });
+          btn.addEventListener("click", () => {
+            this.opts.style = style;
+            this.syncActiveButtons();
+            this.scheduleRender();
+          });
+          this.styleButtons.set(style, btn);
+        }
+        const contentGrid = this.createControlSection(
+          controls,
+          this.copy.sectionContent,
+          this.copy.sectionContentHint,
+          "op-pc-grid-3",
+          "radiogroup"
+        );
+        for (const content of CONTENT_ORDER) {
+          const btn = contentGrid.createEl("button", {
+            cls: "op-pc-btn",
+            text: this.copy.contents[content],
+            attr: { type: "button", role: "radio", "aria-checked": "false" }
+          });
+          btn.addEventListener("click", () => {
+            this.opts.content = content;
+            this.syncActiveButtons();
+            this.scheduleRender();
+          });
+          this.contentButtons.set(content, btn);
+        }
+        const ratioGrid = this.createControlSection(
+          controls,
+          this.copy.sectionRatio,
+          this.copy.sectionRatioHint,
+          "op-pc-grid-3",
+          "radiogroup"
+        );
+        for (const ratio of RATIO_ORDER) {
+          const btn = ratioGrid.createEl("button", {
+            cls: "op-pc-btn",
+            text: this.copy.ratios[ratio],
+            attr: { type: "button", role: "radio", "aria-checked": "false" }
+          });
+          btn.addEventListener("click", () => {
+            this.opts.ratio = ratio;
+            this.syncActiveButtons();
+            this.scheduleRender();
+          });
+          this.ratioButtons.set(ratio, btn);
+        }
+        const themeGrid = this.createControlSection(
+          controls,
+          this.copy.sectionTheme,
+          this.copy.sectionThemeHint,
+          "op-pc-grid-2",
+          "radiogroup"
+        );
+        for (const theme of THEME_ORDER) {
+          const btn = themeGrid.createEl("button", {
+            cls: "op-pc-btn op-pc-theme-btn",
+            attr: { type: "button", role: "radio", "aria-checked": "false" }
+          });
+          btn.createSpan({
+            cls: `op-pc-swatch op-pc-swatch--${theme}`,
+            attr: { "aria-hidden": "true" }
+          });
+          btn.createSpan({ text: this.copy.themes[theme] });
+          btn.addEventListener("click", () => {
+            this.opts.theme = theme;
+            this.syncActiveButtons();
+            this.scheduleRender();
+          });
+          this.themeButtons.set(theme, btn);
+        }
+        const privacyGroup = this.createControlSection(
+          controls,
+          this.copy.sectionPrivacy,
+          this.copy.sectionPrivacyHint,
+          "op-pc-stack",
+          "radiogroup"
+        );
+        for (const tier of PRIVACY_ORDER) {
+          const item = this.copy.privacy[tier];
+          const btn = privacyGroup.createEl("button", {
+            cls: "op-pc-btn op-pc-stack-btn",
+            attr: { type: "button", role: "radio", "aria-checked": "false" }
+          });
+          btn.createSpan({ cls: "op-pc-stack-title", text: item.label });
+          btn.createSpan({ cls: "op-pc-stack-sub", text: item.desc });
+          btn.addEventListener("click", () => {
+            this.opts.privacy = tier;
+            this.syncActiveButtons();
+            this.scheduleRender();
+          });
+          this.privacyButtons.set(tier, btn);
+        }
+        const captionGroup = controls.createDiv({ cls: "op-pc-ctrl-group" });
+        const captionHead = captionGroup.createDiv({ cls: "op-pc-ctrl-label" });
+        captionHead.createSpan({ text: this.copy.sectionCaption });
+        captionHead.createSpan({ cls: "op-pc-ctrl-hint", text: this.copy.sectionCaptionHint });
+        const captionInputId = "op-pc-caption-input";
+        const captionInput = captionGroup.createEl("input", {
+          cls: "op-pc-input",
+          attr: {
+            id: captionInputId,
+            type: "text",
+            maxlength: "32",
+            placeholder: this.copy.captionPlaceholder,
+            "aria-label": this.copy.sectionCaption
+          }
+        });
+        captionInput.addEventListener("input", () => {
+          this.opts.caption = captionInput.value;
+          this.scheduleRender();
+        });
+        const toggleRow = captionGroup.createEl("label", { cls: "op-pc-toggle-row" });
+        toggleRow.createSpan({ text: this.copy.watermarkLabel });
+        const watermarkCheck = toggleRow.createEl("input", {
+          cls: "op-pc-checkbox",
+          attr: { type: "checkbox" }
+        });
+        watermarkCheck.checked = this.opts.showWatermark;
+        watermarkCheck.addEventListener("change", () => {
+          this.opts.showWatermark = watermarkCheck.checked;
+          this.scheduleRender();
+        });
+        const actions = controls.createDiv({ cls: "op-pc-actions" });
+        const saveBtn = actions.createEl("button", {
+          cls: "op-pc-export-primary mod-cta",
+          text: this.copy.actionSavePng,
+          attr: { type: "button" }
+        });
+        saveBtn.addEventListener("click", () => {
+          void this.handleSavePng();
+        });
+        const copyBtn = actions.createEl("button", {
+          cls: "op-pc-export-secondary",
+          text: this.copy.actionCopyImage,
+          attr: { type: "button" }
+        });
+        copyBtn.addEventListener("click", () => {
+          void this.handleCopyImage();
+        });
+      }
+      createControlSection(parent, title, hint, bodyCls, role) {
+        const group = parent.createDiv({ cls: "op-pc-ctrl-group" });
+        const head = group.createDiv({ cls: "op-pc-ctrl-label" });
+        head.createSpan({ text: title });
+        head.createSpan({ cls: "op-pc-ctrl-hint", text: hint });
+        return group.createDiv({
+          cls: bodyCls,
+          attr: role ? { role, "aria-label": title } : void 0
+        });
+      }
+      syncActiveButtons() {
+        this.styleButtons.forEach((btn, key) => {
+          const active = this.opts.style === key;
+          btn.toggleClass("is-active", active);
+          btn.setAttr("aria-checked", String(active));
+        });
+        this.contentButtons.forEach((btn, key) => {
+          const active = this.opts.content === key;
+          btn.toggleClass("is-active", active);
+          btn.setAttr("aria-checked", String(active));
+        });
+        this.ratioButtons.forEach((btn, key) => {
+          const active = this.opts.ratio === key;
+          btn.toggleClass("is-active", active);
+          btn.setAttr("aria-checked", String(active));
+        });
+        this.themeButtons.forEach((btn, key) => {
+          const active = this.opts.theme === key;
+          btn.toggleClass("is-active", active);
+          btn.setAttr("aria-checked", String(active));
+        });
+        this.privacyButtons.forEach((btn, key) => {
+          const active = this.opts.privacy === key;
+          btn.toggleClass("is-active", active);
+          btn.setAttr("aria-checked", String(active));
+        });
+      }
+      updateMetaCaption() {
+        if (!this.metaEl) return;
+        const dims = getPostcardDimensions(this.opts.ratio);
+        const styleLabel = this.copy.styles[this.opts.style];
+        const privacyLabel = this.copy.privacy[this.opts.privacy].label;
+        this.metaEl.setText(this.copy.metaCaption(dims.width, dims.height, styleLabel, privacyLabel));
+      }
+      async loadScene() {
+        try {
+          const data = await this.host.getPostcardSceneData(this.opts.lang);
+          if (this.closed) return;
+          this.scene = data;
+          if (this.statusEl) {
+            if (data.stats.totalNotes === 0) {
+              this.statusEl.setText(this.copy.previewEmptyHint);
+              this.statusEl.removeClass("is-hidden");
+            } else {
+              this.statusEl.addClass("is-hidden");
+            }
+          }
+          this.renderNow();
+        } catch {
+          if (this.closed) return;
+          if (this.statusEl) {
+            this.statusEl.setText(this.copy.noticeSaveFailed);
+            this.statusEl.removeClass("is-hidden");
+          }
+        }
+      }
+      scheduleRender() {
+        this.updateMetaCaption();
+        if (!this.scene || this.closed) return;
+        const win = this.contentEl.ownerDocument.defaultView;
+        if (!win) {
+          this.renderNow();
+          return;
+        }
+        if (this.pendingRaf) win.cancelAnimationFrame(this.pendingRaf);
+        this.pendingRaf = win.requestAnimationFrame(() => {
+          this.pendingRaf = 0;
+          this.renderNow();
+        });
+      }
+      renderNow() {
+        if (this.closed || !this.canvasEl || !this.scene) return;
+        renderPostcardCanvas(this.canvasEl, this.scene, this.opts);
+        this.updateMetaCaption();
+      }
+      async handleSavePng() {
+        if (!this.canvasEl || !this.scene) return;
+        this.renderNow();
+        const blob = await canvasToPngBlob(this.canvasEl);
+        if (!blob) {
+          new import_obsidian6.Notice(this.copy.noticeSaveFailed);
+          return;
+        }
+        const filename = buildPostcardFilename(this.opts, this.scene.stats.dateLabel);
+        if (!import_obsidian6.Platform.isMobile) {
+          try {
+            const doc = this.contentEl.ownerDocument;
+            const win = doc.defaultView ?? window;
+            const url = win.URL.createObjectURL(blob);
+            const anchor = doc.createElement("a");
+            anchor.download = filename;
+            anchor.href = url;
+            doc.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
+            win.setTimeout(() => win.URL.revokeObjectURL(url), 1500);
+            new import_obsidian6.Notice(this.copy.noticeSavedDownload(filename));
+            return;
+          } catch {
+          }
+        }
+        await this.saveBlobToVault(blob, filename);
+      }
+      async saveBlobToVault(blob, filename) {
+        try {
+          const buffer = await blob.arrayBuffer();
+          const base = filename.replace(/\.png$/i, "");
+          let targetPath = (0, import_obsidian6.normalizePath)(filename);
+          let attempt = 1;
+          while (this.app.vault.getAbstractFileByPath(targetPath) !== null) {
+            attempt += 1;
+            targetPath = (0, import_obsidian6.normalizePath)(`${base}-${attempt}.png`);
+          }
+          await this.app.vault.createBinary(targetPath, buffer);
+          new import_obsidian6.Notice(this.copy.noticeSavedVault(targetPath));
+        } catch {
+          new import_obsidian6.Notice(this.copy.noticeSaveFailed);
+        }
+      }
+      async handleCopyImage() {
+        if (!this.canvasEl || !this.scene) return;
+        this.renderNow();
+        const blob = await canvasToPngBlob(this.canvasEl);
+        if (!blob) {
+          new import_obsidian6.Notice(this.copy.noticeSaveFailed);
+          return;
+        }
+        const win = this.contentEl.ownerDocument.defaultView ?? window;
+        const clipboard = win.navigator?.clipboard;
+        if (!clipboard || typeof clipboard.write !== "function" || typeof ClipboardItem !== "function") {
+          new import_obsidian6.Notice(this.copy.noticeCopyFallback);
+          return;
+        }
+        try {
+          await clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          new import_obsidian6.Notice(this.copy.noticeCopied);
+        } catch {
+          new import_obsidian6.Notice(this.copy.noticeCopyFallback);
+        }
+      }
+    };
+  }
+});
+
+// src/postcard/index.ts
+var postcard_exports = {};
+__export(postcard_exports, {
+  OrreryPostcardModal: () => OrreryPostcardModal,
+  POSTCARD_COPY: () => POSTCARD_COPY,
+  POSTCARD_RING_RATIOS: () => POSTCARD_RING_RATIOS,
+  buildPostcardFilename: () => buildPostcardFilename,
+  buildPostcardSceneFromCosmos: () => buildPostcardSceneFromCosmos,
+  computeVaultPersona: () => computeVaultPersona,
+  formatCompactCount: () => formatCompactCount,
+  formatCompactWords: () => formatCompactWords,
+  getPostcardDimensions: () => getPostcardDimensions,
+  redactPostcardText: () => redactPostcardText,
+  renderPostcardCanvas: () => renderPostcardCanvas,
+  resolvePostcardTheme: () => resolvePostcardTheme
+});
+var init_postcard = __esm({
+  "src/postcard/index.ts"() {
+    "use strict";
+    init_copy3();
+    init_postcard_modal();
+    init_postcard_model();
+    init_postcard_renderer();
   }
 });
 
@@ -8840,17 +11331,28 @@ var require_prism_core = __commonJS({
     module2.exports = (function() {
       const obsidian = require("obsidian");
       const ObsidianPlugin = obsidian.Plugin;
-      const { PluginSettingTab, Setting: Setting2, ItemView: ItemView2, Notice: Notice2, Platform: Platform3, getLanguage: getLanguage2 } = obsidian;
+      const { PluginSettingTab, Setting: Setting2, ItemView: ItemView2, Notice: Notice3, Platform: Platform5, getLanguage: getLanguage4 } = obsidian;
       const {
         ORRERY_COSMOS_VIEW_TYPE: ORRERY_COSMOS_VIEW_TYPE2,
         OrreryCosmosView: OrreryCosmosView2,
         createDefaultCosmosOrbitSettings: createDefaultCosmosOrbitSettings2,
         normalizeCosmosOrbitSettings: normalizeCosmosOrbitSettings2,
-        renderCosmosSettingsFold: renderCosmosSettingsFold2
+        renderCosmosSettingsFold: renderCosmosSettingsFold2,
+        readObsidianVaultGraph: readObsidianVaultGraph2,
+        buildCosmosDatasetFromNoteGraph: buildCosmosDatasetFromNoteGraph2
       } = (init_cosmos(), __toCommonJS(cosmos_exports));
-      const SVG_NS2 = "http://www.w3.org/2000/svg";
+      const {
+        mountStartSurface: mountStartSurface2,
+        unmountStartSurface: unmountStartSurface2,
+        normalizeEmptyTabMode: normalizeEmptyTabMode2
+      } = (init_start(), __toCommonJS(start_exports));
+      const {
+        OrreryPostcardModal: OrreryPostcardModal2,
+        buildPostcardSceneFromCosmos: buildPostcardSceneFromCosmos2
+      } = (init_postcard(), __toCommonJS(postcard_exports));
+      const SVG_NS3 = "http://www.w3.org/2000/svg";
       function svgEl(doc, tag, attrs, children) {
-        const node = doc.createElementNS(SVG_NS2, tag);
+        const node = doc.createElementNS(SVG_NS3, tag);
         if (attrs) {
           for (const [k, v] of Object.entries(attrs)) {
             if (v !== void 0 && v !== null) {
@@ -8900,6 +11402,7 @@ var require_prism_core = __commonJS({
         language: "auto",
         showDashboardRibbon: true,
         showDashboardEmptyAction: true,
+        emptyTabMode: "start-page",
         dashboardDefaultTab: "overview",
         cosmos: createDefaultCosmosOrbitSettings2()
       };
@@ -8955,9 +11458,10 @@ var require_prism_core = __commonJS({
         ".callout",
         ".search-input-container",
         ".op-dash-card",
-        ".op-stage-prism-card"
+        ".op-stage-prism-card",
+        ".op-start-prism-card"
       ].join(",");
-      const DASHBOARD_RIM_SELECTOR = ".op-dash-card,.op-stage-prism-card";
+      const DASHBOARD_RIM_SELECTOR = ".op-dash-card,.op-stage-prism-card,.op-start-prism-card";
       const PROXIMITY_PAD = 200;
       const FRAME_INTERVAL_ACTIVE_MS = 33;
       const SURGE_DURATION_MS = 1250;
@@ -10701,6 +13205,7 @@ void main() {
           title: "Orrery Dashboard",
           subtitle: "知识轨道与本地洞察 · 灵感致谢 Orrery Desktop",
           openAstrolabe: "知识星盘",
+          openPostcard: "明信片",
           ctaDesktop: "Orrery 官网",
           tabs: { overview: "总览", health: "健康度", writing: "写作节奏" },
           ranges: { all: "全部", "30d": "近 30 天", "90d": "近 90 天", "1y": "近 1 年" },
@@ -10782,6 +13287,7 @@ void main() {
           title: "Orrery Dashboard",
           subtitle: "Knowledge Orbit & local insights · Inspired by Orrery Desktop",
           openAstrolabe: "Knowledge Astrolabe",
+          openPostcard: "Postcard",
           ctaDesktop: "Orrery",
           tabs: { overview: "Overview", health: "Health", writing: "Writing" },
           ranges: { all: "All", "30d": "30D", "90d": "90D", "1y": "1Y" },
@@ -10943,8 +13449,13 @@ void main() {
           tabOpts: { overview: "总览", health: "健康度", writing: "写作节奏" },
           ribbonName: "左侧栏快捷图标",
           ribbonDesc: "在左侧工具栏显示入口（开关后重载生效）。",
-          emptyBtnName: "新标签页快捷按钮",
-          emptyBtnDesc: "在空白新标签页显示 Orrery Dashboard 入口。",
+          emptyBtnName: "新标签页首页",
+          emptyBtnDesc: "控制打开空白新标签页时展示星轨书桌、快捷按钮或原生空白页。",
+          emptyTabModeOpts: {
+            "start-page": "星轨书桌首页（推荐）",
+            "quick-button": "仅显示看板快捷按钮",
+            off: "保持默认空白页"
+          },
           ambientName: "棱镜光晕强度",
           ambientDesc: "调节环境氛围光与棱镜细边亮度。",
           ambientOpts: { full: "100% 饱满", med: "74% 适中", low: "42% 轻柔", off: "关闭" },
@@ -11046,8 +13557,13 @@ void main() {
           tabOpts: { overview: "Overview", health: "Health", writing: "Writing" },
           ribbonName: "Left ribbon icon",
           ribbonDesc: "Show dashboard shortcut in the left ribbon (reload to apply).",
-          emptyBtnName: "New tab quick button",
-          emptyBtnDesc: "Show an Orrery dashboard button on empty tabs.",
+          emptyBtnName: "New tab page",
+          emptyBtnDesc: "Choose what appears when opening an empty tab.",
+          emptyTabModeOpts: {
+            "start-page": "Astral desk start page (recommended)",
+            "quick-button": "Quick dashboard button only",
+            off: "Default empty tab"
+          },
           ambientName: "Ambient & rim intensity",
           ambientDesc: "Scale ambient glow and prismatic border brightness.",
           ambientOpts: { full: "Full (100%)", med: "Medium (74%)", low: "Subtle (42%)", off: "Off" },
@@ -11071,7 +13587,7 @@ void main() {
       function opDetectLang(pref) {
         if (pref === "zh" || pref === "en") return pref;
         try {
-          const loc = typeof getLanguage2 === "function" && getLanguage2() || window.moment && typeof window.moment.locale === "function" && window.moment.locale() || navigator.language || "en";
+          const loc = typeof getLanguage4 === "function" && getLanguage4() || window.moment && typeof window.moment.locale === "function" && window.moment.locale() || navigator.language || "en";
           return String(loc).toLowerCase().startsWith("zh") ? "zh" : "en";
         } catch {
           return "en";
@@ -11165,7 +13681,7 @@ void main() {
           }
           titleWrap.createSpan({ cls: "op-dash-sub", text: t.subtitle });
           const actions = header.createDiv({ cls: "op-dash-actions" });
-          if (!Platform3.isMobile) {
+          if (!Platform5.isMobile) {
             const astrolabeBtn = actions.createEl("button", {
               cls: "op-dash-astrolabe-btn",
               attr: { type: "button", "data-open-cosmos": "" }
@@ -11191,6 +13707,28 @@ void main() {
             );
             astrolabeBtn.createSpan({ text: t.openAstrolabe });
           }
+          const postcardBtn = actions.createEl("button", {
+            cls: "op-dash-astrolabe-btn op-dash-postcard-btn",
+            attr: { type: "button", "data-open-postcard": "" }
+          });
+          postcardBtn.appendChild(
+            svgEl(doc, "svg", {
+              width: 14,
+              height: 14,
+              viewBox: "0 0 24 24",
+              fill: "none",
+              stroke: "currentColor",
+              "stroke-width": 2,
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+              "aria-hidden": "true"
+            }, [
+              svgEl(doc, "rect", { x: 3, y: 5, width: 18, height: 14, rx: 2 }),
+              svgEl(doc, "circle", { cx: 8.5, cy: 10.5, r: 1.5 }),
+              svgEl(doc, "polyline", { points: "21 15 16 10 5 21" })
+            ])
+          );
+          postcardBtn.createSpan({ text: t.openPostcard });
           const cta = actions.createEl("a", {
             cls: "op-dash-orrery-pill",
             attr: { href: ORRERY_URL, target: "_blank", rel: "noopener" }
@@ -11606,6 +14144,12 @@ void main() {
               void this.plugin.activateCosmos();
             });
           }
+          const postcardBtn = root.querySelector("[data-open-postcard]");
+          if (postcardBtn) {
+            postcardBtn.addEventListener("click", () => {
+              this.plugin.openPostcardModal("dashboard");
+            });
+          }
           const refreshBtn = root.querySelector("[data-dash-refresh]");
           if (refreshBtn) {
             refreshBtn.addEventListener("click", () => {
@@ -11721,7 +14265,7 @@ void main() {
           const s = SETTINGS_COPY[opDetectLang(ps.language)];
           if (this._opticsSummaryEl && this._opticsSummaryEl.isConnected) {
             const ambientShort = s.ambientShort && s.ambientShort[ps.ambient] || s.ambientShort.full;
-            const flags = Platform3.isMobile ? [ps.enableRimLight, ps.reducedMotion] : [ps.enableRimLight, ps.interactiveHorizon, ps.enableSidebarGlide, ps.enableProgressHud, ps.enableWebGL, ps.reducedMotion];
+            const flags = Platform5.isMobile ? [ps.enableRimLight, ps.reducedMotion] : [ps.enableRimLight, ps.interactiveHorizon, ps.enableSidebarGlide, ps.enableProgressHud, ps.enableWebGL, ps.reducedMotion];
             const enabledCount = flags.filter(Boolean).length;
             this._opticsSummaryEl.setText(s.foldOpticsSummary(ambientShort, enabledCount));
           }
@@ -11983,7 +14527,7 @@ void main() {
               this._updateFoldSummaries();
             })
           );
-          if (!Platform3.isMobile) {
+          if (!Platform5.isMobile) {
             new Setting2(opticsBody).setName(s.interHorizonName).setDesc(s.interHorizonDesc).addToggle(
               (t) => t.setValue(ps.interactiveHorizon).onChange(async (value) => {
                 ps.interactiveHorizon = value;
@@ -12013,7 +14557,7 @@ void main() {
               this._updateFoldSummaries();
             })
           );
-          if (!Platform3.isMobile) {
+          if (!Platform5.isMobile) {
             new Setting2(opticsBody).setName(s.webglName).setDesc(s.webglDesc).addToggle(
               (t) => t.setValue(ps.enableWebGL).onChange(async (value) => {
                 ps.enableWebGL = value;
@@ -12046,9 +14590,10 @@ void main() {
               await this.plugin.saveSettings();
             })
           );
-          new Setting2(dashBody).setName(s.emptyBtnName).setDesc(s.emptyBtnDesc).addToggle(
-            (t) => t.setValue(ps.showDashboardEmptyAction).onChange(async (value) => {
-              ps.showDashboardEmptyAction = value;
+          new Setting2(dashBody).setName(s.emptyBtnName).setDesc(s.emptyBtnDesc).addDropdown(
+            (dd) => dd.addOption("start-page", s.emptyTabModeOpts["start-page"]).addOption("quick-button", s.emptyTabModeOpts["quick-button"]).addOption("off", s.emptyTabModeOpts.off).setValue(normalizeEmptyTabMode2(ps.emptyTabMode, ps.showDashboardEmptyAction)).onChange(async (value) => {
+              ps.emptyTabMode = normalizeEmptyTabMode2(value);
+              ps.showDashboardEmptyAction = ps.emptyTabMode !== "off";
               await this.plugin.saveSettings();
             })
           );
@@ -12073,7 +14618,12 @@ void main() {
       }
       class SmokedPrismPlugin extends ObsidianPlugin {
         async onload() {
-          this.pluginSettings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+          const saved = await this.loadData();
+          this.pluginSettings = Object.assign({}, DEFAULT_SETTINGS, saved);
+          this.pluginSettings.emptyTabMode = normalizeEmptyTabMode2(
+            saved && saved.emptyTabMode,
+            saved && saved.showDashboardEmptyAction
+          );
           this.pluginSettings.cosmos = normalizeCosmosOrbitSettings2(this.pluginSettings.cosmos);
           this.analytics = new VaultAnalyticsEngine(this.app);
           this._cosmosRibbonEl = null;
@@ -12092,7 +14642,7 @@ void main() {
             });
           }
           this._syncCosmosRibbon();
-          if (!Platform3.isMobile) {
+          if (!Platform5.isMobile) {
             this.addCommand({
               id: "open-knowledge-astrolabe",
               name: "Open knowledge Astrolabe",
@@ -12123,6 +14673,13 @@ void main() {
             }
           });
           this.addCommand({
+            id: "export-vault-postcard",
+            name: "Export vault postcard",
+            callback: () => {
+              this.openPostcardModal(Platform5.isMobile ? "dashboard" : "astrolabe");
+            }
+          });
+          this.addCommand({
             id: "toggle-orrery-ui",
             name: "Toggle optical UI",
             callback: async () => {
@@ -12130,12 +14687,12 @@ void main() {
               if (this._uiActive) {
                 this.pluginSettings.uiMode = "dashboard-only";
                 await this.saveSettings();
-                new Notice2(s.toggleNoticeOff);
+                new Notice3(s.toggleNoticeOff);
               } else {
                 const theme = this._getObsidianThemeName();
                 this.pluginSettings.uiMode = !theme || /orrery/i.test(theme) ? "auto" : "always";
                 await this.saveSettings();
-                new Notice2(s.toggleNoticeOn);
+                new Notice3(s.toggleNoticeOn);
               }
               if (this._settingTab) this._settingTab.updateUiStatus();
             }
@@ -12183,7 +14740,7 @@ void main() {
           this._trackEl = null;
           this._fillEl = null;
           this._pctEl = null;
-          if (!Platform3.isMobile) {
+          if (!Platform5.isMobile) {
             this._statusEl = this.addStatusBarItem();
             this._statusEl.addClass("op-hud-progress");
             this._statusEl.setAttribute("hidden", "");
@@ -12444,7 +15001,7 @@ void main() {
           const doc = win.document;
           if (!doc) return;
           this._windowDocs.add(doc);
-          if (Platform3.isMobile) {
+          if (Platform5.isMobile) {
             this.registerDomEvent(doc, "pointerdown", this._onTouchPrismTap, { passive: true });
             return;
           }
@@ -12498,11 +15055,60 @@ void main() {
           if (!this.pluginSettings.enableRimLight) {
             this._clearAllRims();
           }
-          this._syncEmptyStateClass();
+          this._syncEmptyStateClass(true);
           this._updateProgressHud();
         }
+        async getStartSnapshot() {
+          const now = Date.now();
+          const needsScan = !this.analytics._lastScanAt || now - this.analytics._lastScanAt > 2e4;
+          if (needsScan) {
+            await this.analytics.scanVault(false);
+          }
+          const computed = this.analytics.compute({ timeRange: "all", folder: "all", dateMode: "active" });
+          const records = (this.analytics._records || []).map((r) => ({
+            path: r.path,
+            title: r.name,
+            folder: r.folder,
+            words: r.words || 0,
+            activeAt: r.activeAt || r.mtime || 0,
+            createdAt: r.createdAt || r.ctime || 0,
+            outLinks: r.outLinks || 0,
+            inLinks: r.inLinks || 0
+          }));
+          return {
+            records,
+            streakDays: computed && computed.writing && computed.writing.currentStreak || 0
+          };
+        }
+        async getPostcardSceneData(lang) {
+          const now = Date.now();
+          const needsScan = !this.analytics._lastScanAt || now - this.analytics._lastScanAt > 2e4;
+          if (needsScan) {
+            await this.analytics.scanVault(false);
+          }
+          const computed = this.analytics.compute({ timeRange: "all", folder: "all", dateMode: "active" });
+          const graph = readObsidianVaultGraph2(this.app);
+          const dataset = buildCosmosDatasetFromNoteGraph2(graph, now, lang, this.pluginSettings.cosmos);
+          const vaultName = this.app.vault && typeof this.app.vault.getName === "function" ? this.app.vault.getName() : "Vault";
+          const d = new Date(now);
+          const dateLabel = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+          const stats = {
+            vaultName,
+            totalNotes: computed.metrics.totalNotes,
+            totalWords: computed.metrics.totalWords,
+            linkedRate: computed.metrics.linkedRate,
+            currentStreak: computed.writing.currentStreak,
+            dateLabel,
+            heatmap: computed.heatmap
+          };
+          return buildPostcardSceneFromCosmos2(dataset, stats, lang);
+        }
+        openPostcardModal(source) {
+          const initialContent = Platform5.isMobile ? "hybrid" : source === "astrolabe" ? "astrolabe" : "hybrid";
+          new OrreryPostcardModal2(this.app, this, initialContent).open();
+        }
         _syncCosmosRibbon() {
-          const shouldShow = !Platform3.isMobile && Boolean(this.pluginSettings && this.pluginSettings.cosmos && this.pluginSettings.cosmos.showCosmosRibbon);
+          const shouldShow = !Platform5.isMobile && Boolean(this.pluginSettings && this.pluginSettings.cosmos && this.pluginSettings.cosmos.showCosmosRibbon);
           if (shouldShow) {
             if (!this._cosmosRibbonEl || !this._cosmosRibbonEl.isConnected) {
               this._cosmosRibbonEl = this.addRibbonIcon("orbit", "Open knowledge Astrolabe", () => {
@@ -12526,7 +15132,7 @@ void main() {
           const existing = this.app.workspace.getLeavesOfType(ORRERY_COSMOS_VIEW_TYPE2);
           let leaf = existing && existing.length > 0 ? existing[0] : null;
           if (!leaf) {
-            leaf = this.app.workspace.getLeaf(Platform3.isMobile ? true : "tab");
+            leaf = this.app.workspace.getLeaf(Platform5.isMobile ? true : "tab");
             await leaf.setViewState({ type: ORRERY_COSMOS_VIEW_TYPE2, active: true });
           }
           await this.app.workspace.revealLeaf(leaf);
@@ -12556,7 +15162,7 @@ void main() {
           const existing = this.app.workspace.getLeavesOfType(ORRERY_DASHBOARD_VIEW_TYPE);
           let leaf = existing && existing.length > 0 ? existing[0] : null;
           if (!leaf) {
-            leaf = this.app.workspace.getLeaf(Platform3.isMobile);
+            leaf = this.app.workspace.getLeaf(Platform5.isMobile);
             await leaf.setViewState({ type: ORRERY_DASHBOARD_VIEW_TYPE, active: true });
           }
           await this.app.workspace.revealLeaf(leaf);
@@ -12762,7 +15368,7 @@ void main() {
           });
         }
         _mountCosmicHorizon() {
-          if (Platform3.isMobile || !this._uiActive || !this.pluginSettings.enableWebGL || this._glDisabledForSession || this._glContextLost) return;
+          if (Platform5.isMobile || !this._uiActive || !this.pluginSettings.enableWebGL || this._glDisabledForSession || this._glContextLost) return;
           const rootSplit = this._getRootSplit();
           if (!rootSplit) return;
           if (this._cosmicHost && this._cosmicHost.parentElement === rootSplit && this._renderer && this._renderer.available) {
@@ -12936,7 +15542,7 @@ void main() {
             this._kickCosmicLoop();
             return;
           }
-          if (this.pluginSettings.reducedMotion || !Platform3.isMobile && !this.pluginSettings.interactiveHorizon) return;
+          if (this.pluginSettings.reducedMotion || !Platform5.isMobile && !this.pluginSettings.interactiveHorizon) return;
           this._forEachDoc((doc) => {
             if (doc.body) doc.body.classList.add("op-cosmic-surge");
           });
@@ -12948,20 +15554,30 @@ void main() {
             });
           }, 850);
         }
-        _syncEmptyStateClass() {
+        _syncEmptyStateClass(forceRefresh = false) {
           const activeView = this._getActiveRootView();
           const isEmpty = Boolean(activeView && activeView.getViewType() === "empty");
           this._forEachDoc((doc) => {
             if (doc.body) doc.body.classList.toggle("op-empty-active", Boolean(this._uiActive && isEmpty));
           });
+          const mode = normalizeEmptyTabMode2(
+            this.pluginSettings.emptyTabMode,
+            this.pluginSettings.showDashboardEmptyAction
+          );
           const leaves = this.app.workspace.getLeavesOfType("empty") || [];
           for (const leaf of leaves) {
             const container = leaf.view && leaf.view.contentEl;
             if (!container) continue;
             const list = container.querySelector(".empty-state-action-list");
+            const existingBtn = list ? list.querySelector(".op-empty-dash-btn") : null;
+            if (mode === "start-page") {
+              if (existingBtn) existingBtn.remove();
+              mountStartSurface2(container, this.app, this, forceRefresh);
+              continue;
+            }
+            unmountStartSurface2(container);
             if (!list) continue;
-            const existingBtn = list.querySelector(".op-empty-dash-btn");
-            if (!this.pluginSettings.showDashboardEmptyAction) {
+            if (mode !== "quick-button") {
               if (existingBtn) existingBtn.remove();
               continue;
             }
@@ -13073,7 +15689,7 @@ void main() {
         }
         _flushRim() {
           this._rimRafId = 0;
-          if (Platform3.isMobile || !this.pluginSettings.enableRimLight) return;
+          if (Platform5.isMobile || !this.pluginSettings.enableRimLight) return;
           this._lastRimAt = performance.now();
           const x = this._lastX;
           const y = this._lastY;
@@ -13117,7 +15733,7 @@ void main() {
           this._activeTargets.clear();
         }
         _updateProgressHud() {
-          if (Platform3.isMobile || !this._statusEl) return;
+          if (Platform5.isMobile || !this._statusEl) return;
           if (!this._uiActive || !this.pluginSettings.enableProgressHud) {
             this._statusEl.setAttribute("hidden", "");
             return;
@@ -13181,8 +15797,11 @@ void main() {
               el.style.removeProperty("--op-px");
               el.style.removeProperty("--op-py");
             }
-            for (const el of doc.querySelectorAll(".op-horizon-css, .op-sidebar-glide-pill, .op-empty-dash-btn, .op-dash-tooltip")) {
+            for (const el of doc.querySelectorAll(".op-horizon-css, .op-sidebar-glide-pill, .op-empty-dash-btn, .op-dash-tooltip, .op-start-surface")) {
               el.remove();
+            }
+            for (const el of doc.querySelectorAll(".op-has-start-surface")) {
+              el.classList.remove("op-has-start-surface");
             }
             if (doc.body) {
               doc.body.classList.remove(...MANAGED_BODY_CLASSES);
