@@ -33,12 +33,43 @@ export interface StartRediscoverPick {
   words: number;
 }
 
+export interface StartHeatmapCell {
+  dateStr: string;
+  count: number;
+  level: 0 | 1 | 2 | 3 | 4;
+  col: number;
+  row: number;
+  monthIndex: number | null;
+}
+
+export interface StartCalendarGrid {
+  weeks: number;
+  cols: number;
+  activeDays: number;
+  cells: StartHeatmapCell[];
+}
+
+export interface StartRhythmSnapshot {
+  weeklyWords: number;
+  linkedRate: number;
+  totalWords: number;
+  newArrivals7d: number;
+  heatmap: ReadonlyArray<readonly [string, number]>;
+}
+
 export interface StartPageModel {
   period: StartGreetingPeriod;
   totalNotes: number;
   streakDays: number;
   recentDrafts: StartDraftItem[];
   rediscoverPool: StartRediscoverPick[];
+  rhythm: {
+    weeklyWords: number;
+    linkedRate: number;
+    totalWords: number;
+    newArrivals7d: number;
+    calendar: StartCalendarGrid;
+  };
 }
 
 const MINUTE_MS = 60_000;
@@ -276,9 +307,97 @@ function compareByActiveDesc(a: StartNoteCandidate, b: StartNoteCandidate): numb
   return a.path.localeCompare(b.path);
 }
 
+export function formatCompactStartWords(words: number): string {
+  const safe = Number.isFinite(words) ? Math.max(0, Math.round(words)) : 0;
+  if (safe >= 1_000_000) {
+    return `${(safe / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  }
+  if (safe >= 10_000) {
+    return `${Math.round(safe / 1_000)}K`;
+  }
+  return safe.toLocaleString('en-US');
+}
+
+export function sliceRecentHeatmap(
+  entries: ReadonlyArray<readonly [string, number]>,
+  weeks = 28
+): StartCalendarGrid {
+  const safeWeeks = Number.isFinite(weeks) ? Math.max(4, Math.min(52, Math.floor(weeks))) : 28;
+  const maxDays = safeWeeks * 7;
+  const sliced = entries.length > maxDays ? entries.slice(entries.length - maxDays) : entries.slice();
+  if (sliced.length === 0) {
+    return { weeks: safeWeeks, cols: safeWeeks, activeDays: 0, cells: [] };
+  }
+
+  const firstDate = new Date(`${sliced[0][0]}T00:00:00`);
+  const startOffset = Number.isNaN(firstDate.getTime()) ? 0 : (firstDate.getDay() + 6) % 7;
+
+  const nonZero = sliced
+    .map((item) => (Number.isFinite(item[1]) ? Math.max(0, item[1]) : 0))
+    .filter((v) => v > 0)
+    .sort((a, b) => a - b);
+  const maxVal = nonZero.length
+    ? Math.max(1, nonZero[Math.min(nonZero.length - 1, Math.floor(nonZero.length * 0.92))])
+    : 1;
+
+  const cells: StartHeatmapCell[] = [];
+  let activeDays = 0;
+  let lastMonth = -1;
+  let maxCol = 0;
+
+  for (let i = 0; i < sliced.length; i += 1) {
+    const [dateStr, rawCount] = sliced[i];
+    const count = Number.isFinite(rawCount) ? Math.max(0, Math.round(rawCount)) : 0;
+    if (count > 0) {
+      activeDays += 1;
+    }
+
+    const idx = i + startOffset;
+    const col = Math.floor(idx / 7);
+    const row = idx % 7;
+    if (col > maxCol) {
+      maxCol = col;
+    }
+
+    let monthIndex: number | null = null;
+    const dt = new Date(`${dateStr}T00:00:00`);
+    if (!Number.isNaN(dt.getTime())) {
+      const m = dt.getMonth();
+      if (row === 0 && m !== lastMonth) {
+        lastMonth = m;
+        monthIndex = m;
+      }
+    }
+
+    let level: 0 | 1 | 2 | 3 | 4 = 0;
+    if (count > 0) {
+      const ratio = Math.min(1, count / maxVal);
+      if (ratio > 0.75) level = 4;
+      else if (ratio > 0.45) level = 3;
+      else if (ratio > 0.2) level = 2;
+      else level = 1;
+    }
+
+    cells.push({ dateStr, count, level, col, row, monthIndex });
+  }
+
+  return {
+    weeks: safeWeeks,
+    cols: Math.max(1, maxCol + 1),
+    activeDays,
+    cells
+  };
+}
+
 export function buildStartPageModel(
   records: readonly StartNoteCandidate[],
-  opts: { now: number; lang: StartLanguage; streakDays: number }
+  opts: {
+    now: number;
+    lang: StartLanguage;
+    streakDays: number;
+    rhythm?: StartRhythmSnapshot;
+    calendarWeeks?: number;
+  }
 ): StartPageModel {
   const nowDate = new Date(opts.now);
   const period = resolveGreetingPeriod(nowDate.getHours());
@@ -372,11 +491,26 @@ export function buildStartPageModel(
 
   const rediscoverPool = [...sortedAnniversaries, ...orderedRegulars].slice(0, MAX_REDISCOVER_POOL);
 
+  const rawRhythm = opts.rhythm;
+  const calendar = sliceRecentHeatmap(rawRhythm?.heatmap ?? [], opts.calendarWeeks ?? 28);
+  const totalWordsFallback = records.reduce((sum, r) => sum + Math.max(0, r.words || 0), 0);
+  const linkedFallback =
+    records.length > 0
+      ? Math.round((records.filter((r) => r.outLinks + r.inLinks > 0).length / records.length) * 100)
+      : 0;
+
   return {
     period,
     totalNotes: records.length,
     streakDays,
     recentDrafts,
-    rediscoverPool
+    rediscoverPool,
+    rhythm: {
+      weeklyWords: Math.max(0, Math.round(rawRhythm?.weeklyWords ?? 0)),
+      linkedRate: Math.max(0, Math.min(100, Math.round(rawRhythm?.linkedRate ?? linkedFallback))),
+      totalWords: Math.max(0, Math.round(rawRhythm?.totalWords ?? totalWordsFallback)),
+      newArrivals7d: Math.max(0, Math.round(rawRhythm?.newArrivals7d ?? 0)),
+      calendar
+    }
   };
 }

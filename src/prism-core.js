@@ -4146,7 +4146,14 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     }));
     return {
       records,
-      streakDays: (computed && computed.writing && computed.writing.currentStreak) || 0
+      streakDays: (computed && computed.writing && computed.writing.currentStreak) || 0,
+      rhythm: {
+        weeklyWords: (computed && computed.writing && computed.writing.weeklyWords) || 0,
+        linkedRate: (computed && computed.metrics && computed.metrics.linkedRate) || 0,
+        totalWords: (computed && computed.metrics && computed.metrics.totalWords) || 0,
+        newArrivals7d: (computed && computed.orbit && computed.orbit.newArrivals7d) || 0,
+        heatmap: (computed && computed.heatmap) || []
+      }
     };
   }
 

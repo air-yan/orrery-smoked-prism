@@ -9039,6 +9039,69 @@ function compareByActiveDesc(a, b) {
   }
   return a.path.localeCompare(b.path);
 }
+function formatCompactStartWords(words) {
+  const safe = Number.isFinite(words) ? Math.max(0, Math.round(words)) : 0;
+  if (safe >= 1e6) {
+    return `${(safe / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
+  }
+  if (safe >= 1e4) {
+    return `${Math.round(safe / 1e3)}K`;
+  }
+  return safe.toLocaleString("en-US");
+}
+function sliceRecentHeatmap(entries, weeks = 28) {
+  const safeWeeks = Number.isFinite(weeks) ? Math.max(4, Math.min(52, Math.floor(weeks))) : 28;
+  const maxDays = safeWeeks * 7;
+  const sliced = entries.length > maxDays ? entries.slice(entries.length - maxDays) : entries.slice();
+  if (sliced.length === 0) {
+    return { weeks: safeWeeks, cols: safeWeeks, activeDays: 0, cells: [] };
+  }
+  const firstDate = /* @__PURE__ */ new Date(`${sliced[0][0]}T00:00:00`);
+  const startOffset = Number.isNaN(firstDate.getTime()) ? 0 : (firstDate.getDay() + 6) % 7;
+  const nonZero = sliced.map((item) => Number.isFinite(item[1]) ? Math.max(0, item[1]) : 0).filter((v) => v > 0).sort((a, b) => a - b);
+  const maxVal = nonZero.length ? Math.max(1, nonZero[Math.min(nonZero.length - 1, Math.floor(nonZero.length * 0.92))]) : 1;
+  const cells = [];
+  let activeDays = 0;
+  let lastMonth = -1;
+  let maxCol = 0;
+  for (let i = 0; i < sliced.length; i += 1) {
+    const [dateStr, rawCount] = sliced[i];
+    const count = Number.isFinite(rawCount) ? Math.max(0, Math.round(rawCount)) : 0;
+    if (count > 0) {
+      activeDays += 1;
+    }
+    const idx = i + startOffset;
+    const col = Math.floor(idx / 7);
+    const row = idx % 7;
+    if (col > maxCol) {
+      maxCol = col;
+    }
+    let monthIndex = null;
+    const dt = /* @__PURE__ */ new Date(`${dateStr}T00:00:00`);
+    if (!Number.isNaN(dt.getTime())) {
+      const m = dt.getMonth();
+      if (row === 0 && m !== lastMonth) {
+        lastMonth = m;
+        monthIndex = m;
+      }
+    }
+    let level = 0;
+    if (count > 0) {
+      const ratio = Math.min(1, count / maxVal);
+      if (ratio > 0.75) level = 4;
+      else if (ratio > 0.45) level = 3;
+      else if (ratio > 0.2) level = 2;
+      else level = 1;
+    }
+    cells.push({ dateStr, count, level, col, row, monthIndex });
+  }
+  return {
+    weeks: safeWeeks,
+    cols: Math.max(1, maxCol + 1),
+    activeDays,
+    cells
+  };
+}
 function buildStartPageModel(records, opts) {
   const nowDate = new Date(opts.now);
   const period = resolveGreetingPeriod(nowDate.getHours());
@@ -9117,12 +9180,23 @@ function buildStartPageModel(records, opts) {
     ...seededShuffle(fallbackSmall, rng)
   ].map(toRegularPick);
   const rediscoverPool = [...sortedAnniversaries, ...orderedRegulars].slice(0, MAX_REDISCOVER_POOL);
+  const rawRhythm = opts.rhythm;
+  const calendar = sliceRecentHeatmap(rawRhythm?.heatmap ?? [], opts.calendarWeeks ?? 28);
+  const totalWordsFallback = records.reduce((sum, r) => sum + Math.max(0, r.words || 0), 0);
+  const linkedFallback = records.length > 0 ? Math.round(records.filter((r) => r.outLinks + r.inLinks > 0).length / records.length * 100) : 0;
   return {
     period,
     totalNotes: records.length,
     streakDays,
     recentDrafts,
-    rediscoverPool
+    rediscoverPool,
+    rhythm: {
+      weeklyWords: Math.max(0, Math.round(rawRhythm?.weeklyWords ?? 0)),
+      linkedRate: Math.max(0, Math.min(100, Math.round(rawRhythm?.linkedRate ?? linkedFallback))),
+      totalWords: Math.max(0, Math.round(rawRhythm?.totalWords ?? totalWordsFallback)),
+      newArrivals7d: Math.max(0, Math.round(rawRhythm?.newArrivals7d ?? 0)),
+      calendar
+    }
   };
 }
 var MINUTE_MS, DAY_MS, REDISCOVER_MIN_AGE_DAYS, REDISCOVER_MIN_WORDS, MAX_REDISCOVER_POOL, MAX_RECENT_DRAFTS;
@@ -9175,7 +9249,20 @@ var init_copy2 = __esm({
         emptyRediscoverDesc: "多写几篇笔记后，这里会每天为你翻出一张值得重读的旧卡片。",
         portalDashboard: "打开看板",
         portalAstrolabe: "知识星盘",
-        portalPostcard: "导出明信片"
+        portalPostcard: "导出明信片",
+        rhythmTitle: "近半年创作日历",
+        rhythmTitleMobile: "近期创作日历",
+        metricWeeklyWords: "本周字",
+        metricLinkedRate: "已建链",
+        metricTotalWords: "总字数",
+        metricNew7d: "近 7 天",
+        rhythmFooter: (weeks, activeDays) => `近 ${weeks} 周活跃 ${activeDays} 天 · 点击查看完整写作节奏`,
+        rhythmLess: "少",
+        rhythmMore: "多",
+        rhythmCellTip: (dateStr, count) => `${dateStr} · ${count.toLocaleString()} 篇`,
+        rhythmMonths: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
+        rhythmDows: ["一", "三", "五"],
+        rhythmOpenAriaLabel: "打开写作节奏看板"
       },
       en: {
         greetings: {
@@ -9208,7 +9295,20 @@ var init_copy2 = __esm({
         emptyRediscoverDesc: "Write a few more notes and a past note will surface here each day.",
         portalDashboard: "Open dashboard",
         portalAstrolabe: "Knowledge Astrolabe",
-        portalPostcard: "Export postcard"
+        portalPostcard: "Export postcard",
+        rhythmTitle: "Recent writing calendar",
+        rhythmTitleMobile: "Writing calendar",
+        metricWeeklyWords: "this wk",
+        metricLinkedRate: "linked",
+        metricTotalWords: "words",
+        metricNew7d: "7d new",
+        rhythmFooter: (weeks, activeDays) => `Active ${activeDays} days in ${weeks} weeks · Open writing dashboard`,
+        rhythmLess: "Less",
+        rhythmMore: "More",
+        rhythmCellTip: (dateStr, count) => `${dateStr} · ${count.toLocaleString()} ${count === 1 ? "note" : "notes"}`,
+        rhythmMonths: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        rhythmDows: ["M", "W", "F"],
+        rhythmOpenAriaLabel: "Open writing dashboard"
       }
     };
   }
@@ -9536,6 +9636,135 @@ function renderSurfaceContent(containerEl, state, app, host, model, lang, surfac
     }
     showPick(0);
   }
+  const rhythmCard = wrap.createDiv({ cls: "op-start-rhythm-card op-start-prism-card" });
+  if (isLoading) {
+    rhythmCard.createDiv({ cls: "op-start-skeleton-rhythm" });
+  } else if (model.totalNotes > 0 && model.rhythm.calendar.cells.length > 0) {
+    const rhythmHead = rhythmCard.createDiv({ cls: "op-start-rhythm-head" });
+    const rhythmTitle = rhythmHead.createSpan({ cls: "op-start-card-label" });
+    rhythmTitle.appendChild(
+      createIconSvg2(doc, 13, 1.9, [
+        ["rect", { x: 3, y: 4, width: 18, height: 18, rx: 2 }],
+        ["line", { x1: 16, y1: 2, x2: 16, y2: 6 }],
+        ["line", { x1: 8, y1: 2, x2: 8, y2: 6 }],
+        ["line", { x1: 3, y1: 10, x2: 21, y2: 10 }]
+      ])
+    );
+    rhythmTitle.createSpan({ text: import_obsidian5.Platform.isMobile ? t.rhythmTitleMobile : t.rhythmTitle });
+    const metricsRow = rhythmHead.createDiv({ cls: "op-start-rhythm-metrics" });
+    const metricItems = [
+      [formatCompactStartWords(model.rhythm.weeklyWords), t.metricWeeklyWords],
+      [`${model.rhythm.linkedRate}%`, t.metricLinkedRate],
+      [formatCompactStartWords(model.rhythm.totalWords), t.metricTotalWords],
+      [`+${model.rhythm.newArrivals7d.toLocaleString("en-US")}`, t.metricNew7d]
+    ];
+    metricItems.forEach(([val, lbl], idx) => {
+      if (idx > 0) {
+        metricsRow.createSpan({ cls: "op-start-rm-sep", attr: { "aria-hidden": "true" } });
+      }
+      const item = metricsRow.createSpan({ cls: "op-start-rm-item" });
+      item.createSpan({ cls: "op-start-rm-val", text: val });
+      item.createSpan({ cls: "op-start-rm-lbl", text: lbl });
+    });
+    const cal = model.rhythm.calendar;
+    const cellSize = import_obsidian5.Platform.isMobile ? 16 : 16.5;
+    const cellGap = import_obsidian5.Platform.isMobile ? 4 : 4;
+    const pitch = cellSize + cellGap;
+    const ox = 20;
+    const oy = 16;
+    const svgW = ox + cal.cols * pitch + 2;
+    const svgH = oy + 7 * pitch + 2;
+    const svgChildren = [];
+    const dowRows = [
+      [0, 0],
+      [2, 1],
+      [4, 2]
+    ];
+    for (const [rowIdx, labelIdx] of dowRows) {
+      const dowText = createSvgElement2(doc, "text", {
+        x: 13,
+        y: (oy + rowIdx * pitch + cellSize * 0.78).toFixed(1),
+        "text-anchor": "end",
+        class: "op-start-hm-axis"
+      });
+      dowText.textContent = t.rhythmDows[labelIdx];
+      svgChildren.push(dowText);
+    }
+    for (const cell of cal.cells) {
+      const cx = (ox + cell.col * pitch).toFixed(1);
+      const cy = (oy + cell.row * pitch).toFixed(1);
+      if (cell.monthIndex !== null) {
+        const mLabel = t.rhythmMonths[cell.monthIndex] ?? String(cell.monthIndex + 1);
+        const mText = createSvgElement2(doc, "text", {
+          x: cx,
+          y: 10.5,
+          class: "op-start-hm-axis"
+        });
+        mText.textContent = mLabel;
+        svgChildren.push(mText);
+      }
+      svgChildren.push(
+        createSvgElement2(doc, "rect", {
+          x: cx,
+          y: cy,
+          width: cellSize,
+          height: cellSize,
+          rx: 3.5,
+          class: `op-start-hm-cell is-lv-${cell.level}`,
+          "data-op-hm-tip": t.rhythmCellTip(cell.dateStr, cell.count)
+        })
+      );
+    }
+    const hmWrap = rhythmCard.createDiv({ cls: "op-start-hm-wrap" });
+    const hmSvg = createSvgElement2(
+      doc,
+      "svg",
+      {
+        class: "op-start-hm-svg",
+        viewBox: `0 0 ${svgW.toFixed(0)} ${svgH.toFixed(0)}`,
+        role: "img",
+        "aria-label": t.rhythmTitle
+      },
+      svgChildren
+    );
+    hmWrap.appendChild(hmSvg);
+    const hmTip = root.createDiv({ cls: "op-start-hm-tip", attr: { "aria-hidden": "true" } });
+    hmWrap.addEventListener("pointermove", (evt) => {
+      if (evt.pointerType === "touch") return;
+      const target = evt.target;
+      const tipAttr = target && typeof target.getAttribute === "function" ? target.getAttribute("data-op-hm-tip") : null;
+      if (!tipAttr) {
+        hmTip.removeClass("is-visible");
+        return;
+      }
+      const rootRect = root.getBoundingClientRect();
+      const left = Math.max(12, Math.min(rootRect.width - 170, evt.clientX - rootRect.left + 12));
+      const top = Math.max(10, evt.clientY - rootRect.top - 34);
+      hmTip.setText(tipAttr);
+      hmTip.setCssProps({ left: `${left.toFixed(0)}px`, top: `${top.toFixed(0)}px` });
+      hmTip.addClass("is-visible");
+    });
+    hmWrap.addEventListener("pointerleave", () => {
+      hmTip.removeClass("is-visible");
+    });
+    const rhythmFoot = rhythmCard.createDiv({ cls: "op-start-rhythm-foot" });
+    const footBtn = rhythmFoot.createEl("button", {
+      cls: "op-start-rhythm-link",
+      text: t.rhythmFooter(cal.weeks, cal.activeDays),
+      attr: { type: "button", "aria-label": t.rhythmOpenAriaLabel }
+    });
+    footBtn.addEventListener("click", () => {
+      void host.activateDashboard("writing");
+    });
+    const legend = rhythmFoot.createDiv({ cls: "op-start-hm-legend", attr: { "aria-hidden": "true" } });
+    legend.createSpan({ text: t.rhythmLess });
+    for (const lv of [0, 1, 2, 3, 4]) {
+      legend.createSpan({ cls: `op-start-hm-dot is-lv-${lv}` });
+    }
+    legend.createSpan({ text: t.rhythmMore });
+  } else {
+    rhythmCard.remove();
+  }
   const portals = wrap.createDiv({ cls: "op-start-portals" });
   const dashboardBtn = portals.createEl("button", {
     cls: "op-start-portal-pill",
@@ -9614,7 +9843,9 @@ function mountStartSurface(containerEl, app, host, forceRefresh = false) {
     const model = buildStartPageModel(snapshot.records, {
       now: Date.now(),
       lang: nextLang,
-      streakDays: snapshot.streakDays
+      streakDays: snapshot.streakDays,
+      rhythm: snapshot.rhythm,
+      calendarWeeks: import_obsidian5.Platform.isMobile ? 16 : 28
     });
     renderSurfaceContent(containerEl, state, app, host, model, nextLang, currentGen, false);
   }).catch(() => {
@@ -9658,10 +9889,12 @@ __export(start_exports, {
   START_COPY: () => START_COPY,
   buildStartPageModel: () => buildStartPageModel,
   extractCleanExcerpt: () => extractCleanExcerpt,
+  formatCompactStartWords: () => formatCompactStartWords,
   formatRelativeTime: () => formatRelativeTime,
   mountStartSurface: () => mountStartSurface,
   normalizeEmptyTabMode: () => normalizeEmptyTabMode,
   resolveGreetingPeriod: () => resolveGreetingPeriod,
+  sliceRecentHeatmap: () => sliceRecentHeatmap,
   unmountStartSurface: () => unmountStartSurface
 });
 var init_start = __esm({
@@ -15077,7 +15310,14 @@ void main() {
           }));
           return {
             records,
-            streakDays: computed && computed.writing && computed.writing.currentStreak || 0
+            streakDays: computed && computed.writing && computed.writing.currentStreak || 0,
+            rhythm: {
+              weeklyWords: computed && computed.writing && computed.writing.weeklyWords || 0,
+              linkedRate: computed && computed.metrics && computed.metrics.linkedRate || 0,
+              totalWords: computed && computed.metrics && computed.metrics.totalWords || 0,
+              newArrivals7d: computed && computed.orbit && computed.orbit.newArrivals7d || 0,
+              heatmap: computed && computed.heatmap || []
+            }
           };
         }
         async getPostcardSceneData(lang) {

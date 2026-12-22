@@ -306,6 +306,40 @@ describe('buildStartPageModel', () => {
   });
 });
 
+describe('sliceRecentHeatmap and formatCompactStartWords', () => {
+  it('slices the latest N weeks, aligns columns to Monday, and quantizes 0..4 levels safely', () => {
+    const start = new Date(2026, 0, 1).getTime();
+    const entries = Array.from({ length: 365 }, (_, i) => {
+      const d = new Date(start + i * 86_400_000);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return [key, i % 5 === 0 ? 0 : (i % 7) + 1];
+    });
+
+    const grid28 = mod.sliceRecentHeatmap(entries, 28);
+    assert.equal(grid28.weeks, 28);
+    assert.equal(grid28.cells.length, 28 * 7);
+    assert.ok(grid28.cols >= 28 && grid28.cols <= 29);
+    assert.ok(grid28.activeDays > 100);
+    for (const cell of grid28.cells) {
+      assert.ok(cell.row >= 0 && cell.row <= 6);
+      assert.ok(cell.level >= 0 && cell.level <= 4);
+      if (cell.count === 0) assert.equal(cell.level, 0);
+      else assert.ok(cell.level >= 1);
+    }
+
+    const emptyGrid = mod.sliceRecentHeatmap([], 28);
+    assert.equal(emptyGrid.activeDays, 0);
+    assert.equal(emptyGrid.cells.length, 0);
+  });
+
+  it('formats compact word counts accurately', () => {
+    assert.equal(mod.formatCompactStartWords(6420), '6,420');
+    assert.equal(mod.formatCompactStartWords(428000), '428K');
+    assert.equal(mod.formatCompactStartWords(1250000), '1.3M');
+    assert.equal(mod.formatCompactStartWords(-10), '0');
+  });
+});
+
 describe('START_COPY', () => {
   it('provides complete bilingual copy strings and formatters', () => {
     for (const lang of ['zh', 'en']) {

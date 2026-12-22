@@ -3,11 +3,13 @@ import { START_COPY, type StartCopy } from './copy';
 import {
   buildStartPageModel,
   extractCleanExcerpt,
+  formatCompactStartWords,
   type EmptyTabMode,
   type StartLanguage,
   type StartNoteCandidate,
   type StartPageModel,
-  type StartRediscoverPick
+  type StartRediscoverPick,
+  type StartRhythmSnapshot
 } from './start-model';
 
 export interface StartSurfaceHostPlugin {
@@ -18,6 +20,7 @@ export interface StartSurfaceHostPlugin {
   getStartSnapshot(): Promise<{
     records: StartNoteCandidate[];
     streakDays: number;
+    rhythm?: StartRhythmSnapshot;
   }>;
   activateDashboard(tab?: string): Promise<void>;
   activateCosmos(): Promise<void>;
@@ -426,6 +429,148 @@ function renderSurfaceContent(
     showPick(0);
   }
 
+  // Bottom C1 Rhythm & Inline Metrics Card.
+  const rhythmCard = wrap.createDiv({ cls: 'op-start-rhythm-card op-start-prism-card' });
+  if (isLoading) {
+    rhythmCard.createDiv({ cls: 'op-start-skeleton-rhythm' });
+  } else if (model.totalNotes > 0 && model.rhythm.calendar.cells.length > 0) {
+    const rhythmHead = rhythmCard.createDiv({ cls: 'op-start-rhythm-head' });
+    const rhythmTitle = rhythmHead.createSpan({ cls: 'op-start-card-label' });
+    rhythmTitle.appendChild(
+      createIconSvg(doc, 13, 1.9, [
+        ['rect', { x: 3, y: 4, width: 18, height: 18, rx: 2 }],
+        ['line', { x1: 16, y1: 2, x2: 16, y2: 6 }],
+        ['line', { x1: 8, y1: 2, x2: 8, y2: 6 }],
+        ['line', { x1: 3, y1: 10, x2: 21, y2: 10 }]
+      ])
+    );
+    rhythmTitle.createSpan({ text: Platform.isMobile ? t.rhythmTitleMobile : t.rhythmTitle });
+
+    const metricsRow = rhythmHead.createDiv({ cls: 'op-start-rhythm-metrics' });
+    const metricItems: Array<[string, string]> = [
+      [formatCompactStartWords(model.rhythm.weeklyWords), t.metricWeeklyWords],
+      [`${model.rhythm.linkedRate}%`, t.metricLinkedRate],
+      [formatCompactStartWords(model.rhythm.totalWords), t.metricTotalWords],
+      [`+${model.rhythm.newArrivals7d.toLocaleString('en-US')}`, t.metricNew7d]
+    ];
+    metricItems.forEach(([val, lbl], idx) => {
+      if (idx > 0) {
+        metricsRow.createSpan({ cls: 'op-start-rm-sep', attr: { 'aria-hidden': 'true' } });
+      }
+      const item = metricsRow.createSpan({ cls: 'op-start-rm-item' });
+      item.createSpan({ cls: 'op-start-rm-val', text: val });
+      item.createSpan({ cls: 'op-start-rm-lbl', text: lbl });
+    });
+
+    const cal = model.rhythm.calendar;
+    const cellSize = Platform.isMobile ? 16 : 16.5;
+    const cellGap = Platform.isMobile ? 4 : 4;
+    const pitch = cellSize + cellGap;
+    const ox = 20;
+    const oy = 16;
+    const svgW = ox + cal.cols * pitch + 2;
+    const svgH = oy + 7 * pitch + 2;
+
+    const svgChildren: SVGElement[] = [];
+    const dowRows: readonly [number, number][] = [
+      [0, 0],
+      [2, 1],
+      [4, 2]
+    ];
+    for (const [rowIdx, labelIdx] of dowRows) {
+      const dowText = createSvgElement(doc, 'text', {
+        x: 13,
+        y: (oy + rowIdx * pitch + cellSize * 0.78).toFixed(1),
+        'text-anchor': 'end',
+        class: 'op-start-hm-axis'
+      });
+      dowText.textContent = t.rhythmDows[labelIdx];
+      svgChildren.push(dowText);
+    }
+
+    for (const cell of cal.cells) {
+      const cx = (ox + cell.col * pitch).toFixed(1);
+      const cy = (oy + cell.row * pitch).toFixed(1);
+      if (cell.monthIndex !== null) {
+        const mLabel = t.rhythmMonths[cell.monthIndex] ?? String(cell.monthIndex + 1);
+        const mText = createSvgElement(doc, 'text', {
+          x: cx,
+          y: 10.5,
+          class: 'op-start-hm-axis'
+        });
+        mText.textContent = mLabel;
+        svgChildren.push(mText);
+      }
+      svgChildren.push(
+        createSvgElement(doc, 'rect', {
+          x: cx,
+          y: cy,
+          width: cellSize,
+          height: cellSize,
+          rx: 3.5,
+          class: `op-start-hm-cell is-lv-${cell.level}`,
+          'data-op-hm-tip': t.rhythmCellTip(cell.dateStr, cell.count)
+        })
+      );
+    }
+
+    const hmWrap = rhythmCard.createDiv({ cls: 'op-start-hm-wrap' });
+    const hmSvg = createSvgElement(
+      doc,
+      'svg',
+      {
+        class: 'op-start-hm-svg',
+        viewBox: `0 0 ${svgW.toFixed(0)} ${svgH.toFixed(0)}`,
+        role: 'img',
+        'aria-label': t.rhythmTitle
+      },
+      svgChildren
+    );
+    hmWrap.appendChild(hmSvg);
+
+    const hmTip = root.createDiv({ cls: 'op-start-hm-tip', attr: { 'aria-hidden': 'true' } });
+    hmWrap.addEventListener('pointermove', (evt: PointerEvent) => {
+      if (evt.pointerType === 'touch') return;
+      const target = evt.target;
+      const tipAttr =
+        target && typeof (target as Element).getAttribute === 'function'
+          ? (target as Element).getAttribute('data-op-hm-tip')
+          : null;
+      if (!tipAttr) {
+        hmTip.removeClass('is-visible');
+        return;
+      }
+      const rootRect = root.getBoundingClientRect();
+      const left = Math.max(12, Math.min(rootRect.width - 170, evt.clientX - rootRect.left + 12));
+      const top = Math.max(10, evt.clientY - rootRect.top - 34);
+      hmTip.setText(tipAttr);
+      hmTip.setCssProps({ left: `${left.toFixed(0)}px`, top: `${top.toFixed(0)}px` });
+      hmTip.addClass('is-visible');
+    });
+    hmWrap.addEventListener('pointerleave', () => {
+      hmTip.removeClass('is-visible');
+    });
+
+    const rhythmFoot = rhythmCard.createDiv({ cls: 'op-start-rhythm-foot' });
+    const footBtn = rhythmFoot.createEl('button', {
+      cls: 'op-start-rhythm-link',
+      text: t.rhythmFooter(cal.weeks, cal.activeDays),
+      attr: { type: 'button', 'aria-label': t.rhythmOpenAriaLabel }
+    });
+    footBtn.addEventListener('click', () => {
+      void host.activateDashboard('writing');
+    });
+
+    const legend = rhythmFoot.createDiv({ cls: 'op-start-hm-legend', attr: { 'aria-hidden': 'true' } });
+    legend.createSpan({ text: t.rhythmLess });
+    for (const lv of [0, 1, 2, 3, 4]) {
+      legend.createSpan({ cls: `op-start-hm-dot is-lv-${lv}` });
+    }
+    legend.createSpan({ text: t.rhythmMore });
+  } else {
+    rhythmCard.remove();
+  }
+
   // Bottom portal pills.
   const portals = wrap.createDiv({ cls: 'op-start-portals' });
 
@@ -519,7 +664,9 @@ export function mountStartSurface(
       const model = buildStartPageModel(snapshot.records, {
         now: Date.now(),
         lang: nextLang,
-        streakDays: snapshot.streakDays
+        streakDays: snapshot.streakDays,
+        rhythm: snapshot.rhythm,
+        calendarWeeks: Platform.isMobile ? 16 : 28
       });
       renderSurfaceContent(containerEl, state, app, host, model, nextLang, currentGen, false);
     })

@@ -27,6 +27,19 @@ export interface StartCopy {
   portalDashboard: string;
   portalAstrolabe: string;
   portalPostcard: string;
+  rhythmTitle: string;
+  rhythmTitleMobile: string;
+  metricWeeklyWords: string;
+  metricLinkedRate: string;
+  metricTotalWords: string;
+  metricNew7d: string;
+  rhythmFooter: (weeks: number, activeDays: number) => string;
+  rhythmLess: string;
+  rhythmMore: string;
+  rhythmCellTip: (dateStr: string, count: number) => string;
+  rhythmMonths: readonly string[];
+  rhythmDows: readonly [string, string, string];
+  rhythmOpenAriaLabel: string;
 }
 
 export const START_COPY: Record<StartLanguage, StartCopy> = {
@@ -61,7 +74,20 @@ export const START_COPY: Record<StartLanguage, StartCopy> = {
     emptyRediscoverDesc: '多写几篇笔记后，这里会每天为你翻出一张值得重读的旧卡片。',
     portalDashboard: '打开看板',
     portalAstrolabe: '知识星盘',
-    portalPostcard: '导出明信片'
+    portalPostcard: '导出明信片',
+    rhythmTitle: '近半年创作日历',
+    rhythmTitleMobile: '近期创作日历',
+    metricWeeklyWords: '本周字',
+    metricLinkedRate: '已建链',
+    metricTotalWords: '总字数',
+    metricNew7d: '近 7 天',
+    rhythmFooter: (weeks, activeDays) => `近 ${weeks} 周活跃 ${activeDays} 天 · 点击查看完整写作节奏`,
+    rhythmLess: '少',
+    rhythmMore: '多',
+    rhythmCellTip: (dateStr, count) => `${dateStr} · ${count.toLocaleString()} 篇`,
+    rhythmMonths: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+    rhythmDows: ['一', '三', '五'],
+    rhythmOpenAriaLabel: '打开写作节奏看板'
   },
   en: {
     greetings: {
@@ -94,6 +120,19 @@ export const START_COPY: Record<StartLanguage, StartCopy> = {
     emptyRediscoverDesc: 'Write a few more notes and a past note will surface here each day.',
     portalDashboard: 'Open dashboard',
     portalAstrolabe: 'Knowledge Astrolabe',
-    portalPostcard: 'Export postcard'
+    portalPostcard: 'Export postcard',
+    rhythmTitle: 'Recent writing calendar',
+    rhythmTitleMobile: 'Writing calendar',
+    metricWeeklyWords: 'this wk',
+    metricLinkedRate: 'linked',
+    metricTotalWords: 'words',
+    metricNew7d: '7d new',
+    rhythmFooter: (weeks, activeDays) => `Active ${activeDays} days in ${weeks} weeks · Open writing dashboard`,
+    rhythmLess: 'Less',
+    rhythmMore: 'More',
+    rhythmCellTip: (dateStr, count) => `${dateStr} · ${count.toLocaleString()} ${count === 1 ? 'note' : 'notes'}`,
+    rhythmMonths: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    rhythmDows: ['M', 'W', 'F'],
+    rhythmOpenAriaLabel: 'Open writing dashboard'
   }
 };
