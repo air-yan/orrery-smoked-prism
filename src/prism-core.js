@@ -5,7 +5,7 @@
  * Inspired by and adapted from:
  * - RMvdesi/obsidian-prism (GPL-3.0-only): https://github.com/RMvdesi/obsidian-prism
  * - 0DNANCY/agy-claude-style (MIT): https://github.com/0DNANCY/agy-claude-style
- * - Knowledge Orbit & Vault Analytics inspiration: Orrery Desktop (https://www.orrery-ai.com/)
+ * - Open source by the Orrery team (https://www.orrery-ai.com/)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -17,6 +17,24 @@ module.exports = (function () {
   const obsidian = require('obsidian');
   const ObsidianPlugin = obsidian.Plugin;
   const { PluginSettingTab, Setting, ItemView, Notice, Platform, getLanguage } = obsidian;
+  const {
+    ORRERY_COSMOS_VIEW_TYPE,
+    OrreryCosmosView,
+    createDefaultCosmosOrbitSettings,
+    normalizeCosmosOrbitSettings,
+    renderCosmosSettingsFold,
+    readObsidianVaultGraph,
+    buildCosmosDatasetFromNoteGraph
+  } = require('./cosmos/index');
+  const {
+    mountStartSurface,
+    unmountStartSurface,
+    normalizeEmptyTabMode
+  } = require('./start/index');
+  const {
+    OrreryPostcardModal,
+    buildPostcardSceneFromCosmos
+  } = require('./postcard/index');
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   function svgEl(doc, tag, attrs, children) {
@@ -64,7 +82,10 @@ const DEFAULT_SETTINGS = {
   language: 'auto',
   showDashboardRibbon: true,
   showDashboardEmptyAction: true,
-  dashboardDefaultTab: 'overview'
+  emptyTabMode: 'start-page',
+  dashboardDefaultTab: 'overview',
+  pureStandaloneMode: false,
+  cosmos: createDefaultCosmosOrbitSettings()
 };
 
 const MANAGED_BODY_CLASSES = [
@@ -88,10 +109,11 @@ const RIM_SELECTORS = [
   '.callout',
   '.search-input-container',
   '.op-dash-card',
-  '.op-stage-prism-card'
+  '.op-stage-prism-card',
+  '.op-start-prism-card'
 ].join(',');
 
-const DASHBOARD_RIM_SELECTOR = '.op-dash-card,.op-stage-prism-card';
+const DASHBOARD_RIM_SELECTOR = '.op-dash-card,.op-stage-prism-card,.op-start-prism-card';
 
 const PROXIMITY_PAD = 200;
 const FRAME_INTERVAL_ACTIVE_MS = 33;
@@ -2013,7 +2035,11 @@ const OrrerySvgCharts = {
 const DASH_COPY = {
   zh: {
     title: 'Orrery Dashboard',
-    subtitle: '知识轨道与本地洞察 · 灵感致谢 Orrery Desktop',
+    subtitle: '纯本地知识轨道与洞察 · Orrery 团队开源',
+    subtitleStandalone: '纯本地知识轨道与洞察 · 零联网离线运行',
+    openAstrolabe: '知识星盘',
+    openPostcard: '明信片',
+    openReceipt: '体检单',
     ctaDesktop: 'Orrery 官网',
     tabs: { overview: '总览', health: '健康度', writing: '写作节奏' },
     ranges: { all: '全部', '30d': '近 30 天', '90d': '近 90 天', '1y': '近 1 年' },
@@ -2088,12 +2114,17 @@ const DASH_COPY = {
     dow: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
     timelineTitle: '最近创作与更新（点击打开）',
     timelineEmpty: '当前筛选下暂无笔记记录',
-    footerLeft: 'Orrery Smoked Prism · 知识轨道与分析灵感致谢 Orrery Desktop',
+    footerLeft: 'Orrery Smoked Prism · 由 Orrery 团队开源 · 100% 本地运行',
+    footerLeftStandalone: 'Orrery Smoked Prism · 纯本地离线运行 · 零遥测零联网',
     months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
   },
   en: {
     title: 'Orrery Dashboard',
-    subtitle: 'Knowledge Orbit & local insights · Inspired by Orrery Desktop',
+    subtitle: 'Local knowledge orbit & insights · Open source by Orrery',
+    subtitleStandalone: 'Local knowledge orbit & insights · 100% offline',
+    openAstrolabe: 'Knowledge Astrolabe',
+    openPostcard: 'Postcard',
+    openReceipt: 'Checkup receipt',
     ctaDesktop: 'Orrery',
     tabs: { overview: 'Overview', health: 'Health', writing: 'Writing' },
     ranges: { all: 'All', '30d': '30D', '90d': '90D', '1y': '1Y' },
@@ -2168,7 +2199,8 @@ const DASH_COPY = {
     dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     timelineTitle: 'Recent activity timeline (click to open)',
     timelineEmpty: 'No notes match the current filter.',
-    footerLeft: 'Orrery Smoked Prism · Knowledge Orbit & analytics inspired by Orrery Desktop',
+    footerLeft: 'Orrery Smoked Prism · Open source by Orrery · 100% local',
+    footerLeftStandalone: 'Orrery Smoked Prism · 100% local & offline · Zero telemetry',
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   }
 };
@@ -2256,8 +2288,13 @@ const SETTINGS_COPY = {
     tabOpts: { overview: '总览', health: '健康度', writing: '写作节奏' },
     ribbonName: '左侧栏快捷图标',
     ribbonDesc: '在左侧工具栏显示入口（开关后重载生效）。',
-    emptyBtnName: '新标签页快捷按钮',
-    emptyBtnDesc: '在空白新标签页显示 Orrery Dashboard 入口。',
+    emptyBtnName: '新标签页首页',
+    emptyBtnDesc: '控制打开空白新标签页时展示星轨书桌、快捷按钮或原生空白页。',
+    emptyTabModeOpts: {
+      'start-page': '星轨书桌首页（推荐）',
+      'quick-button': '仅显示看板快捷按钮',
+      off: '保持默认空白页'
+    },
     ambientName: '棱镜光晕强度',
     ambientDesc: '调节环境氛围光与棱镜细边亮度。',
     ambientOpts: { full: '100% 饱满', med: '74% 适中', low: '42% 轻柔', off: '关闭' },
@@ -2274,8 +2311,12 @@ const SETTINGS_COPY = {
     motionDesc: '暂停呼吸与过渡动画，保持静止专注。',
     webglName: '实验性 WebGL2 着色器',
     webglDesc: '改用显卡实时绘制极光，不支持时自动回退。',
-    footerLeft: '个人开源插件 · 100% 本地运行',
-    footerLink: '灵感致谢 Orrery Desktop ↗'
+    pureStandaloneName: '纯净单机模式',
+    pureStandaloneDesc: '隐藏仪表盘、示例星海与设置页脚中的全部 Orrery Desktop 静态介绍链接。',
+    cosmosGroupTitle: '知识星盘与轨道',
+    footerLeft: '由 Orrery 团队开源 · 100% 免费纯本地离线',
+    footerLeftStandalone: '100% 免费纯本地离线运行 · 零遥测零联网',
+    footerLink: '了解 Orrery Desktop ↗'
   },
   en: {
     langName: 'Interface language',
@@ -2359,8 +2400,13 @@ const SETTINGS_COPY = {
     tabOpts: { overview: 'Overview', health: 'Health', writing: 'Writing' },
     ribbonName: 'Left ribbon icon',
     ribbonDesc: 'Show dashboard shortcut in the left ribbon (reload to apply).',
-    emptyBtnName: 'New tab quick button',
-    emptyBtnDesc: 'Show an Orrery dashboard button on empty tabs.',
+    emptyBtnName: 'New tab page',
+    emptyBtnDesc: 'Choose what appears when opening an empty tab.',
+    emptyTabModeOpts: {
+      'start-page': 'Astral desk start page (recommended)',
+      'quick-button': 'Quick dashboard button only',
+      off: 'Default empty tab'
+    },
     ambientName: 'Ambient & rim intensity',
     ambientDesc: 'Scale ambient glow and prismatic border brightness.',
     ambientOpts: { full: 'Full (100%)', med: 'Medium (74%)', low: 'Subtle (42%)', off: 'Off' },
@@ -2377,8 +2423,12 @@ const SETTINGS_COPY = {
     motionDesc: 'Pause animations and transitions for static minimalist focus.',
     webglName: 'Experimental WebGL2 shader',
     webglDesc: 'Hardware WebGL2 aurora with automatic CSS fallback.',
-    footerLeft: 'Independent open source · 100% local',
-    footerLink: 'Inspired by Orrery Desktop ↗'
+    pureStandaloneName: 'Pure standalone mode',
+    pureStandaloneDesc: 'Hide all static Orrery Desktop links across the dashboard, example galaxy, and settings footer.',
+    cosmosGroupTitle: 'Knowledge Astrolabe & orbits',
+    footerLeft: 'Open source by Orrery · 100% free & local',
+    footerLeftStandalone: '100% free, local & offline · Zero telemetry',
+    footerLink: 'Explore Orrery Desktop ↗'
   }
 };
 
@@ -2494,15 +2544,66 @@ class OrreryDashboardView extends ItemView {
         attr: { 'data-tip': t.dateModeTip }
       });
     }
-    titleWrap.createSpan({ cls: 'op-dash-sub', text: t.subtitle });
+    const pureStandalone = Boolean(this.plugin.pluginSettings.pureStandaloneMode);
+    titleWrap.createSpan({ cls: 'op-dash-sub', text: pureStandalone ? t.subtitleStandalone : t.subtitle });
 
     const actions = header.createDiv({ cls: 'op-dash-actions' });
-    const cta = actions.createEl('a', {
-      cls: 'op-dash-orrery-pill',
-      attr: { href: ORRERY_URL, target: '_blank', rel: 'noopener' }
+    if (!Platform.isMobile) {
+      const astrolabeBtn = actions.createEl('button', {
+        cls: 'op-dash-astrolabe-btn',
+        attr: { type: 'button', 'data-open-cosmos': '' }
+      });
+      astrolabeBtn.appendChild(
+        svgEl(doc, 'svg', {
+          width: 14,
+          height: 14,
+          viewBox: '0 0 24 24',
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': 2,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          'aria-hidden': 'true'
+        }, [
+          svgEl(doc, 'circle', { cx: 12, cy: 12, r: 3 }),
+          svgEl(doc, 'circle', { cx: 19, cy: 5, r: 2 }),
+          svgEl(doc, 'circle', { cx: 5, cy: 19, r: 2 }),
+          svgEl(doc, 'path', { d: 'M10.4 21.9a10 10 0 0 0 9.941-15.416' }),
+          svgEl(doc, 'path', { d: 'M13.5 2.1a10 10 0 0 0-9.841 15.416' })
+        ])
+      );
+      astrolabeBtn.createSpan({ text: t.openAstrolabe });
+    }
+    const postcardBtn = actions.createEl('button', {
+      cls: 'op-dash-astrolabe-btn op-dash-postcard-btn',
+      attr: { type: 'button', 'data-open-postcard': '' }
     });
-    cta.createSpan({ cls: 'op-dash-orrery-dot' });
-    cta.createSpan({ text: `${t.ctaDesktop} ↗` });
+    postcardBtn.appendChild(
+      svgEl(doc, 'svg', {
+        width: 14,
+        height: 14,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': 2,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true'
+      }, [
+        svgEl(doc, 'rect', { x: 3, y: 5, width: 18, height: 14, rx: 2 }),
+        svgEl(doc, 'circle', { cx: 8.5, cy: 10.5, r: 1.5 }),
+        svgEl(doc, 'polyline', { points: '21 15 16 10 5 21' })
+      ])
+    );
+    postcardBtn.createSpan({ text: t.openPostcard });
+    if (!pureStandalone) {
+      const cta = actions.createEl('a', {
+        cls: 'op-dash-orrery-pill',
+        attr: { href: ORRERY_URL, target: '_blank', rel: 'noopener' }
+      });
+      cta.createSpan({ cls: 'op-dash-orrery-dot' });
+      cta.createSpan({ text: `${t.ctaDesktop} ↗` });
+    }
 
     const toolbar = shell.createDiv({ cls: 'op-dash-toolbar' });
     const tabsEl = toolbar.createDiv({ cls: 'op-dash-tabs', attr: { role: 'tablist' } });
@@ -2706,7 +2807,13 @@ class OrreryDashboardView extends ItemView {
       scoreCard.appendChild(OrrerySvgCharts.renderMiniScoreRing(doc, score));
       const scoreBody = scoreCard.createDiv({ cls: 'op-dash-kpi-body' });
       scoreBody.createSpan({ cls: 'op-dash-kpi-label', text: t.healthScoreTitle });
-      scoreBody.createSpan({ cls: 'op-dash-score-badge', text: grade });
+      const scoreRow = scoreBody.createDiv({ cls: 'op-dash-score-meta-row' });
+      scoreRow.createSpan({ cls: 'op-dash-score-badge', text: grade });
+      scoreRow.createEl('button', {
+        cls: 'op-dash-receipt-chip',
+        text: `${t.openReceipt} ↗`,
+        attr: { type: 'button', 'data-open-receipt': '' }
+      });
 
       this._kpiCard(kpiRow, t.orphanRate, `${m.orphanRate}%`, `${m.islandNotes} ${t.orphanLabel}`, 'orphan');
       this._kpiCard(kpiRow, t.brokenLinks, opFmtNum(m.brokenLinkCount), t.links, 'broken');
@@ -2845,11 +2952,13 @@ class OrreryDashboardView extends ItemView {
     }
 
     const footer = shell.createEl('footer', { cls: 'op-dash-footer' });
-    footer.createSpan({ text: t.footerLeft });
-    footer.createEl('a', {
-      text: 'www.orrery-ai.com ↗',
-      attr: { href: ORRERY_URL, target: '_blank', rel: 'noopener' }
-    });
+    footer.createSpan({ text: pureStandalone ? t.footerLeftStandalone : t.footerLeft });
+    if (!pureStandalone) {
+      footer.createEl('a', {
+        text: 'www.orrery-ai.com ↗',
+        attr: { href: ORRERY_URL, target: '_blank', rel: 'noopener' }
+      });
+    }
 
     this._bindEvents(root);
   }
@@ -2950,6 +3059,27 @@ class OrreryDashboardView extends ItemView {
       });
     }
 
+    const cosmosBtn = root.querySelector('[data-open-cosmos]');
+    if (cosmosBtn) {
+      cosmosBtn.addEventListener('click', () => {
+        void this.plugin.activateCosmos();
+      });
+    }
+
+    const postcardBtn = root.querySelector('[data-open-postcard]');
+    if (postcardBtn) {
+      postcardBtn.addEventListener('click', () => {
+        this.plugin.openPostcardModal('dashboard');
+      });
+    }
+
+    const receiptBtn = root.querySelector('[data-open-receipt]');
+    if (receiptBtn) {
+      receiptBtn.addEventListener('click', () => {
+        this.plugin.openPostcardModal('receipt');
+      });
+    }
+
     const refreshBtn = root.querySelector('[data-dash-refresh]');
     if (refreshBtn) {
       refreshBtn.addEventListener('click', () => {
@@ -3044,7 +3174,7 @@ class SmokedPrismSettingTab extends PluginSettingTab {
     this._statusSubEl = null;
     this._opticsSummaryEl = null;
     this._dashSummaryEl = null;
-    this._openFolds = { optics: false, dash: false };
+    this._openFolds = { cosmos: false, optics: false, dash: false };
   }
 
   updateUiStatus() {
@@ -3088,14 +3218,44 @@ class SmokedPrismSettingTab extends PluginSettingTab {
     }
   }
 
-  display() {
-    const { containerEl } = this;
-    containerEl.empty();
+  _refreshSettingsTab() {
+    if (typeof this.update === 'function') {
+      this.update();
+    } else {
+      this._renderLegacySettings();
+    }
+  }
+
+  getControlValue(key) {
     const ps = this.plugin.pluginSettings;
-    const s = SETTINGS_COPY[opDetectLang(ps.language)];
+    if (key === 'emptyTabMode') {
+      return normalizeEmptyTabMode(ps.emptyTabMode, ps.showDashboardEmptyAction);
+    }
+    if (key === 'language') {
+      return ps.language || 'auto';
+    }
+    return ps[key];
+  }
 
-    const root = containerEl.createDiv({ cls: 'op-set-root' });
+  async setControlValue(key, value) {
+    const ps = this.plugin.pluginSettings;
+    if (key === 'emptyTabMode') {
+      ps.emptyTabMode = normalizeEmptyTabMode(value);
+      ps.showDashboardEmptyAction = ps.emptyTabMode !== 'off';
+    } else {
+      ps[key] = value;
+    }
+    await this.plugin.saveSettings();
+    this.updateUiStatus();
+    this._updateFoldSummaries();
+    if (key === 'language' || key === 'pureStandaloneMode') {
+      this.plugin.refreshOpenDashboards();
+      this.plugin.refreshOpenCosmosViews();
+      this._refreshSettingsTab();
+    }
+  }
 
+  _renderStudioCore(root, s, ps) {
     // Layer 1: Unified Hero Status & Primary Action Strip
     const hero = root.createDiv({ cls: 'op-set-hero' });
     const heroInfo = hero.createDiv({ cls: 'op-set-hero-info' });
@@ -3328,8 +3488,250 @@ class SmokedPrismSettingTab extends PluginSettingTab {
 
     addTypoColorRow(s.boldLabel, s.boldColorOpts, 'boldColorMode', 'boldColorCustom', '#F3C97A');
     addTypoColorRow(s.italicLabel, s.italicColorOpts, 'italicColorMode', 'italicColorCustom', '#C4A7F2');
+  }
 
-    // Layer 3: Progressive Disclosure — Collapsible Folds
+  _renderFooter(root, s, ps) {
+    const pureStandalone = Boolean(ps.pureStandaloneMode);
+    const footer = root.createDiv({ cls: 'op-set-footer' });
+    footer.createSpan({ text: pureStandalone ? s.footerLeftStandalone : s.footerLeft });
+    if (!pureStandalone) {
+      const linkEl = footer.createEl('a', {
+        text: s.footerLink,
+        href: ORRERY_URL
+      });
+      linkEl.setAttr('target', '_blank');
+      linkEl.setAttr('rel', 'noopener');
+    }
+  }
+
+  getSettingDefinitions() {
+    const ps = this.plugin.pluginSettings;
+    const s = SETTINGS_COPY[opDetectLang(ps.language)];
+
+    const opticsItems = [
+      {
+        id: 'ambient',
+        name: s.ambientName,
+        desc: s.ambientDesc,
+        control: {
+          type: 'dropdown',
+          key: 'ambient',
+          options: {
+            full: s.ambientOpts.full,
+            med: s.ambientOpts.med,
+            low: s.ambientOpts.low,
+            off: s.ambientOpts.off
+          }
+        }
+      },
+      {
+        id: 'enableRimLight',
+        name: s.rimName,
+        desc: s.rimDesc,
+        control: { type: 'toggle', key: 'enableRimLight' }
+      }
+    ];
+
+    if (!Platform.isMobile) {
+      opticsItems.push(
+        {
+          id: 'interactiveHorizon',
+          name: s.interHorizonName,
+          desc: s.interHorizonDesc,
+          control: { type: 'toggle', key: 'interactiveHorizon' }
+        },
+        {
+          id: 'enableSidebarGlide',
+          name: s.glideName,
+          desc: s.glideDesc,
+          control: { type: 'toggle', key: 'enableSidebarGlide' }
+        },
+        {
+          id: 'enableProgressHud',
+          name: s.hudName,
+          desc: s.hudDesc,
+          control: { type: 'toggle', key: 'enableProgressHud' }
+        }
+      );
+    }
+
+    opticsItems.push({
+      id: 'reducedMotion',
+      name: s.motionName,
+      desc: s.motionDesc,
+      control: { type: 'toggle', key: 'reducedMotion' }
+    });
+
+    if (!Platform.isMobile) {
+      opticsItems.push({
+        id: 'enableWebGL',
+        name: s.webglName,
+        desc: s.webglDesc,
+        control: { type: 'toggle', key: 'enableWebGL' }
+      });
+    }
+
+    return [
+      {
+        id: 'op-studio-core',
+        name: s.appearanceSection,
+        aliases: [
+          'palette', 'accent', 'horizon', 'aurora', 'corners', 'bold', 'italic', 'theme', 'optical',
+          '色板', '强调色', '极光', '圆角', '粗体', '斜体', '光学'
+        ],
+        render: (setting) => {
+          setting.settingEl.empty();
+          setting.settingEl.addClass('op-set-declarative-host');
+          const root = setting.settingEl.createDiv({ cls: 'op-set-root' });
+          this._renderStudioCore(root, s, ps);
+        }
+      },
+      {
+        type: 'group',
+        id: 'op-cosmos-group',
+        heading: s.cosmosGroupTitle,
+        items: [
+          {
+            id: 'op-cosmos-fold',
+            name: s.cosmosGroupTitle,
+            aliases: ['cosmos', 'astrolabe', 'para', 'orbit', 'wiki', '星盘', '轨道'],
+            render: (setting) => {
+              setting.settingEl.empty();
+              setting.settingEl.addClass('op-set-declarative-host');
+              const root = setting.settingEl.createDiv({ cls: 'op-set-root' });
+              const shouldFocusCosmos = Boolean(this.plugin._focusCosmosSettings);
+              if (shouldFocusCosmos) {
+                this.plugin._focusCosmosSettings = false;
+                this._openFolds.cosmos = true;
+              }
+              renderCosmosSettingsFold(
+                root,
+                this.app,
+                this.plugin,
+                opDetectLang(ps.language),
+                Boolean(this._openFolds.cosmos),
+                (isOpen) => {
+                  this._openFolds.cosmos = isOpen;
+                },
+                shouldFocusCosmos
+              );
+            }
+          }
+        ]
+      },
+      {
+        type: 'group',
+        id: 'op-optics-group',
+        heading: s.foldOpticsTitle,
+        items: opticsItems
+      },
+      {
+        type: 'group',
+        id: 'op-dash-group',
+        heading: s.foldDashTitle,
+        items: [
+          {
+            id: 'dashboardDefaultTab',
+            name: s.tabName,
+            desc: s.tabDesc,
+            control: {
+              type: 'dropdown',
+              key: 'dashboardDefaultTab',
+              options: {
+                overview: s.tabOpts.overview,
+                health: s.tabOpts.health,
+                writing: s.tabOpts.writing
+              }
+            }
+          },
+          {
+            id: 'showDashboardRibbon',
+            name: s.ribbonName,
+            desc: s.ribbonDesc,
+            control: { type: 'toggle', key: 'showDashboardRibbon' }
+          },
+          {
+            id: 'emptyTabMode',
+            name: s.emptyBtnName,
+            desc: s.emptyBtnDesc,
+            control: {
+              type: 'dropdown',
+              key: 'emptyTabMode',
+              options: {
+                'start-page': s.emptyTabModeOpts['start-page'],
+                'quick-button': s.emptyTabModeOpts['quick-button'],
+                off: s.emptyTabModeOpts.off
+              }
+            }
+          },
+          {
+            id: 'language',
+            name: s.langName,
+            desc: s.langDesc,
+            control: {
+              type: 'dropdown',
+              key: 'language',
+              options: {
+                auto: s.langOpts.auto,
+                zh: s.langOpts.zh,
+                en: s.langOpts.en
+              }
+            }
+          },
+          {
+            id: 'pureStandaloneMode',
+            name: s.pureStandaloneName,
+            desc: s.pureStandaloneDesc,
+            aliases: ['standalone', 'offline', 'hide links', '纯净单机', '隐藏链接'],
+            control: { type: 'toggle', key: 'pureStandaloneMode' }
+          }
+        ]
+      },
+      {
+        id: 'op-footer',
+        name: s.footerLeft,
+        searchable: false,
+        render: (setting) => {
+          setting.settingEl.empty();
+          setting.settingEl.addClass('op-set-declarative-host');
+          const root = setting.settingEl.createDiv({ cls: 'op-set-root' });
+          this._renderFooter(root, s, ps);
+        }
+      }
+    ];
+  }
+
+  display() {
+    this._renderLegacySettings();
+  }
+
+  _renderLegacySettings() {
+    const { containerEl } = this;
+    containerEl.empty();
+    const ps = this.plugin.pluginSettings;
+    const s = SETTINGS_COPY[opDetectLang(ps.language)];
+
+    const root = containerEl.createDiv({ cls: 'op-set-root' });
+    this._renderStudioCore(root, s, ps);
+
+    // Layer 3: Progressive Disclosure — Collapsible Folds (Obsidian < 1.13 fallback)
+    const shouldFocusCosmos = Boolean(this.plugin._focusCosmosSettings);
+    if (shouldFocusCosmos) {
+      this.plugin._focusCosmosSettings = false;
+      this._openFolds.cosmos = true;
+    }
+    renderCosmosSettingsFold(
+      root,
+      this.app,
+      this.plugin,
+      opDetectLang(ps.language),
+      Boolean(this._openFolds.cosmos),
+      (isOpen) => {
+        this._openFolds.cosmos = isOpen;
+      },
+      shouldFocusCosmos
+    );
+
     const opticsFold = root.createEl('details', { cls: 'op-set-fold' });
     opticsFold.open = Boolean(this._openFolds.optics);
     opticsFold.addEventListener('toggle', () => {
@@ -3472,11 +3874,17 @@ class SmokedPrismSettingTab extends PluginSettingTab {
     new Setting(dashBody)
       .setName(s.emptyBtnName)
       .setDesc(s.emptyBtnDesc)
-      .addToggle((t) =>
-        t.setValue(ps.showDashboardEmptyAction).onChange(async (value) => {
-          ps.showDashboardEmptyAction = value;
-          await this.plugin.saveSettings();
-        })
+      .addDropdown((dd) =>
+        dd
+          .addOption('start-page', s.emptyTabModeOpts['start-page'])
+          .addOption('quick-button', s.emptyTabModeOpts['quick-button'])
+          .addOption('off', s.emptyTabModeOpts.off)
+          .setValue(normalizeEmptyTabMode(ps.emptyTabMode, ps.showDashboardEmptyAction))
+          .onChange(async (value) => {
+            ps.emptyTabMode = normalizeEmptyTabMode(value);
+            ps.showDashboardEmptyAction = ps.emptyTabMode !== 'off';
+            await this.plugin.saveSettings();
+          })
       );
 
     new Setting(dashBody)
@@ -3492,37 +3900,66 @@ class SmokedPrismSettingTab extends PluginSettingTab {
             ps.language = value;
             await this.plugin.saveSettings();
             this.plugin.refreshOpenDashboards();
-            this.display();
+            this._refreshSettingsTab();
           })
       );
 
-    this._updateFoldSummaries();
+    new Setting(dashBody)
+      .setName(s.pureStandaloneName)
+      .setDesc(s.pureStandaloneDesc)
+      .addToggle((t) =>
+        t.setValue(Boolean(ps.pureStandaloneMode)).onChange(async (value) => {
+          ps.pureStandaloneMode = value;
+          await this.plugin.saveSettings();
+          this.plugin.refreshOpenDashboards();
+          this.plugin.refreshOpenCosmosViews();
+          this._refreshSettingsTab();
+        })
+      );
 
-    // Subtle single-line footer attribution
-    const footer = root.createDiv({ cls: 'op-set-footer' });
-    footer.createSpan({ text: s.footerLeft });
-    const linkEl = footer.createEl('a', {
-      text: s.footerLink,
-      href: ORRERY_URL
-    });
-    linkEl.setAttr('target', '_blank');
-    linkEl.setAttr('rel', 'noopener');
+    this._updateFoldSummaries();
+    this._renderFooter(root, s, ps);
   }
 }
 
 class SmokedPrismPlugin extends ObsidianPlugin {
   async onload() {
-    this.pluginSettings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    const saved = await this.loadData();
+    this.pluginSettings = Object.assign({}, DEFAULT_SETTINGS, saved);
+    this.pluginSettings.emptyTabMode = normalizeEmptyTabMode(
+      saved && saved.emptyTabMode,
+      saved && saved.showDashboardEmptyAction
+    );
+    this.pluginSettings.cosmos = normalizeCosmosOrbitSettings(this.pluginSettings.cosmos);
     this.analytics = new VaultAnalyticsEngine(this.app);
+    this._cosmosRibbonEl = null;
+    this._focusCosmosSettings = false;
 
     this.registerView(
       ORRERY_DASHBOARD_VIEW_TYPE,
       (leaf) => new OrreryDashboardView(leaf, this)
     );
 
+    this.registerView(
+      ORRERY_COSMOS_VIEW_TYPE,
+      (leaf) => new OrreryCosmosView(leaf, this)
+    );
+
     if (this.pluginSettings.showDashboardRibbon) {
       this._ribbonEl = this.addRibbonIcon('layout-dashboard', 'Open Orrery dashboard', () => {
         void this.activateDashboard();
+      });
+    }
+
+    this._syncCosmosRibbon();
+
+    if (!Platform.isMobile) {
+      this.addCommand({
+        id: 'open-knowledge-astrolabe',
+        name: 'Open knowledge Astrolabe',
+        callback: () => {
+          void this.activateCosmos();
+        }
       });
     }
 
@@ -3547,6 +3984,22 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       name: 'Open writing dashboard',
       callback: () => {
         void this.activateDashboard('writing');
+      }
+    });
+
+    this.addCommand({
+      id: 'export-vault-postcard',
+      name: 'Export vault postcard',
+      callback: () => {
+        this.openPostcardModal(Platform.isMobile ? 'dashboard' : 'astrolabe');
+      }
+    });
+
+    this.addCommand({
+      id: 'export-vault-checkup-receipt',
+      name: 'Export vault checkup receipt',
+      callback: () => {
+        this.openPostcardModal('receipt');
       }
     });
 
@@ -3943,6 +4396,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   }
 
   async saveSettings() {
+    this.pluginSettings.cosmos = normalizeCosmosOrbitSettings(this.pluginSettings.cosmos);
     await this.saveData(this.pluginSettings);
     this._applySettingsToBody();
     if (this.pluginSettings.enableWebGL) {
@@ -3951,6 +4405,8 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       this._glContextLost = false;
     }
     this._syncUiActiveState();
+    this._syncCosmosRibbon();
+    this.refreshOpenCosmosViews();
     if (!this.pluginSettings.interactiveHorizon || this.pluginSettings.enableWebGL || this.pluginSettings.reducedMotion) {
       if (this._cssHorizonEl) this._cssHorizonEl.style.removeProperty('--op-mouse-x');
       this._lastMousePct = 54;
@@ -3967,8 +4423,137 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     if (!this.pluginSettings.enableRimLight) {
       this._clearAllRims();
     }
-    this._syncEmptyStateClass();
+    this._syncEmptyStateClass(true);
     this._updateProgressHud();
+  }
+
+  async getStartSnapshot() {
+    const now = Date.now();
+    const needsScan = !this.analytics._lastScanAt || now - this.analytics._lastScanAt > 20000;
+    if (needsScan) {
+      await this.analytics.scanVault(false);
+    }
+    const computed = this.analytics.compute({ timeRange: 'all', folder: 'all', dateMode: 'active' });
+    const records = (this.analytics._records || []).map((r) => ({
+      path: r.path,
+      title: r.name,
+      folder: r.folder,
+      words: r.words || 0,
+      activeAt: r.activeAt || r.mtime || 0,
+      createdAt: r.createdAt || r.ctime || 0,
+      outLinks: r.outLinks || 0,
+      inLinks: r.inLinks || 0
+    }));
+    return {
+      records,
+      streakDays: (computed && computed.writing && computed.writing.currentStreak) || 0,
+      rhythm: {
+        weeklyWords: (computed && computed.writing && computed.writing.weeklyWords) || 0,
+        linkedRate: (computed && computed.metrics && computed.metrics.linkedRate) || 0,
+        totalWords: (computed && computed.metrics && computed.metrics.totalWords) || 0,
+        newArrivals7d: (computed && computed.orbit && computed.orbit.newArrivals7d) || 0,
+        heatmap: (computed && computed.heatmap) || []
+      }
+    };
+  }
+
+  async getPostcardSceneData(lang) {
+    const now = Date.now();
+    const needsScan = !this.analytics._lastScanAt || now - this.analytics._lastScanAt > 20000;
+    if (needsScan) {
+      await this.analytics.scanVault(false);
+    }
+    const computed = this.analytics.compute({ timeRange: 'all', folder: 'all', dateMode: 'active' });
+    const graph = readObsidianVaultGraph(this.app);
+    const dataset = buildCosmosDatasetFromNoteGraph(graph, now, lang, this.pluginSettings.cosmos);
+    const vaultName = this.app.vault && typeof this.app.vault.getName === 'function'
+      ? this.app.vault.getName()
+      : 'Vault';
+    const d = new Date(now);
+    const dateLabel = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    const bm = computed.batchMeta || { recoveredCount: 0 };
+    const stats = {
+      vaultName,
+      totalNotes: computed.metrics.totalNotes,
+      totalWords: computed.metrics.totalWords,
+      linkedRate: computed.metrics.linkedRate,
+      currentStreak: computed.writing.currentStreak,
+      dateLabel,
+      heatmap: computed.heatmap,
+      health: {
+        healthScore: computed.health.healthScore,
+        orphanCount: computed.metrics.islandNotes,
+        orphanRate: computed.metrics.orphanRate,
+        brokenLinkCount: computed.metrics.brokenLinkCount,
+        staleRate: computed.metrics.staleRate,
+        duplicateCount: (dataset.summary && dataset.summary.duplicateGroupCount) || 0,
+        inboxCount: (dataset.summary && dataset.summary.bufferCount) || 0,
+        recoveredDatesCount: bm.recoveredCount || 0
+      }
+    };
+    return buildPostcardSceneFromCosmos(dataset, stats, lang);
+  }
+
+  openPostcardModal(source) {
+    if (source === 'receipt') {
+      new OrreryPostcardModal(this.app, this, 'receipt', '3:4').open();
+      return;
+    }
+    const initialContent = Platform.isMobile
+      ? 'hybrid'
+      : source === 'astrolabe'
+        ? 'astrolabe'
+        : 'hybrid';
+    new OrreryPostcardModal(this.app, this, initialContent).open();
+  }
+
+  _syncCosmosRibbon() {
+    const shouldShow =
+      !Platform.isMobile &&
+      Boolean(this.pluginSettings && this.pluginSettings.cosmos && this.pluginSettings.cosmos.showCosmosRibbon);
+    if (shouldShow) {
+      if (!this._cosmosRibbonEl || !this._cosmosRibbonEl.isConnected) {
+        this._cosmosRibbonEl = this.addRibbonIcon('orbit', 'Open knowledge Astrolabe', () => {
+          void this.activateCosmos();
+        });
+      }
+    } else if (this._cosmosRibbonEl) {
+      this._cosmosRibbonEl.remove();
+      this._cosmosRibbonEl = null;
+    }
+  }
+
+  refreshOpenCosmosViews() {
+    const leaves = this.app.workspace.getLeavesOfType(ORRERY_COSMOS_VIEW_TYPE) || [];
+    for (const leaf of leaves) {
+      if (leaf.view && typeof leaf.view.refreshFromSettings === 'function') {
+        leaf.view.refreshFromSettings();
+      }
+    }
+  }
+
+  async activateCosmos(sourceMode) {
+    const existing = this.app.workspace.getLeavesOfType(ORRERY_COSMOS_VIEW_TYPE);
+    let leaf = existing && existing.length > 0 ? existing[0] : null;
+    if (!leaf) {
+      leaf = this.app.workspace.getLeaf(Platform.isMobile ? true : 'tab');
+      await leaf.setViewState({ type: ORRERY_COSMOS_VIEW_TYPE, active: true });
+    }
+    await this.app.workspace.revealLeaf(leaf);
+    if (sourceMode && leaf.view && typeof leaf.view.setSourceMode === 'function') {
+      leaf.view.setSourceMode(sourceMode);
+    }
+  }
+
+  openCosmosSettings() {
+    this._focusCosmosSettings = true;
+    const setting = this.app && this.app.setting;
+    if (setting && typeof setting.open === 'function') {
+      setting.open();
+      if (typeof setting.openTabById === 'function' && this.manifest && this.manifest.id) {
+        setting.openTabById(this.manifest.id);
+      }
+    }
   }
 
   refreshOpenDashboards() {
@@ -4379,21 +4964,33 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     }, 850);
   }
 
-  _syncEmptyStateClass() {
+  _syncEmptyStateClass(forceRefresh = false) {
     const activeView = this._getActiveRootView();
     const isEmpty = Boolean(activeView && activeView.getViewType() === 'empty');
     this._forEachDoc((doc) => {
       if (doc.body) doc.body.classList.toggle('op-empty-active', Boolean(this._uiActive && isEmpty));
     });
 
+    const mode = normalizeEmptyTabMode(
+      this.pluginSettings.emptyTabMode,
+      this.pluginSettings.showDashboardEmptyAction
+    );
     const leaves = this.app.workspace.getLeavesOfType('empty') || [];
     for (const leaf of leaves) {
       const container = leaf.view && leaf.view.contentEl;
       if (!container) continue;
       const list = container.querySelector('.empty-state-action-list');
+      const existingBtn = list ? list.querySelector('.op-empty-dash-btn') : null;
+
+      if (mode === 'start-page') {
+        if (existingBtn) existingBtn.remove();
+        mountStartSurface(container, this.app, this, forceRefresh);
+        continue;
+      }
+
+      unmountStartSurface(container);
       if (!list) continue;
-      const existingBtn = list.querySelector('.op-empty-dash-btn');
-      if (!this.pluginSettings.showDashboardEmptyAction) {
+      if (mode !== 'quick-button') {
         if (existingBtn) existingBtn.remove();
         continue;
       }
@@ -4643,8 +5240,11 @@ class SmokedPrismPlugin extends ObsidianPlugin {
         el.style.removeProperty('--op-px');
         el.style.removeProperty('--op-py');
       }
-      for (const el of doc.querySelectorAll('.op-horizon-css, .op-sidebar-glide-pill, .op-empty-dash-btn, .op-dash-tooltip')) {
+      for (const el of doc.querySelectorAll('.op-horizon-css, .op-sidebar-glide-pill, .op-empty-dash-btn, .op-dash-tooltip, .op-start-surface')) {
         el.remove();
+      }
+      for (const el of doc.querySelectorAll('.op-has-start-surface')) {
+        el.classList.remove('op-has-start-surface');
       }
       if (doc.body) {
         doc.body.classList.remove(...MANAGED_BODY_CLASSES);
@@ -4652,6 +5252,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
         doc.body.style.removeProperty('--op-custom-italic');
       }
     });
+    this._cosmosRibbonEl = null;
     this._windowDocs.clear();
   }
 }
@@ -4659,6 +5260,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
 SmokedPrismPlugin.VaultAnalyticsEngine = VaultAnalyticsEngine;
 SmokedPrismPlugin.OrrerySvgCharts = OrrerySvgCharts;
 SmokedPrismPlugin.OrreryDashboardView = OrreryDashboardView;
+SmokedPrismPlugin.OrreryCosmosView = OrreryCosmosView;
 
 return SmokedPrismPlugin;
 })();
