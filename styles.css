@@ -63,6 +63,8 @@ body.op-ui-active {
   --modal-radius: var(--op-r-xl);
   --prompt-radius: var(--op-r-xl);
   --popover-radius: var(--op-r-lg);
+  --notice-background: var(--op-menu-bg);
+  --notice-color: var(--op-fg);
   --callout-radius: 3px;
   --checkbox-radius: 4px;
   --checkbox-size: 15px;
@@ -1083,10 +1085,24 @@ body.op-ui-active .modal.mod-settings {
   animation: none !important;
 }
 
+body.op-ui-active.is-popout-modal > .modal {
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  background-color: var(--op-dlg-bg) !important;
+  background-image: none !important;
+  animation: none !important;
+}
+
 body.op-ui-active .modal.mod-settings .vertical-tab-header {
   background-color: var(--op-dlg-nav);
   border-right: 1px solid var(--op-border-1);
   padding: 12px 10px;
+}
+
+body.op-ui-active .modal.mod-settings .vertical-tab-header-group-title {
+  color: var(--op-fg-muted);
 }
 
 body.op-ui-active .modal.mod-settings .vertical-tab-nav-item {
@@ -1200,6 +1216,12 @@ body.op-ui-active .notice {
 
 body.op-ui-active .notice {
   position: relative;
+  color: var(--op-fg);
+}
+
+body.op-ui-active.theme-light .notice progress[value]::-webkit-progress-bar {
+  background-color: var(--op-k1);
+  box-shadow: inset 0 0 0 1px var(--op-border-1);
 }
 
 body.op-ui-active .menu {
@@ -1977,7 +1999,7 @@ body.op-ui-active .op-sidebar-glide-pill::after {
 
 /* C. Subtle Static Prismatic Top-Edge Refraction on Floating Overlays */
 body.op-ui-active .prompt::before,
-body.op-ui-active .modal:not(.mod-settings)::before {
+body.op-ui-active:not(.is-popout-modal) .modal:not(.mod-settings)::before {
   content: "";
   position: absolute;
   top: 0;
