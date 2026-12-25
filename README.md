@@ -77,6 +77,13 @@ Works on **Windows, macOS, Linux, iOS, and Android** (`Obsidian 1.8.7+`).
 
 ---
 
+## Feedback & Community
+
+- **Bugs and feature requests**: please open a [GitHub Issue](https://github.com/air-yan/orrery-smoked-prism/issues) with your Obsidian version, plugin version, and a screenshot.
+- **中文交流**（皮肤配色、看板许愿、知识库整理）: 在微信公众号「子时说」回复 **prism**，可以加作者微信进共创群，详见[简体中文说明](./README.zh-CN.md#交流与反馈)。
+
+---
+
 ## Built for Real-World Setups
 
 - **Scoped button styles**: Button styling targets native Obsidian settings, modals, and plugin lists only, leaving **Excalidraw** swatches/toolbars, **Calendar** grids, and third-party icon buttons completely untouched.
