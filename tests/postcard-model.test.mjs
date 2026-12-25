@@ -12,6 +12,7 @@ let mod;
 before(async () => {
   const entry = `
     export * from './src/postcard/postcard-model.ts';
+    export * from './src/postcard/postcard-renderer.ts';
     export * from './src/postcard/copy.ts';
     export * from './src/cosmos/orbit-config.ts';
     export * from './src/cosmos/vault-adapter.ts';
@@ -119,6 +120,211 @@ describe('formatters and persona', () => {
       mod.buildPostcardFilename({ ...opts, style: 'gallery', ratio: '1:1' }, '2026/12/22 !!'),
       'orrery-postcard-gallery-1x1-2026-12-22.png'
     );
+    assert.equal(
+      mod.buildPostcardFilename({ ...opts, content: 'receipt', style: 'observatory', ratio: '3:4' }, '2026-12-25'),
+      'orrery-checkup-observatory-3x4-2026-12-25.png'
+    );
+  });
+});
+
+describe('computeVaultCheckup and zero-watermark canvas invariant', () => {
+  it('classifies all 8 bilingual checkup archetypes deterministically without NaN', () => {
+    const empty = mod.computeVaultCheckup(
+      { ...SAMPLE_STATS, totalNotes: 0, totalWords: 0, linkedRate: 0, currentStreak: 0 },
+      'zh'
+    );
+    assert.equal(empty.archetype, '初醒观测站');
+    assert.equal(empty.healthScore, 0);
+    assert.equal(empty.rows.length, 4);
+    assert.equal(empty.rxLines.length, 2);
+
+    const multiverse = mod.computeVaultCheckup(
+      { ...SAMPLE_STATS, health: { brokenLinkCount: 18, orphanRate: 20, healthScore: 66 } },
+      'zh'
+    );
+    assert.equal(multiverse.archetype, '平行宇宙建筑师');
+    assert.ok(multiverse.rxLines[0].includes('18'));
+
+    const hamster = mod.computeVaultCheckup(
+      {
+        ...SAMPLE_STATS,
+        totalNotes: 240,
+        linkedRate: 30,
+        health: { orphanCount: 150, orphanRate: 63, brokenLinkCount: 2, healthScore: 51 }
+      },
+      'zh'
+    );
+    assert.equal(hamster.archetype, '赛博仓鼠症');
+    assert.equal(
+      mod.computeVaultCheckup(
+        {
+          ...SAMPLE_STATS,
+          totalNotes: 240,
+          linkedRate: 30,
+          health: { orphanCount: 150, orphanRate: 63, brokenLinkCount: 2, healthScore: 51 }
+        },
+        'en'
+      ).archetype,
+      'Digital hamster syndrome'
+    );
+
+    const inboxHoarder = mod.computeVaultCheckup(
+      {
+        ...SAMPLE_STATS,
+        totalNotes: 120,
+        linkedRate: 65,
+        health: { brokenLinkCount: 1, orphanRate: 20, inboxCount: 24, healthScore: 72 }
+      },
+      'zh'
+    );
+    assert.equal(inboxHoarder.archetype, '深夜闪念收藏家');
+
+    const dupArchivist = mod.computeVaultCheckup(
+      {
+        ...SAMPLE_STATS,
+        totalNotes: 120,
+        linkedRate: 70,
+        health: { brokenLinkCount: 0, orphanRate: 15, inboxCount: 2, duplicateCount: 6, healthScore: 76 }
+      },
+      'en'
+    );
+    assert.equal(dupArchivist.archetype, 'Doppelganger archivist');
+
+    const weaver = mod.computeVaultCheckup(
+      {
+        ...SAMPLE_STATS,
+        totalNotes: 500,
+        linkedRate: 85,
+        health: { brokenLinkCount: 0, orphanCount: 10, orphanRate: 2, healthScore: 91, recoveredDatesCount: 312 }
+      },
+      'zh'
+    );
+    assert.equal(weaver.archetype, '双链永动机');
+    assert.ok(weaver.recoveredBadge && weaver.recoveredBadge.includes('312'));
+    assert.equal(weaver.rows[3].label, '同步日期纠偏');
+
+    const essayist = mod.computeVaultCheckup(
+      {
+        ...SAMPLE_STATS,
+        totalNotes: 80,
+        totalWords: 260000,
+        linkedRate: 55,
+        health: { brokenLinkCount: 0, orphanRate: 25, healthScore: 74 }
+      },
+      'zh'
+    );
+    assert.equal(essayist.archetype, '深海长文潜水员');
+
+    const organic = mod.computeVaultCheckup(
+      {
+        ...SAMPLE_STATS,
+        totalNotes: 40,
+        totalWords: 8000,
+        linkedRate: 52,
+        health: { brokenLinkCount: 1, orphanRate: 30, healthScore: 70 }
+      },
+      'en'
+    );
+    assert.equal(organic.archetype, 'Organic drift galaxy');
+  });
+
+  it('redacts vault and folder names in receipt mode and emits zero Orrery text when showWatermark is false across all 72 layout combinations', () => {
+    const showcase = mod.buildShowcaseCosmosDataset('zh');
+    const scene = mod.buildPostcardSceneFromCosmos(
+      showcase,
+      {
+        ...SAMPLE_STATS,
+        health: {
+          healthScore: 64,
+          orphanCount: 120,
+          orphanRate: 48,
+          brokenLinkCount: 14,
+          staleRate: 35,
+          duplicateCount: 3,
+          inboxCount: 9,
+          recoveredDatesCount: 188
+        }
+      },
+      'zh'
+    );
+
+    const makeMockCanvas = () => {
+      const drawnTexts = [];
+      const noop = () => {};
+      const grad = { addColorStop: noop };
+      const ctx = {
+        save: noop,
+        restore: noop,
+        beginPath: noop,
+        closePath: noop,
+        moveTo: noop,
+        lineTo: noop,
+        arc: noop,
+        arcTo: noop,
+        quadraticCurveTo: noop,
+        roundRect: noop,
+        clip: noop,
+        fill: noop,
+        stroke: noop,
+        fillRect: noop,
+        setLineDash: noop,
+        createLinearGradient: () => grad,
+        createRadialGradient: () => grad,
+        measureText: (txt) => ({ width: String(txt).length * 8 }),
+        fillText: (txt) => {
+          drawnTexts.push(String(txt));
+        }
+      };
+      return {
+        canvas: { width: 0, height: 0, getContext: () => ctx },
+        drawnTexts
+      };
+    };
+
+    const styles = ['observatory', 'ticket', 'gallery'];
+    const contents = ['astrolabe', 'hybrid', 'heatmap', 'receipt'];
+    const ratios = ['16:9', '3:4', '1:1'];
+    const langs = ['zh', 'en'];
+
+    for (const style of styles) {
+      for (const content of contents) {
+        for (const ratio of ratios) {
+          for (const lang of langs) {
+            const optsOff = {
+              style,
+              content,
+              ratio,
+              privacy: 'pure',
+              theme: 'obsidian',
+              caption: '',
+              showWatermark: false,
+              lang
+            };
+            const { canvas, drawnTexts } = makeMockCanvas();
+            mod.renderPostcardCanvas(canvas, scene, optsOff);
+            const joined = drawnTexts.join(' | ');
+            assert.equal(
+              /orrery|smoked\s*prism/i.test(joined),
+              false,
+              `Watermark leaked for ${style}/${content}/${ratio}/${lang}: ${joined}`
+            );
+            assert.equal(
+              joined.includes(SECRET_VAULT),
+              false,
+              `Secret vault leaked in pure mode for ${style}/${content}/${ratio}/${lang}`
+            );
+
+            const { canvas: canvasOn, drawnTexts: drawnOn } = makeMockCanvas();
+            mod.renderPostcardCanvas(canvasOn, scene, { ...optsOff, showWatermark: true });
+            assert.equal(
+              /orrery/i.test(drawnOn.join(' | ')),
+              true,
+              `Expected Orrery watermark when showWatermark=true for ${style}/${content}/${ratio}/${lang}`
+            );
+          }
+        }
+      }
+    }
   });
 });
 

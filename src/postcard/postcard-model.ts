@@ -6,10 +6,21 @@ import {
 
 export type PostcardLanguage = 'zh' | 'en';
 export type PostcardStyle = 'observatory' | 'ticket' | 'gallery';
-export type PostcardContentMode = 'astrolabe' | 'hybrid' | 'heatmap';
+export type PostcardContentMode = 'astrolabe' | 'hybrid' | 'heatmap' | 'receipt';
 export type PostcardRatio = '16:9' | '3:4' | '1:1';
 export type PostcardPrivacy = 'pure' | 'structure' | 'full';
 export type PostcardThemeId = 'obsidian' | 'warm' | 'daylight' | 'alabaster';
+
+export interface PostcardHealthSnapshot {
+  healthScore?: number;
+  orphanCount?: number;
+  orphanRate?: number;
+  brokenLinkCount?: number;
+  staleRate?: number;
+  duplicateCount?: number;
+  inboxCount?: number;
+  recoveredDatesCount?: number;
+}
 
 export interface PostcardStats {
   vaultName: string;
@@ -19,6 +30,24 @@ export interface PostcardStats {
   currentStreak: number;
   dateLabel: string;
   heatmap: Array<[string, number]>;
+  health?: PostcardHealthSnapshot;
+}
+
+export interface VaultCheckupRow {
+  label: string;
+  value: string;
+  detail: string;
+  tone: 'good' | 'warn' | 'neutral';
+}
+
+export interface VaultCheckupDiagnosis {
+  archetype: string;
+  subtitle: string;
+  gradeLabel: string;
+  healthScore: number;
+  rows: [VaultCheckupRow, VaultCheckupRow, VaultCheckupRow, VaultCheckupRow];
+  rxLines: [string, string];
+  recoveredBadge: string | null;
 }
 
 export interface PostcardOrbitPoint {
@@ -52,6 +81,7 @@ export interface PostcardSceneData {
   links: PostcardLinkCurve[];
   ringLabels: [string, string, string, string, string];
   personaLabel: string;
+  checkup: VaultCheckupDiagnosis;
 }
 
 export interface PostcardRenderOptions {
@@ -135,6 +165,199 @@ export function computeVaultPersona(stats: PostcardStats, lang: PostcardLanguage
   if (streak >= 7) return isZh ? '深夜造星师' : 'Midnight star-smith';
   if (notes >= 300) return isZh ? '星云采集者' : 'Nebula collector';
   return isZh ? '微光探索者' : 'Starlight explorer';
+}
+
+function safeNonNeg(n: number | undefined, fallback = 0): number {
+  return typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.round(n)) : fallback;
+}
+
+export function computeVaultCheckup(
+  stats: PostcardStats,
+  lang: PostcardLanguage,
+  fallbackHealth?: PostcardHealthSnapshot
+): VaultCheckupDiagnosis {
+  const isZh = lang === 'zh';
+  const notes = safeNonNeg(stats.totalNotes);
+  const words = safeNonNeg(stats.totalWords);
+  const linkedRate = clamp(Number.isFinite(stats.linkedRate) ? Math.round(stats.linkedRate) : 0, 0, 100);
+  const h = stats.health ?? {};
+  const fb = fallbackHealth ?? {};
+
+  const orphanCount = safeNonNeg(h.orphanCount ?? fb.orphanCount, Math.round((notes * (100 - linkedRate)) / 100));
+  const orphanRate = clamp(
+    safeNonNeg(h.orphanRate ?? fb.orphanRate, notes > 0 ? Math.round((orphanCount / notes) * 100) : 0),
+    0,
+    100
+  );
+  const brokenLinkCount = safeNonNeg(h.brokenLinkCount ?? fb.brokenLinkCount);
+  const staleRate = clamp(safeNonNeg(h.staleRate ?? fb.staleRate), 0, 100);
+  const duplicateCount = safeNonNeg(h.duplicateCount ?? fb.duplicateCount);
+  const inboxCount = safeNonNeg(h.inboxCount ?? fb.inboxCount);
+  const recoveredDatesCount = safeNonNeg(h.recoveredDatesCount ?? fb.recoveredDatesCount);
+
+  const fallbackScore =
+    notes === 0
+      ? 0
+      : clamp(
+          Math.round(
+            (linkedRate * 0.55) +
+              ((100 - staleRate) * 0.25) +
+              Math.max(0, 20 - Math.min(20, (brokenLinkCount / Math.max(1, notes)) * 45))
+          ),
+          0,
+          100
+        );
+  const healthScore = clamp(
+    typeof h.healthScore === 'number' && Number.isFinite(h.healthScore)
+      ? Math.round(h.healthScore)
+      : typeof fb.healthScore === 'number' && Number.isFinite(fb.healthScore)
+        ? Math.round(fb.healthScore)
+        : fallbackScore,
+    0,
+    100
+  );
+
+  const gradeLabel =
+    notes === 0
+      ? isZh ? '待启航' : 'Standby'
+      : healthScore >= 82
+        ? isZh ? '星网通透' : 'Clear orbit'
+        : healthScore >= 58
+          ? isZh ? '稳态巡航' : 'Steady drift'
+          : isZh ? '微淤待疏' : 'Ready to tidy';
+
+  let archetype: string;
+  let subtitle: string;
+  if (notes === 0) {
+    archetype = isZh ? '初醒观测站' : 'Blank-slate observatory';
+    subtitle = isZh ? '第一颗星体正在等待点亮' : 'Waiting for your first note to enter orbit';
+  } else if (brokenLinkCount >= 12 || (notes >= 20 && brokenLinkCount / notes >= 0.08)) {
+    archetype = isZh ? '平行宇宙建筑师' : 'Multiverse architect';
+    subtitle = isZh ? '脑洞比建页快，先立牌坊再填坑' : 'Ideas outrun new pages; red links everywhere';
+  } else if (orphanRate >= 45 && notes >= 25) {
+    archetype = isZh ? '赛博仓鼠症' : 'Digital hamster syndrome';
+    subtitle = isZh ? '只囤不连的收藏家，每篇都是秘密宝藏' : 'Collected plenty of gems, still mostly unlinked';
+  } else if (inboxCount >= 15) {
+    archetype = isZh ? '深夜闪念收藏家' : 'Midnight thought collector';
+    subtitle = isZh ? '灵感来得比归档快，缓冲带已满载' : 'Captures arrive faster than sorting nights';
+  } else if (duplicateCount >= 4) {
+    archetype = isZh ? '重名分身爱好者' : 'Doppelganger archivist';
+    subtitle = isZh ? '同一个念头，在不同角落各写了一遍' : 'Same concept planted across multiple folders';
+  } else if (healthScore >= 82 && linkedRate >= 65) {
+    archetype = isZh ? '双链永动机' : 'Perpetual link weaver';
+    subtitle = isZh ? '脉络通透紧实，思想自带引力场' : 'Tightly woven web with strong recall gravity';
+  } else if (words >= 200_000 || (notes >= 15 && words / notes >= 650)) {
+    archetype = isZh ? '深海长文潜水员' : 'Deep-water essayist';
+    subtitle = isZh ? '写得沉静扎实，偏爱长篇慢思考' : 'Long-form thinker favoring depth over fragments';
+  } else {
+    archetype = isZh ? '自由生长星海' : 'Organic drift galaxy';
+    subtitle = isZh ? '留白与连接并存，按自己的呼吸节奏生长' : 'Balanced space and links growing at its own pace';
+  }
+
+  const rows: [VaultCheckupRow, VaultCheckupRow, VaultCheckupRow, VaultCheckupRow] = [
+    {
+      label: isZh ? '双向建链率' : 'Link coverage',
+      value: `${linkedRate}%`,
+      detail: isZh ? `${formatCompactCount(notes)} 篇笔记` : `${formatCompactCount(notes)} notes`,
+      tone: linkedRate >= 65 ? 'good' : linkedRate < 35 && notes > 0 ? 'warn' : 'neutral'
+    },
+    {
+      label: isZh ? '未解析断链' : 'Broken links',
+      value: formatCompactCount(brokenLinkCount),
+      detail: brokenLinkCount === 0
+        ? (isZh ? '链路洁净' : 'All clear')
+        : (isZh ? '待点亮或重连' : 'Pending links'),
+      tone: brokenLinkCount === 0 ? 'good' : brokenLinkCount >= 10 ? 'warn' : 'neutral'
+    },
+    {
+      label: isZh ? '孤立笔记' : 'Orphan notes',
+      value: formatCompactCount(orphanCount),
+      detail: `${orphanRate}%`,
+      tone: orphanRate <= 20 ? 'good' : orphanRate >= 45 ? 'warn' : 'neutral'
+    },
+    recoveredDatesCount > 0
+      ? {
+          label: isZh ? '同步日期纠偏' : 'Sync dates recovered',
+          value: formatCompactCount(recoveredDatesCount),
+          detail: isZh ? '已还原真实时间线' : 'True timeline restored',
+          tone: 'good'
+        }
+      : {
+          label: isZh ? '静置沉淀占比' : 'Quiet archive (>180d)',
+          value: `${staleRate}%`,
+          detail: inboxCount > 0
+            ? (isZh ? `缓冲闪念 ${formatCompactCount(inboxCount)} 篇` : `${formatCompactCount(inboxCount)} in inbox`)
+            : (isZh ? '常青与旧知并存' : 'Evergreen & past notes'),
+          tone: 'neutral'
+        }
+  ];
+
+  const rxPool: string[] = [];
+  if (brokenLinkCount > 0) {
+    rxPool.push(
+      isZh
+        ? `点亮或重连 ${formatCompactCount(brokenLinkCount)} 处未解析红链`
+        : `Link or create pages for ${formatCompactCount(brokenLinkCount)} broken links`
+    );
+  }
+  if (orphanCount > 0) {
+    const sampleN = Math.min(orphanCount, 3);
+    rxPool.push(
+      isZh
+        ? `从 ${formatCompactCount(orphanCount)} 篇孤岛中挑 ${sampleN} 篇补上双链`
+        : `Weave ${sampleN} of ${formatCompactCount(orphanCount)} orphan notes back into orbit`
+    );
+  }
+  if (inboxCount >= 5) {
+    rxPool.push(
+      isZh
+        ? `花 5 分钟替 ${formatCompactCount(inboxCount)} 篇闪念选个落脚目录`
+        : `Take 5 minutes to file ${formatCompactCount(inboxCount)} inbox captures`
+    );
+  }
+  if (duplicateCount >= 2) {
+    rxPool.push(
+      isZh
+        ? `对照整理 ${formatCompactCount(duplicateCount)} 组同名笔记，保留主档案`
+        : `Review ${formatCompactCount(duplicateCount)} duplicate title groups into one canonical note`
+    );
+  }
+  if (rxPool.length === 0) {
+    rxPool.push(
+      isZh
+        ? '保持当下写作节律，偶尔回访一篇沉睡旧知'
+        : 'Keep your steady cadence and revisit one older note this week'
+    );
+  }
+  if (rxPool.length === 1) {
+    rxPool.push(
+      isZh
+        ? '把本周反复提到的一个概念沉淀成常青卡片'
+        : 'Distill one recurring idea from this week into an evergreen note'
+    );
+  }
+
+  const rxLines: [string, string] = [
+    `Rx 01 · ${rxPool[0]}`,
+    `Rx 02 · ${rxPool[1]}`
+  ];
+
+  const recoveredBadge =
+    recoveredDatesCount > 0
+      ? isZh
+        ? `已纠偏 ${formatCompactCount(recoveredDatesCount)} 篇同步日期`
+        : `${formatCompactCount(recoveredDatesCount)} sync dates recovered`
+      : null;
+
+  return {
+    archetype,
+    subtitle,
+    gradeLabel,
+    healthScore,
+    rows,
+    rxLines,
+    recoveredBadge
+  };
 }
 
 function formatYearMonth(dateLabel: string): string {
@@ -255,13 +478,21 @@ export function buildPostcardSceneFromCosmos(
     });
   }
 
+  const fallbackHealth: PostcardHealthSnapshot = {
+    orphanCount: dataset.summary.orphanCount,
+    brokenLinkCount: dataset.summary.brokenLinks,
+    duplicateCount: dataset.summary.duplicateGroupCount,
+    inboxCount: dataset.summary.bufferCount
+  };
+
   return {
     stats,
     points,
     anchors,
     links,
     ringLabels,
-    personaLabel: computeVaultPersona(stats, lang)
+    personaLabel: computeVaultPersona(stats, lang),
+    checkup: computeVaultCheckup(stats, lang, fallbackHealth)
   };
 }
 
@@ -272,11 +503,18 @@ export function redactPostcardText(
   const isZh = opts.lang === 'zh';
   const trimmedCaption = opts.caption.trim();
   const ym = formatYearMonth(scene.stats.dateLabel);
+  const isReceipt = opts.content === 'receipt';
 
   if (opts.privacy === 'pure') {
     return {
-      title: trimmedCaption || (isZh ? '我的知识星海' : 'My knowledge galaxy'),
-      subtitle: isZh ? `${ym} · 纯本地知识星轨` : `${ym} · Local knowledge orbit`,
+      title:
+        trimmedCaption ||
+        (isReceipt
+          ? isZh ? '知识库体检处方单' : 'Vault health checkup'
+          : isZh ? '我的知识星海' : 'My knowledge galaxy'),
+      subtitle: isReceipt
+        ? isZh ? `${ym} · 纯本地脱敏体检` : `${ym} · Local redacted checkup`
+        : isZh ? `${ym} · 纯本地知识星轨` : `${ym} · Local knowledge orbit`,
       ringLabels: null,
       anchorLabels: null
     };
@@ -284,8 +522,14 @@ export function redactPostcardText(
 
   if (opts.privacy === 'structure') {
     return {
-      title: trimmedCaption || (isZh ? '我的知识星海' : 'My knowledge galaxy'),
-      subtitle: isZh ? `${ym} · 结构脱敏星轨` : `${ym} · Structure-only orbit`,
+      title:
+        trimmedCaption ||
+        (isReceipt
+          ? isZh ? '知识库体检处方单' : 'Vault health checkup'
+          : isZh ? '我的知识星海' : 'My knowledge galaxy'),
+      subtitle: isReceipt
+        ? isZh ? `${ym} · 结构脱敏体检` : `${ym} · Structure-only checkup`
+        : isZh ? `${ym} · 结构脱敏星轨` : `${ym} · Structure-only orbit`,
       ringLabels: [...GENERIC_RING_LABELS[opts.lang]] as [string, string, string, string, string],
       anchorLabels: scene.anchors.map((anchor) => anchor.genericName)
     };
@@ -297,7 +541,9 @@ export function redactPostcardText(
     title: vaultTitle || trimmedCaption || (isZh ? '我的知识库' : 'My vault'),
     subtitle:
       trimmedCaption ||
-      (isZh ? `${scene.stats.dateLabel.trim() || ym} · 本地知识库档案` : `${scene.stats.dateLabel.trim() || ym} · Local vault chart`),
+      (isReceipt
+        ? isZh ? `${scene.stats.dateLabel.trim() || ym} · 本地知识库体检档案` : `${scene.stats.dateLabel.trim() || ym} · Local vault checkup`
+        : isZh ? `${scene.stats.dateLabel.trim() || ym} · 本地知识库档案` : `${scene.stats.dateLabel.trim() || ym} · Local vault chart`),
     ringLabels: [...scene.ringLabels] as [string, string, string, string, string],
     anchorLabels: scene.anchors.map((anchor) => anchor.name)
   };
@@ -315,5 +561,6 @@ export function buildPostcardFilename(opts: PostcardRenderOptions, dateLabel: st
   const stylePart = sanitizeFilenameSegment(opts.style) || 'observatory';
   const ratioPart = sanitizeFilenameSegment(opts.ratio.replace(':', 'x')) || '16x9';
   const datePart = sanitizeFilenameSegment(dateLabel.replace(/[./]/g, '-')) || 'today';
-  return `orrery-postcard-${stylePart}-${ratioPart}-${datePart}.png`;
+  const prefix = opts.content === 'receipt' ? 'orrery-checkup' : 'orrery-postcard';
+  return `${prefix}-${stylePart}-${ratioPart}-${datePart}.png`;
 }

@@ -15,7 +15,7 @@
 
 I fell in love with a 4,500+ star skin called *Obsidian Prism* ([`RMvdesi/obsidian-prism`](https://github.com/RMvdesi/obsidian-prism)) and rushed back to Obsidian to install it. Turns out "Obsidian" meant the volcanic rock, not Obsidian the note app.
 
-So I built one for Obsidian myself, tuned it for late-night writing without straining your eyes, and added a local Knowledge Orbit dashboard inspired by a friend's desktop project.
+So I built one for Obsidian myself, tuned it for late-night writing without straining your eyes, and brought in a pure-local Knowledge Orbit dashboard, Astrolabe Lite view, and redacted Vault Postcard & Health Checkup studio from our work on **Orrery Desktop**.
 
 ---
 
@@ -85,18 +85,18 @@ Works on **Windows, macOS, Linux, iOS, and Android** (`Obsidian 1.8.7+`).
 
 ---
 
-## Inspiration & Shout-out
+## Open Source from the Orrery Team
 
-Special thanks to a friend's team building [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism), an AI-native Second Brain workbench structured around the **CODE** workflow (*Capture → Organize → Distill → Express*). The **Knowledge Orbit**, Vault Health diagnostics, and Writing Rhythm views in this plugin were inspired by their design, and adapted here as a standalone, local-first dashboard inside Obsidian.
+**Orrery Smoked Prism** is built and open-sourced for the Obsidian community by the team behind [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) (a local-first AI Second Brain workbench). Inside Obsidian, Smoked Prism stays **100% free, offline-first, and open source under `GPL-3.0`** with zero account walls, zero telemetry, and zero network requests.
 
-- If you enjoy this dashboard style and are curious about a full desktop workbench with AI-assisted inbox triage, cross-note distillation, and inline citations, feel free to check out **[www.orrery-ai.com](https://www.orrery-ai.com/?ref=smoked-prism)**.
-- Inside Obsidian, **Orrery Smoked Prism** is independently maintained, 100% free, offline-first, and open source under `GPL-3.0`.
+- Want a completely silent setup? Turn on **Pure standalone mode** in **Settings → Orrery Smoked Prism** to hide every static link to Orrery Desktop across the dashboard, example galaxy, and settings footer.
+- Curious about full local AI inbox triage, cross-note distillation, and 3D Astrolabe exploration on the same local Markdown folder? Visit **[www.orrery-ai.com](https://www.orrery-ai.com/?ref=smoked-prism)**.
 
 ---
 
 ## Privacy, Disclosures & Credits
 
-- **100% local & offline**: All analytics, charts, and optical effects run strictly inside Obsidian using native Vault and MetadataCache APIs.
-- **Zero telemetry & zero network requests**: No tracking, no analytics beacons, no login, and no paywall. Official GitHub Releases include cryptographic SLSA build provenance attestations.
-- **In-plugin links**: Static informational links to [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) appear solely within this plugin's Dashboard and Settings views.
-- **Tribute & license**: **Orrery Smoked Prism** is an independent Obsidian plugin inspired by [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) and its upstream [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style) (both Antigravity desktop UI themes, not Obsidian plugins). Licensed under **GNU GPL v3.0**; see [`LICENSE`](./LICENSE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+- **100% local & offline**: All analytics, charts, redacted postcards, health checkup receipts, and optical effects run strictly inside Obsidian using native Vault and MetadataCache APIs.
+- **Zero telemetry & zero network requests**: No tracking, no analytics beacons, no login, and no paywall. Official GitHub Releases are built from source in CI and include cryptographic SLSA build provenance attestations.
+- **Transparent static links & optional watermark**: Static informational links to [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) carry no vault metrics or identifiers, appear only inside this plugin's Dashboard, example galaxy, and Settings views, and can be hidden in one click via **Pure standalone mode**. Postcard and health receipt exports include an optional subtle mark that turns off completely when unchecked.
+- **Tribute & license**: Visual styling is inspired by [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) and its upstream [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style) (both Antigravity desktop UI themes, not Obsidian plugins). Licensed under **GNU GPL v3.0**; see [`LICENSE`](./LICENSE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).

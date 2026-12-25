@@ -15,7 +15,7 @@
 
 前阵子在编程软件里迷上一套 4500+ Star 的神仙皮肤 `Obsidian Prism`（[`RMvdesi/obsidian-prism`](https://github.com/RMvdesi/obsidian-prism)），兴冲冲切回 Obsidian 翻遍商店，结果根本搜不到。原来人家名字里的「Obsidian」指的是黑曜石矿石，跟笔记软件压根没关系。
 
-既然没有，我干脆自己给 Obsidian 搓了一套，调成深夜关大灯也能舒服写字的烟熏质感，顺手参考朋友团队的知识库设计理念，把一套纯本地的知识轨道看板也塞了进去。
+既然没有，我们干脆自己给 Obsidian 搓了一套，调成深夜关大灯也能舒服写字的烟熏质感，并把我们在 **Orrery Desktop** 里打磨的纯本地知识轨道看板、轻星盘与脱敏明信片/体检处方单也一并开源带进了 Obsidian。
 
 ---
 
@@ -85,18 +85,18 @@
 
 ---
 
-## 灵感来源与特别鸣谢
+## 由 Orrery 团队开源献礼
 
-本插件里的 **知识轨道**、知识库健康度体检与写作节律视图，灵感源自朋友团队正在打磨的桌面端工具 [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism)（围绕 *Capture 收集 → Organize 整理 → Distill 提炼 → Express 表达* 的 **CODE** 第二大脑工作台），在此特别鸣谢他们的设计启发。
+**Orrery Smoked Prism** 由桌面端第二大脑工具 [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) 团队（air-yan）开发并开源献给 Obsidian 社区。在 Obsidian 内，它始终保持 **100% 免费、纯本地离线、基于 `GPL-3.0` 开源**，无账号登录、无付费墙、无任何联网请求。
 
-- 如果你喜欢这套看板的交互风格，也对独立桌面端工作台（AI 辅助收件箱分拣、跨笔记提炼与可追溯内联引用）感兴趣，欢迎顺路去 **[www.orrery-ai.com](https://www.orrery-ai.com/?ref=smoked-prism)** 看看他们做的产品。
-- 在 Obsidian 内部，**Orrery Smoked Prism** 是独立维护的个人开源插件，始终 100% 免费、纯本地离线，并基于 `GPL-3.0` 协议开源。
+- 偏好完全静默的纯本地环境？可在 **设置 → Orrery Smoked Prism** 开启 **纯净单机模式**，一键隐藏看板、示例星海与设置页脚中的全部 Orrery Desktop 静态介绍链接。
+- 如果想在同一份本地 Markdown 文件夹上进一步体验本地 AI 资料蒸馏、多笔记综合整理与 3D 机械星盘，欢迎访问 **[www.orrery-ai.com](https://www.orrery-ai.com/?ref=smoked-prism)**。
 
 ---
 
 ## 隐私、透明披露与致谢
 
-- **100% 纯本地离线运行**：所有统计、图表与光学效果完全依托 Obsidian 本地 Vault 与 MetadataCache 接口完成。
-- **零遥测、零联网请求**：不含任何统计埋点、账号登录或付费墙；GitHub 官方 Release 资产均附带加密构建溯源签名（SLSA Provenance）。
-- **插件内静态链接说明**：指向 [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) 的静态介绍链接仅出现在本插件自身的仪表盘与设置页面内。
+- **100% 纯本地离线运行**：所有统计、图表、脱敏星盘明信片、知识库体检处方单与光学效果完全依托 Obsidian 本地 Vault 与 MetadataCache 接口完成。
+- **零遥测、零联网请求**：不含任何统计埋点、账号登录或付费墙；GitHub 官方 Release 由 CI 从源码构建并附带加密构建溯源签名（SLSA Provenance）。
+- **透明静态链接与可控水印**：指向 [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) 的静态介绍链接不携带任何知识库指标或标识，仅出现在本插件自身的仪表盘、示例星海与设置页，并支持通过「纯净单机模式」一键隐藏；明信片与体检处方单导出水印默认极淡，取消勾选后导出图完全不含品牌字样。
 - **致敬与开源协议**：视觉灵感源自 [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) 及其上游 [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style)（均为 Antigravity 桌面端主题，非 Obsidian 插件）。本项目采用 **GNU GPL v3.0** 协议开源，完整声明见 [`LICENSE`](./LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)。

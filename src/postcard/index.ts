@@ -4,6 +4,7 @@ export {
   POSTCARD_RING_RATIOS,
   buildPostcardFilename,
   buildPostcardSceneFromCosmos,
+  computeVaultCheckup,
   computeVaultPersona,
   formatCompactCount,
   formatCompactWords,
@@ -12,6 +13,7 @@ export {
   resolvePostcardTheme,
   type PostcardContentMode,
   type PostcardDomainAnchor,
+  type PostcardHealthSnapshot,
   type PostcardLanguage,
   type PostcardLinkCurve,
   type PostcardOrbitPoint,
@@ -22,6 +24,8 @@ export {
   type PostcardStats,
   type PostcardStyle,
   type PostcardThemeId,
-  type RedactedPostcardText
+  type RedactedPostcardText,
+  type VaultCheckupDiagnosis,
+  type VaultCheckupRow
 } from './postcard-model';
 export { renderPostcardCanvas } from './postcard-renderer';

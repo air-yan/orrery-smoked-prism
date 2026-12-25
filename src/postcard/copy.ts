@@ -78,7 +78,8 @@ export const POSTCARD_COPY: Record<PostcardLanguage, PostcardCopy> = {
     contents: {
       astrolabe: '知识星盘',
       hybrid: '星盘+热力',
-      heatmap: '年度热力'
+      heatmap: '年度热力',
+      receipt: '体检处方单'
     },
     ratios: {
       '16:9': '16:9 横版',
@@ -142,7 +143,8 @@ export const POSTCARD_COPY: Record<PostcardLanguage, PostcardCopy> = {
     contents: {
       astrolabe: 'Astrolabe',
       hybrid: 'Hybrid',
-      heatmap: 'Heatmap'
+      heatmap: 'Heatmap',
+      receipt: 'Health receipt'
     },
     ratios: {
       '16:9': '16:9 wide',

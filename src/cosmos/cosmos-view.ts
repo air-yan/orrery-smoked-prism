@@ -40,12 +40,13 @@ export interface CosmosHostPlugin {
   pluginSettings: {
     language?: string;
     reducedMotion?: boolean;
+    pureStandaloneMode?: boolean;
     cosmos: CosmosOrbitSettings;
   };
   saveSettings(): Promise<void>;
   openCosmosSettings(): void;
   activateDashboard(tab?: string): Promise<void>;
-  openPostcardModal(source?: 'dashboard' | 'astrolabe'): void;
+  openPostcardModal(source?: 'dashboard' | 'astrolabe' | 'receipt'): void;
 }
 
 interface DirectedNeighborMaps {
@@ -1638,18 +1639,24 @@ export class OrreryCosmosView extends ItemView {
     }
 
     if (this.sourceMode === 'showcase') {
+      const pureStandalone = Boolean(this.plugin.pluginSettings.pureStandaloneMode);
       const card = body.createDiv({ cls: 'op-cosmos-showcase-card' });
       card.createEl('h3', { cls: 'op-cosmos-showcase-title', text: t.showcaseCardTitle });
-      card.createEl('p', { cls: 'op-cosmos-showcase-body', text: t.showcaseCardBody });
-      card.createEl('a', {
-        cls: 'op-cosmos-showcase-cta',
-        text: t.showcaseCardCta,
-        attr: {
-          href: ORRERY_COSMOS_REF_URL,
-          target: '_blank',
-          rel: 'noopener'
-        }
+      card.createEl('p', {
+        cls: 'op-cosmos-showcase-body',
+        text: pureStandalone ? t.showcaseCardBodyStandalone : t.showcaseCardBody
       });
+      if (!pureStandalone) {
+        card.createEl('a', {
+          cls: 'op-cosmos-showcase-cta',
+          text: t.showcaseCardCta,
+          attr: {
+            href: ORRERY_COSMOS_REF_URL,
+            target: '_blank',
+            rel: 'noopener'
+          }
+        });
+      }
     }
   }
 

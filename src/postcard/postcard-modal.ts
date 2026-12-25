@@ -26,7 +26,7 @@ export interface PostcardHostPlugin {
 }
 
 const STYLE_ORDER: readonly PostcardStyle[] = ['observatory', 'ticket', 'gallery'];
-const CONTENT_ORDER: readonly PostcardContentMode[] = ['astrolabe', 'hybrid', 'heatmap'];
+const CONTENT_ORDER: readonly PostcardContentMode[] = ['astrolabe', 'hybrid', 'heatmap', 'receipt'];
 const RATIO_ORDER: readonly PostcardRatio[] = ['16:9', '3:4', '1:1'];
 const THEME_ORDER: readonly PostcardThemeId[] = ['obsidian', 'warm', 'daylight', 'alabaster'];
 const PRIVACY_ORDER: readonly PostcardPrivacy[] = ['pure', 'structure', 'full'];
@@ -59,7 +59,12 @@ export class OrreryPostcardModal extends Modal {
   private readonly themeButtons = new Map<PostcardThemeId, HTMLButtonElement>();
   private readonly privacyButtons = new Map<PostcardPrivacy, HTMLButtonElement>();
 
-  constructor(app: App, host: PostcardHostPlugin, initialContent?: PostcardContentMode) {
+  constructor(
+    app: App,
+    host: PostcardHostPlugin,
+    initialContent?: PostcardContentMode,
+    initialRatio?: PostcardRatio
+  ) {
     super(app);
     this.host = host;
     const lang = resolveLanguage(host.pluginSettings.language);
@@ -69,7 +74,7 @@ export class OrreryPostcardModal extends Modal {
     this.opts = {
       style: 'observatory',
       content: initialContent ?? 'astrolabe',
-      ratio: '16:9',
+      ratio: initialRatio ?? (initialContent === 'receipt' ? '3:4' : '16:9'),
       privacy: 'pure',
       theme: resolvePostcardTheme(!isLight, host.pluginSettings.palette),
       caption: '',
@@ -159,7 +164,7 @@ export class OrreryPostcardModal extends Modal {
       controls,
       this.copy.sectionContent,
       this.copy.sectionContentHint,
-      'op-pc-grid-3',
+      'op-pc-grid-2',
       'radiogroup'
     );
     for (const content of CONTENT_ORDER) {

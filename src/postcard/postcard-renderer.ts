@@ -514,6 +514,301 @@ function drawAstrolabeScene(
   }
 }
 
+function drawReceiptScene(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  pal: PostcardPalette,
+  scene: PostcardSceneData,
+  redacted: RedactedPostcardText,
+  isZh: boolean,
+  showBottomHeatmap: boolean
+): void {
+  const c = scene.checkup;
+  const compact = h < 500 || w / Math.max(1, h) > 1.48;
+  const padX = Math.max(22, Math.min(48, Math.round(w * 0.045)));
+  const padY = Math.max(16, Math.min(38, Math.round(h * 0.04)));
+  const bx = x + padX;
+  const by = y + padY;
+  const bw = Math.max(220, w - padX * 2);
+  const bh = Math.max(220, h - padY * 2);
+
+  // Subtle specimen sheet panel
+  ctx.save();
+  ctx.shadowColor = pal.glassShadow;
+  ctx.shadowBlur = pal.isLight ? 22 : 16;
+  ctx.shadowOffsetY = pal.isLight ? 6 : 4;
+  drawRoundedRectPath(ctx, bx, by, bw, bh, 16);
+  ctx.fillStyle = pal.glass;
+  ctx.fill();
+  ctx.restore();
+
+  drawRoundedRectPath(ctx, bx, by, bw, bh, 16);
+  ctx.strokeStyle = pal.border;
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+
+  // Top prism hairline accent
+  const topLineGrad = ctx.createLinearGradient(bx, by, bx + bw, by);
+  topLineGrad.addColorStop(0, 'transparent');
+  topLineGrad.addColorStop(0.2, pal.prismStops[1]);
+  topLineGrad.addColorStop(0.55, pal.prismStops[2]);
+  topLineGrad.addColorStop(0.82, pal.prismStops[3]);
+  topLineGrad.addColorStop(1, 'transparent');
+  ctx.save();
+  ctx.fillStyle = topLineGrad;
+  ctx.globalAlpha = pal.isLight ? 0.68 : 0.5;
+  ctx.fillRect(bx + 20, by, bw - 40, 2);
+  ctx.restore();
+
+  const innerPadX = Math.max(24, Math.min(48, Math.round(bw * 0.06)));
+  const innerPadY = Math.max(20, Math.min(40, Math.round(bh * 0.055)));
+  const ix = bx + innerPadX;
+  const iw = bw - innerPadX * 2;
+  let curY = by + innerPadY;
+
+  // Header metadata row (zero brand words — strictly privacy-redacted)
+  const serial = `NO. ${String(Math.max(0, Math.round(scene.stats.totalNotes))).padStart(4, '0')}`;
+  const headerTag = `${isZh ? '观测档案' : 'CHECKUP LOG'} · ${serial} · ${c.gradeLabel}`;
+  ctx.font = `600 ${compact ? 12 : 14}px ${MONO_FONT}`;
+  ctx.fillStyle = pal.accent;
+  ctx.textAlign = 'left';
+  ctx.fillText(headerTag, ix, curY + 12, iw * (c.recoveredBadge ? 0.64 : 1));
+
+  if (c.recoveredBadge) {
+    ctx.font = `500 ${compact ? 11.5 : 13}px ${MONO_FONT}`;
+    ctx.fillStyle = pal.muted;
+    ctx.textAlign = 'right';
+    ctx.fillText(c.recoveredBadge, ix + iw, curY + 12, iw * 0.36);
+  }
+  curY += compact ? 28 : 42;
+
+  // Hero diagnosis block + circular health score dial
+  const dialR = compact
+    ? Math.max(32, Math.min(42, Math.round(bh * 0.115)))
+    : Math.max(46, Math.min(62, Math.round(Math.min(bw, bh) * 0.1)));
+  const dialCx = ix + iw - dialR - 4;
+  const dialCy = curY + dialR + 4;
+  const heroTextW = Math.max(140, iw - dialR * 2 - 30);
+
+  ctx.textAlign = 'left';
+  const archFontSize = compact
+    ? Math.max(25, Math.min(34, Math.round(bw * 0.036)))
+    : Math.max(36, Math.min(48, Math.round(bw * 0.058)));
+  ctx.font = `700 ${archFontSize}px ${SANS_FONT}`;
+  ctx.fillStyle = pal.fg;
+  ctx.fillText(c.archetype, ix, curY + archFontSize, heroTextW);
+
+  const subFontSize = compact ? 14.5 : 18;
+  ctx.font = `500 ${subFontSize}px ${SANS_FONT}`;
+  ctx.fillStyle = pal.muted;
+  ctx.fillText(c.subtitle, ix, curY + archFontSize + (compact ? 25 : 34), heroTextW);
+
+  if (!compact && redacted.subtitle) {
+    ctx.font = `500 13.5px ${MONO_FONT}`;
+    ctx.fillStyle = pal.faint;
+    ctx.fillText(redacted.subtitle, ix, curY + archFontSize + 62, heroTextW);
+  }
+
+  // Score dial (precision observatory gauge)
+  const scoreFrac = Math.max(0, Math.min(1, c.healthScore / 100));
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(dialCx, dialCy, dialR, 0, Math.PI * 2);
+  ctx.strokeStyle = pal.subtleLine;
+  ctx.lineWidth = compact ? 5.5 : 7;
+  ctx.stroke();
+
+  if (scoreFrac > 0) {
+    ctx.beginPath();
+    ctx.arc(dialCx, dialCy, dialR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * scoreFrac);
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = compact ? 5.5 : 7;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.arc(dialCx, dialCy, dialR - 10, 0, Math.PI * 2);
+  ctx.strokeStyle = pal.border;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.font = `700 ${compact ? 24 : 32}px ${MONO_FONT}`;
+  ctx.fillStyle = pal.fg;
+  ctx.fillText(String(c.healthScore), dialCx, dialCy + (compact ? 6 : 8));
+  ctx.font = `500 ${compact ? 10.5 : 12}px ${MONO_FONT}`;
+  ctx.fillStyle = pal.muted;
+  ctx.fillText('/ 100', dialCx, dialCy + (compact ? 20 : 27));
+  ctx.restore();
+
+  curY += Math.max(dialR * 2 + 16, archFontSize + (compact ? 42 : 82));
+
+  // Dashed clinical divider helper
+  const drawDashRule = (ry: number) => {
+    ctx.save();
+    ctx.setLineDash([5, 6]);
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(ix, ry);
+    ctx.lineTo(ix + iw, ry);
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawDashRule(curY);
+  curY += compact ? 18 : 26;
+
+  // Anchor Rx footer cleanly near bottom of specimen card so tall/square cards have zero dead space
+  const hmStripH = !compact && showBottomHeatmap ? 46 : 0;
+  const rxBlockH = (compact ? 86 : 112) + hmStripH;
+  const rxTopY = by + bh - innerPadY - rxBlockH;
+  const rowsZoneH = Math.max(108, rxTopY - curY - 12);
+
+  const toneColor = (tone: 'good' | 'warn' | 'neutral') => {
+    if (tone === 'good') return pal.domainColors[0];
+    if (tone === 'warn') return pal.domainColors[2];
+    return pal.accent;
+  };
+
+  // Compute proportional bar fill (0.08..1.0) per checkup row for precision gauge balance
+  const rowRatios = [
+    Math.max(0.06, Math.min(1, scene.stats.linkedRate / 100)),
+    c.rows[1].tone === 'good' ? 1 : Math.max(0.14, Math.min(1, 1 - Math.min(20, scene.stats.health?.brokenLinkCount ?? 0) / 22)),
+    Math.max(0.08, Math.min(1, 1 - (scene.stats.health?.orphanRate ?? (100 - scene.stats.linkedRate)) / 100)),
+    c.rows[3].tone === 'good' ? 0.92 : Math.max(0.12, Math.min(1, 1 - (scene.stats.health?.staleRate ?? 25) / 100))
+  ];
+
+  const drawGaugeBar = (gx: number, gy: number, gw: number, frac: number, color: string) => {
+    ctx.save();
+    drawRoundedRectPath(ctx, gx, gy, gw, 4, 2);
+    ctx.fillStyle = pal.subtleLine;
+    ctx.fill();
+    drawRoundedRectPath(ctx, gx, gy, Math.max(10, gw * frac), 4, 2);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = pal.isLight ? 0.78 : 0.72;
+    ctx.fill();
+    ctx.restore();
+  };
+
+  if (compact) {
+    // 2x2 grid for wide/compact boxes
+    const colGap = 32;
+    const colW = (iw - colGap) / 2;
+    const rowStep = Math.max(52, Math.floor(rowsZoneH / 2));
+    c.rows.forEach((r, idx) => {
+      const col = idx % 2;
+      const rowIdx = Math.floor(idx / 2);
+      const rx = ix + col * (colW + colGap);
+      const ry = curY + rowIdx * rowStep;
+      const colTone = toneColor(r.tone);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(rx + 4, ry + 12, 3.8, 0, Math.PI * 2);
+      ctx.fillStyle = colTone;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.textAlign = 'left';
+      ctx.font = `600 15px ${SANS_FONT}`;
+      ctx.fillStyle = pal.fg;
+      ctx.fillText(r.label, rx + 16, ry + 17, colW * 0.58);
+
+      ctx.textAlign = 'right';
+      ctx.font = `700 21px ${MONO_FONT}`;
+      ctx.fillStyle = pal.fg;
+      ctx.fillText(r.value, rx + colW, ry + 18, colW * 0.36);
+
+      ctx.textAlign = 'left';
+      ctx.font = `500 12.5px ${SANS_FONT}`;
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(r.detail, rx + 16, ry + 37, colW - 18);
+
+      drawGaugeBar(rx + 16, ry + 48, colW - 16, rowRatios[idx] ?? 0.5, colTone);
+    });
+  } else {
+    // Tall/square precision receipt rows — fill full middle zone smoothly
+    const rowStep = Math.max(64, Math.min(134, Math.floor(rowsZoneH / 4)));
+    const startOffset = Math.max(0, Math.floor((rowsZoneH - rowStep * 4) * 0.35));
+    c.rows.forEach((r, idx) => {
+      const ry = curY + startOffset + idx * rowStep;
+      const midY = ry + Math.round(rowStep * 0.34);
+      const colTone = toneColor(r.tone);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ix + 6, midY - 5, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = colTone;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.textAlign = 'left';
+      ctx.font = `600 20px ${SANS_FONT}`;
+      ctx.fillStyle = pal.fg;
+      ctx.fillText(r.label, ix + 22, midY, iw * 0.54);
+
+      ctx.font = `500 14.5px ${SANS_FONT}`;
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(r.detail, ix + 22, midY + 25, iw * 0.62);
+
+      ctx.textAlign = 'right';
+      ctx.font = `700 29px ${MONO_FONT}`;
+      ctx.fillStyle = pal.fg;
+      ctx.fillText(r.value, ix + iw, midY + 8, iw * 0.34);
+
+      drawGaugeBar(ix + 22, midY + 40, iw - 22, rowRatios[idx] ?? 0.5, colTone);
+
+      if (idx < c.rows.length - 1) {
+        ctx.save();
+        ctx.strokeStyle = pal.subtleLine;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(ix, ry + rowStep - 6);
+        ctx.lineTo(ix + iw, ry + rowStep - 6);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+
+  // Dashed clinical divider 2 + Rx notes anchored cleanly at bottom
+  let rxY = rxTopY;
+  drawDashRule(rxY);
+  rxY += compact ? 22 : 30;
+
+  ctx.textAlign = 'left';
+  ctx.font = `600 ${compact ? 11.5 : 13}px ${MONO_FONT}`;
+  ctx.fillStyle = pal.accent;
+  ctx.fillText(isZh ? '观测建议 · PURE LOCAL RX' : 'OBSERVATORY NOTES · PURE LOCAL RX', ix, rxY, iw);
+  rxY += compact ? 24 : 32;
+
+  ctx.font = `500 ${compact ? 14 : 17}px ${SANS_FONT}`;
+  ctx.fillStyle = pal.fg;
+  ctx.fillText(c.rxLines[0], ix, rxY, iw);
+  rxY += compact ? 22 : 28;
+  ctx.fillStyle = pal.muted;
+  ctx.fillText(c.rxLines[1], ix, rxY, iw);
+
+  if (!compact && showBottomHeatmap) {
+    drawHeatmapBlock(
+      ctx,
+      ix,
+      rxY + 18,
+      iw,
+      30,
+      pal,
+      scene.stats.heatmap,
+      38,
+      3,
+      true
+    );
+  }
+}
+
 export function renderPostcardCanvas(
   canvas: HTMLCanvasElement,
   scene: PostcardSceneData,
@@ -601,7 +896,9 @@ export function renderPostcardCanvas(
     ctx.fillStyle = aur2;
     ctx.fillRect(artX, artY, artW, artH);
 
-    if (opts.content === 'heatmap') {
+    if (opts.content === 'receipt') {
+      drawReceiptScene(ctx, artX, artY, artW, artH, pal, scene, redacted, isZh, true);
+    } else if (opts.content === 'heatmap') {
       drawHeatmapBlock(
         ctx,
         artX + artW * 0.08,
@@ -713,7 +1010,9 @@ export function renderPostcardCanvas(
       ctx.fillRect(infoBox.x, infoBox.y, infoBox.w, infoBox.h);
     }
 
-    if (opts.content === 'heatmap') {
+    if (opts.content === 'receipt') {
+      drawReceiptScene(ctx, artBox.x, artBox.y, artBox.w, artBox.h, pal, scene, redacted, isZh, false);
+    } else if (opts.content === 'heatmap') {
       drawHeatmapBlock(
         ctx,
         artBox.x + artBox.w * 0.08,
@@ -792,12 +1091,10 @@ export function renderPostcardCanvas(
 
     ctx.font = `500 17px ${SANS_FONT}`;
     ctx.fillStyle = pal.muted;
-    ctx.fillText(
-      isZh ? `星象画像 · ${scene.personaLabel}` : `Archetype · ${scene.personaLabel}`,
-      ix,
-      iy + 82,
-      iw
-    );
+    const ticketSub = opts.content === 'receipt'
+      ? (isZh ? `体检画像 · ${scene.checkup.archetype}` : `Checkup · ${scene.checkup.archetype}`)
+      : (isZh ? `星象画像 · ${scene.personaLabel}` : `Archetype · ${scene.personaLabel}`);
+    ctx.fillText(ticketSub, ix, iy + 82, iw);
 
     const statsGrid: Array<[string, string]> = isZh
       ? [
@@ -870,7 +1167,14 @@ export function renderPostcardCanvas(
   ctx.font = `500 14px ${MONO_FONT}`;
   ctx.fillStyle = pal.faint;
   ctx.textAlign = 'left';
-  ctx.fillText('ORRERY OBSERVATORY · LOCAL VAULT CHART', pad + 26, pad + 34, W * 0.6);
+  const topLeftMark = opts.showWatermark
+    ? (opts.content === 'receipt'
+        ? 'ORRERY OBSERVATORY · VAULT CHECKUP'
+        : 'ORRERY OBSERVATORY · LOCAL VAULT CHART')
+    : (opts.content === 'receipt'
+        ? 'LOCAL VAULT CHECKUP'
+        : 'LOCAL VAULT CHART');
+  ctx.fillText(topLeftMark, pad + 26, pad + 34, W * 0.6);
   ctx.textAlign = 'right';
   ctx.fillText(safeDate, W - pad - 26, pad + 34, W * 0.25);
 
@@ -880,7 +1184,9 @@ export function renderPostcardCanvas(
   const artH = artBottom - artTop;
   const artW = W - pad * 2;
 
-  if (opts.content === 'heatmap') {
+  if (opts.content === 'receipt') {
+    drawReceiptScene(ctx, pad, artTop, artW, artH, pal, scene, redacted, isZh, false);
+  } else if (opts.content === 'heatmap') {
     drawHeatmapBlock(
       ctx,
       pad + artW * 0.07,

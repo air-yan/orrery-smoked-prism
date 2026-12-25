@@ -29,6 +29,7 @@ export interface CosmosUiCopy {
   configureOrbitsBtn: string;
   showcaseCardTitle: string;
   showcaseCardBody: string;
+  showcaseCardBodyStandalone: string;
   showcaseCardCta: string;
   showcaseCompareHint: (showcaseLinkedPct: number, vaultLinkedPct: number) => string;
   showcaseExampleBadge: string;
@@ -172,6 +173,8 @@ export const COSMOS_COPY: Record<CosmosLanguage, CosmosUiCopy> = {
     showcaseCardTitle: '一个整理好的知识库长什么样？',
     showcaseCardBody:
       '这里展示了一座 3,000 篇笔记的 PARA 与 Wiki 星盘范本：项目、领域、常青概念与资料彼此建链。无需迁移数据，Orrery Desktop 直接兼容你的本地标准 Markdown 文件夹，由本地 AI 协助归类、建链与沉淀。',
+    showcaseCardBodyStandalone:
+      '这里展示了一座 3,000 篇笔记的 PARA 与 Wiki 星盘结构范本：项目、领域、常青概念与资料按轨道分层并彼此建链，可作为整理本地知识库的参考对照。',
     showcaseCardCta: '了解 Orrery Desktop ↗',
     showcaseCompareHint: (showcaseLinkedPct, vaultLinkedPct) =>
       `示例建链率 ${showcaseLinkedPct}% · 你的库 ${vaultLinkedPct}%`,
@@ -285,6 +288,8 @@ export const COSMOS_COPY: Record<CosmosLanguage, CosmosUiCopy> = {
     showcaseCardTitle: 'How does a vault get this organized?',
     showcaseCardBody:
       'This 3,000-note PARA and Wiki example links projects, areas, concepts, and resources with zero migration. Orrery Desktop works directly on standard local markdown folders with local AI filing and linking.',
+    showcaseCardBodyStandalone:
+      'This 3,000-note PARA and Wiki example illustrates how projects, areas, evergreen concepts, and resources can be structured and linked across orbital rings.',
     showcaseCardCta: 'Explore Orrery Desktop ↗',
     showcaseCompareHint: (showcaseLinkedPct, vaultLinkedPct) =>
       `Example linked ${showcaseLinkedPct}% · your vault ${vaultLinkedPct}%`,
