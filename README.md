@@ -1,8 +1,8 @@
 # Orrery Smoked Prism
 
-**English** · [简体中文](./README.zh-CN.md)
+**English** · [简体中文](./README.zh-CN.md) · [30-Second Install ↓](#install)
 
-> **Give Obsidian a calm, smoked-glass home and a 5-second Good Start every time you open your vault. One plugin, zero themes to overwrite, zero Style Settings.**
+> **Give Obsidian a calm smoked-glass home for late-night writing, a quiet new-tab desk that picks up last night's draft, and pure-local star maps & zero-leak share cards. Every piece toggles independently — zero themes overwritten, zero Style Settings, zero cloud.**
 
 [![GitHub Release](https://img.shields.io/github/v/release/air-yan/orrery-smoked-prism?color=6366F1&label=Release)](https://github.com/air-yan/orrery-smoked-prism/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/air-yan/orrery-smoked-prism/total?color=0EA5E9&label=Downloads)](https://github.com/air-yan/orrery-smoked-prism/releases)
@@ -15,7 +15,7 @@
 
 I fell in love with a 4,500+ star skin called *Obsidian Prism* ([`RMvdesi/obsidian-prism`](https://github.com/RMvdesi/obsidian-prism)) and rushed back to Obsidian to install it. Turns out "Obsidian" meant the volcanic rock, not Obsidian the note app.
 
-So I built one for Obsidian myself, tuned it for late-night writing without straining your eyes, and brought in a pure-local Knowledge Orbit dashboard, Astrolabe Lite view, Astral Desk new tab page, and redacted Vault Postcard & Health Checkup studio from our work on **Orrery Desktop**.
+So I built one for Obsidian myself, tuned it for 11 PM writing without glaring at your eyes, and tucked in the quiet local tools our team at **Orrery Desktop** missed most inside a Markdown vault — a calm desk when you open a new tab, a 5-second momentum check, and a star map of how your notes connect. Use all of it, or keep just the glass.
 
 ---
 
@@ -28,13 +28,26 @@ Pure black glares at 11 PM; flat gray feels like overtime. Smoked Prism wraps Ob
 | ![Orrery Smoked Prism — Live 1.5px Prismatic Rim](./assets/demo-prism-rim.gif) | ![Orrery Smoked Prism — Daylight Crystal Light](./assets/preview-light.png) |
 
 - **Four calibrated surfaces**: **Smoked Obsidian** and **Warm Charcoal** for night; **Daylight Crystal** and **Warm Alabaster** for day, plus five accent tones (`Prism spectrum`, `Cobalt`, `Iris`, `Amber`, `Mono`).
-- **A razor-thin prismatic rim**: Move your cursor near the command palette, menus, callouts, or dashboard cards and a `1.5px` rainbow sheen glides along the edge. On Mobile, cards carry a quiet diagonal glass bevel with a fingertip prism burst when tapped, paired with a pure-CSS bottom aurora.
+- **A razor-thin prismatic rim**: Move your cursor near the command palette, menus, callouts, or cards and a `1.5px` rainbow sheen glides along the edge. On Mobile, cards carry a quiet diagonal glass bevel with a fingertip prism burst when tapped, paired with a pure-CSS bottom aurora.
 - **Preview live while you tweak**: Open **Settings → Orrery Smoked Prism** to see your palette, accent, bottom aurora, corner geometry, prism rim, and optional bold/italic colors update live inside a built-in mini workspace.
-- **Zero lock-in, zero theme fights**: Smoked Prism is a plugin, not a theme. Keep Obsidian on **Default** to use the optical UI; switch to any third-party community theme and the UI layer automatically steps aside while keeping the dashboard ready. Turn the plugin off and everything returns to stock in one click.
+- **Zero lock-in, zero theme fights**: Smoked Prism is a plugin, not a theme. Keep Obsidian on **Default** to use the optical UI; switch to any third-party community theme and the UI layer automatically steps aside while keeping your desk and views ready. Turn the plugin off and everything returns to stock in one click.
 
 ---
 
-## 2. A 5-Second "Good Start" Dashboard (Not a KPI Spreadsheet)
+## 2. Astral Desk: A Quiet Desk on Every New Tab
+
+A new tab shouldn't stare back like a blank wall asking what you meant to do. Press `Ctrl/Cmd + T` and **Astral Desk** greets you by time of day with your active drafts and one forgotten note already on the table.
+
+![Astral Desk — Quiet New Tab Desk with Recent Drafts, On This Day & 28-Week Writing Rhythm](./assets/preview-astral-desk.png)
+
+- **Quiet greeting & instant start**: Shifts gently across morning, afternoon, evening, and late-night sessions alongside your writing streak and note count, with a Quick Switcher search bar (`Ctrl/Cmd + O`), **New note**, and a smart **Daily note** button (works automatically with core Daily Notes or Periodic Notes).
+- **Pick up last night's draft — or rediscover an old gem**: Lists your **last 3 real drafts** on the left (automatically skipping 0-word empty stubs) next to a daily **Rediscover a note** card on the right that surfaces **"On this day"** notes from past years and mature pieces with clean excerpts — tap **Shuffle** anytime for a fresh spark.
+- **28-week writing rhythm & one-click doors**: Glance at your 28-week writing calendar (16 weeks on Mobile) alongside four quiet numbers (`this wk`, `linked`, `words`, `7d new`), or step straight into **Open dashboard**, **Knowledge Astrolabe**, or **Export postcard** from the bottom bar.
+- **Keep Obsidian's blank tab anytime**: Works on both Desktop and Mobile. Prefer a minimal button or stock Obsidian? Switch **Settings → Orrery Smoked Prism → New tab page** between **Astral desk start page**, **Quick dashboard button only**, and **Default empty tab** in one click.
+
+---
+
+## 3. A 5-Second "Good Start" Dashboard (Not a KPI Spreadsheet)
 
 Opening a vault with thousands of notes can feel like staring into a dark closet. **Orrery Vault Dashboard** is built for your first five seconds: see where your thoughts live, feel the momentum of what you have written, and jump straight back into your draft.
 
@@ -53,50 +66,35 @@ Opening a vault with thousands of notes can feel like staring into a dark closet
 
 ---
 
-## 3. Knowledge Astrolabe Lite (Desktop)
+## 4. Knowledge Astrolabe: See Your Whole Vault on One Star Map (Desktop)
 
-Individual notes tell you what you wrote yesterday; an orbital star chart shows how your whole vault actually holds together. Zoom out across your projects, areas, evergreen wiki concepts, and resources, then dive straight into any sector's link graph.
+A single note tells you what you thought Tuesday night; a star map shows how a whole year of thinking actually holds together. Zoom out to see your entire vault in orbit, then dive into any topic's local backlink web and open the exact note you need.
 
-![Knowledge Astrolabe Lite — Optical Lenses, Issue Filters & Radial Dive into Sector Voyage](./assets/demo-astrolabe-voyage.gif)
+![Knowledge Astrolabe — Live Orbital Star Map, Optical Views & Dive into a Topic's Backlink Web](./assets/demo-astrolabe-voyage.gif)
 
-| Organized Example (3,000 Notes) · Orbital Star Chart | Sector Voyage · Directed Link Graph & Inspector |
-| :---: | :---: |
-| ![Knowledge Astrolabe Lite — Orbital Star Chart](./assets/preview-astrolabe-cosmos.png) | ![Knowledge Astrolabe Lite — Sector Voyage Link Graph](./assets/preview-astrolabe-voyage.png) |
+![Knowledge Astrolabe — Real-Vault Topic Backlink Web with Cyan-In / Gold-Out Links & Open Note](./assets/preview-astrolabe-voyage.png)
 
-- **Five semantic PARA rings + Wiki core**: Maps **Active projects**, **Evergreen areas** (anchored by your **Wiki core**), **Resources**, **Inbox**, and **Archive** onto concentric rings. Auto-detects your existing folders in one click, or lets you remap paths, hide rings, and rename labels in **Orbit settings**.
-- **Sector Voyage link-graph dive**: Click **Enter** (or double-click any domain) to dive into its local link graph. Six node roles (`MOC`, `Wiki`, `Project`, `Note`, `Resource`, `Inbox`) and directed **cyan-in · gold-out** edges let you trace hubs and citations, inspect neighbors in the side panel, and jump straight to **Open note**.
-- **Three optical lenses & instant issue filters**: Switch between **Astrolabe** (domain structure), **Vitality** (active vs. dormant notes), and **Flow** (knowledge moving from Resources into Wiki/Areas and Projects). Scrub between **Scattered** and **Astrolabe** views to spotlight **Orphans**, **Broken** links, **Duplicates**, or **Unclassified** notes.
-- **Built-in 3,000-note reference galaxy (Desktop-only)**: Flip to **Organized example (3,000)** in the top bar to explore a fully linked bilingual PARA + Wiki vault and compare its link density with yours. Astrolabe Lite is tailored for Desktop canvases; on Mobile, the plugin stays lightweight with the Vault Dashboard and shows a clean fallback card if a synced tab opens.
-
----
-
-## 4. Astral Desk: A Calm New Tab Page
-
-An empty new tab shouldn't feel like a blank wall waiting for you to remember what you were doing. **Astral Desk** turns every new tab into a quiet writing surface that greets you by time of day and puts your active drafts and one rediscovered note within arm's reach.
-
-![Astral Desk — Calm New Tab Page with Recent Drafts, On This Day & 28-Week Activity Calendar](./assets/preview-astral-desk.png)
-
-- **Quiet greeting & one-key launchpad**: Adapts to morning, afternoon, evening, and late-night sessions alongside your current writing streak and note count, with a Quick Switcher search bar (`Ctrl/Cmd + O`), **New note**, and a smart **Daily note** shortcut (works with core Daily Notes or Periodic Notes).
-- **Continue writing + Rediscover a note**: Surfaces your top **3 recent drafts** (automatically skipping empty 0-word stubs) next to a daily **Rediscover a note** card that prioritizes **"On this day"** anniversaries and mature notes with clean, readable excerpts — hit **Shuffle** whenever you want a fresh spark.
-- **28-week writing rhythm & quick portals**: Glance at your 28-week activity calendar (16 weeks on Mobile) paired with four inline numbers (`this wk`, `linked`, `words`, `7d new`), or jump straight to **Open dashboard**, **Knowledge Astrolabe**, or **Export postcard** from the bottom pills.
-- **Your new tab, your way**: Available on both Desktop and Mobile, with three modes in **Settings → Orrery Smoked Prism → New tab page**: **Astral desk start page**, **Quick dashboard button only**, or Obsidian's **Default empty tab**.
+- **Works with the folders you already have**: No need to reorganize your vault first. Your existing folders arrange onto concentric orbits automatically — separating active projects, ongoing topics & evergreen notes, clippings, daily inbox captures, and archives — or open **Orbit settings** to point any ring at your own folders, rename labels, and hide rings you don't use.
+- **Dive into any topic's backlink web**: Click **Enter** (or double-click any topic cluster) to zoom into its local web of notes. Directional **cyan-in · gold-out** lines show at a glance who cites whom; click any star to browse its incoming and outgoing neighbors on the right and hit **Open note** to start editing.
+- **Three optical views & gentle tidy-up filters**: Flip between **Astrolabe** (topic layout), **Vitality** (recently active vs. resting notes), and **Flow** (how raw clippings and drafts mature into lasting notes and projects). Slide **Scattered ↔ Astrolabe** anytime to spotlight **Orphans**, **Broken** links, **Duplicates**, or **Unclassified** notes.
+- **Built-in 3,000-note reference galaxy (Desktop canvas)**: Toggle **Organized example (3,000)** in the top bar whenever you want to explore a richly linked reference vault and compare its link density next to yours. Knowledge Astrolabe is built for Desktop screens; on Mobile, the plugin stays light and snappy with Astral Desk and the Vault Dashboard.
 
 ---
 
 ## 5. Redacted Vault Postcard & Health Checkup Receipt
 
-Want to share a writing milestone or save a seasonal snapshot of your second brain without exposing private titles or folder names? The built-in studio renders crisp, high-resolution PNG cards right on your device with privacy baked in from the start.
+Want to mark a writing milestone or keep a seasonal snapshot of your second brain without exposing a single private note title or folder name? The built-in studio paints print-crisp PNG cards right on your device, with redaction turned on before you touch a slider.
 
-![Orrery Postcard & Health Receipt Studio — Live Privacy Tiers, Templates & Light/Dark Finishes](./assets/demo-postcard-studio.gif)
+![Orrery Postcard & Health Receipt Studio — Live Privacy Tiers, Layouts & Paper Finishes](./assets/demo-postcard-studio.gif)
 
-| Vault Postcard · Observatory (`16:9` · Structure Only) | Health Checkup Receipt · Daylight (`3:4` · Pure Galaxy) |
+| Exported `16:9` Postcard · Smoked Obsidian (Structure Only) | Exported `3:4` Checkup Receipt · Daylight Crystal (Pure Galaxy) |
 | :---: | :---: |
-| ![Orrery Vault Postcard Studio — Observatory Mode](./assets/preview-postcard-studio.png) | ![Orrery Vault Health Checkup Receipt — Daylight Crystal](./assets/preview-health-receipt.png) |
+| ![Exported Redacted Vault Postcard — Smoked Obsidian Observatory](./assets/preview-postcard-studio.png) | ![Exported Vault Health Checkup Receipt — Daylight Crystal](./assets/preview-health-receipt.png) |
 
-- **Three privacy tiers, zero accidental leaks**: Defaults to **Pure galaxy** (hides vault name, folders, and every note title), with **Structure only** (generic PARA rings + lettered `Area A/B/C`) and **Full vault** (vault + top area names for public demos — still zero private note titles).
-- **Postcards styled like collectibles**: Mix **3 templates** (`Observatory`, `Prism ticket`, `Gallery frame`), **4 artwork modes** (`Astrolabe`, `Hybrid`, `Heatmap`, `Health receipt`), **3 ratios** (`16:9`, `3:4`, `1:1`), and **4 calibrated light/dark finishes** (`Obsidian`, `Warm amber`, `Daylight`, `Alabaster`), plus an optional custom caption.
-- **Lighthearted Vault Health Checkup Receipt**: Switches to a clean `3:4` checkup slip featuring a circular `0–100` health dial, **8 bilingual vault archetypes** (like *Perpetual link weaver* or *Midnight thought collector*), a batch-sync date recovery badge, and **2 gentle local `Rx` notes** for tending broken links or orphans.
-- **1-click copy or save, optional watermark**: Hit **Copy image** or **Save PNG** (downloads directly on Desktop or saves cleanly into your vault on Mobile). Uncheck **Show subtle Orrery mark** anytime to export a completely unmarked image.
+- **Zero-leak privacy by default**: Opens in **Pure galaxy** mode, stripping out your vault name, every folder name, and every note title so only the shape and rhythm of your constellation appear. Switch to **Structure only** for anonymous `Area A / B / C` rings, or **Full vault** for public demos (still zero private note titles).
+- **Print-ready dark & daylight paper finishes**: Frame your star map or yearly writing heatmap as a `16:9` widescreen desktop wallpaper, a `1:1` square social card, or a `3:4` vertical gallery print — across dark **Obsidian** and **Warm amber** finishes or crisp **Daylight** and **Alabaster** paper stocks, with space for a short personal caption.
+- **A lighthearted checkup receipt (with 8 writer personalities)**: Flip to the `3:4` **Health receipt** to get a `0–100` vault health dial, a batch-sync date recovery badge, one of **8 bilingual writer personalities** (from *Perpetual link weaver* and *Midnight thought collector* to *Digital hamster syndrome*), and **2 gentle tidy-up prescriptions** for broken links or forgotten orphans.
+- **One-click copy or PNG save, removable mark**: Hit **Copy image** to paste straight into a chat or post, or **Save PNG** (downloads on Desktop, saves cleanly into your vault on Mobile). Uncheck **Show subtle Orrery mark** anytime for a completely blank-margin export.
 
 ---
 
@@ -109,12 +107,12 @@ Want to share a writing milestone or save a seasonal snapshot of your second bra
 1. Open **Settings → Community Plugins** (turn off **Restricted Mode** if prompted) and click **Browse**.
 2. Search for **Orrery Smoked Prism**, click **Install**, then **Enable**.
 3. Keep Obsidian's base theme on **Default**.
-4. Open any new tab to land on **Astral Desk**, click the ribbon icons for **Orrery Dashboard** or **Knowledge Astrolabe** (Desktop), or press `Ctrl/Cmd + P` and search `Orrery Smoked Prism` (`Open dashboard`, `Open knowledge Astrolabe`, `Export vault postcard`, `Export vault checkup receipt`). Customize everything live under **Settings → Orrery Smoked Prism** (follows Obsidian's English or Chinese interface automatically).
+4. Press **`Ctrl/Cmd + T`** to open a new tab — **Astral Desk** is already waiting, with one-click buttons at the bottom for your **Dashboard**, **Knowledge Astrolabe** (Desktop), and **Postcard Studio**. Tweak palettes and glow live anytime in **Settings → Orrery Smoked Prism**.
 
 Works on **Windows, macOS, Linux, iOS, and Android** (`Obsidian 1.8.7+`).
 
 <details>
-<summary>Alternative: Install via BRAT (for pre-release testing)</summary>
+<summary>Alternative: Install via BRAT (for pre-release builds)</summary>
 
 1. Install and enable **BRAT** from Obsidian Community Plugins.
 2. Open **Settings → BRAT → Add Beta Plugin** and paste `https://github.com/air-yan/orrery-smoked-prism`.
@@ -129,7 +127,7 @@ Works on **Windows, macOS, Linux, iOS, and Android** (`Obsidian 1.8.7+`).
 - **Scoped button styles**: Button styling targets native Obsidian settings, modals, and plugin lists only, leaving **Excalidraw** swatches/toolbars, **Calendar** grids, and third-party icon buttons completely untouched.
 - **Native plugin harmony**: Includes tailored visual integration for **Notebook Navigator**, **Vertical Tabs**, **Quiet Outline**, **Dataview** tables, and **Task Progress Bar**.
 - **Built-in bold & italic colors**: Matches body text by default (`None`), with native Obsidian dropdown presets and color pickers built in, so no Style Settings plugin is required.
-- **Obsidian 1.13+ searchable settings & 1.16 polish**: Registers native declarative settings with English & Chinese search aliases so every palette, aurora, orbit, and standalone toggle appears in Obsidian's global Settings Search, alongside clean Obsidian 1.16 popout modal frames and high-contrast light-theme notices (while staying compatible back to `Obsidian 1.8.7+`).
+- **Find any switch from Obsidian's Settings search**: Type `aurora`, `new tab`, `orbit`, or `standalone` straight into Obsidian's global Settings search bar (`Obsidian 1.13+`) to jump right to that toggle, with clean popout settings windows and crisp light-mode notices on `Obsidian 1.16+` (compatible back to `Obsidian 1.8.7+`).
 
 ---
 
@@ -144,7 +142,7 @@ Works on **Windows, macOS, Linux, iOS, and Android** (`Obsidian 1.8.7+`).
 
 ## Privacy, Disclosures & Credits
 
-- **100% local & offline**: All analytics, charts, redacted postcards, health checkup receipts, and optical effects run strictly inside Obsidian using native Vault and MetadataCache APIs.
-- **Zero telemetry, zero network requests & 0-Risk / 0-Warning code hygiene**: No tracking, no analytics beacons, no login, and no paywall. Every release passes a strict **0-Risk / 0-Warning Obsidian Community Scorecard** check (official `eslint-plugin-obsidianmd` + Stylelint browser-compat gates) in CI and ships with cryptographic SLSA build provenance attestations.
-- **Transparent static links & optional watermark**: Static informational links to [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) carry no vault metrics or identifiers, appear only inside this plugin's Dashboard, example galaxy, and Settings views, and can be hidden in one click via **Pure standalone mode**. Postcard and health receipt exports include an optional subtle mark that turns off completely when unchecked.
+- **100% local & offline**: All analytics, charts, star maps, redacted postcards, health checkup receipts, and optical effects run strictly inside Obsidian using native Vault and MetadataCache APIs.
+- **Zero telemetry, zero network requests, verifiable builds**: No tracking, no analytics beacons, no login, and no paywall. Every release is built cleanly from public source in CI against Obsidian's official plugin and browser-compatibility rules, with verifiable build provenance attached to each download.
+- **Transparent static links & optional watermark**: Static informational links to [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) carry no vault metrics or identifiers, appear only inside this plugin's Dashboard, example galaxy, and Settings views, and can be hidden in one click via **Pure standalone mode**. Postcard and health receipt exports include an optional subtle mark that disappears completely when unchecked.
 - **Tribute & license**: Visual styling is inspired by [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) and its upstream [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style) (both Antigravity desktop UI themes, not Obsidian plugins). Licensed under **GNU GPL v3.0**; see [`LICENSE`](./LICENSE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
