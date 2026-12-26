@@ -20,24 +20,34 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           cache: "npm"
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Validate release metadata and assets
+      - name: Run Obsidian community scanner & release hard gate
         run: |
-          npm run lint
-          npm test
-          npm run build
-          npm run scorecard
+          npm run release:check
           node -e '
             const fs = require("node:fs");
             const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+            const versions = JSON.parse(fs.readFileSync("versions.json", "utf8"));
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
             const tag = process.env.GITHUB_REF_NAME;
             if (manifest.version !== tag) {
               throw new Error(`manifest.json version (${manifest.version}) does not match tag (${tag})`);
+            }
+            if (pkg.version !== tag) {
+              throw new Error(`package.json version (${pkg.version}) does not match tag (${tag})`);
+            }
+            if (versions[tag] !== manifest.minAppVersion) {
+              throw new Error(`versions.json[${tag}] (${versions[tag]}) does not match manifest minAppVersion (${manifest.minAppVersion})`);
+            }
+            for (const required of ["README.md", "LICENSE", "main.js", "manifest.json", "styles.css"]) {
+              if (!fs.existsSync(required) || fs.statSync(required).size === 0) {
+                throw new Error(`Missing or empty required release file: ${required}`);
+              }
             }
           '
 

@@ -6,8 +6,11 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && node scripts/build.mjs",
-    "lint": "eslint . && node scripts/scorecard-check.mjs",
+    "lint:js": "eslint . --max-warnings=0",
+    "lint:css": "node scripts/stylelint-scanner.mjs",
+    "lint": "npm run lint:js && npm run lint:css && node scripts/scorecard-check.mjs",
     "scorecard": "node scripts/scorecard-check.mjs --check-bundle",
+    "release:check": "npm run typecheck && npm run lint && npm test && npm run build && npm run scorecard",
     "test": "node --test tests/*.test.mjs"
   },
   "license": "GPL-3.0-only",
@@ -17,6 +20,8 @@
     "eslint-plugin-obsidianmd": "^0.6.0",
     "globals": "^17.15.0",
     "obsidian": "^1.16.0",
+    "stylelint": "17.6.0",
+    "stylelint-no-unsupported-browser-features": "8.1.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0"
   }
