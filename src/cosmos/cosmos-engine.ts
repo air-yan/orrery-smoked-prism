@@ -67,8 +67,8 @@ function drawRoundedRectPath(
   ctx.closePath();
 }
 
-function makeGlowSprite(doc: Document, hex: string, coreAlpha = 0.65): HTMLCanvasElement {
-  const c = doc.createElement('canvas');
+function makeGlowSprite(hex: string, coreAlpha = 0.65): HTMLCanvasElement {
+  const c = createEl('canvas');
   c.width = 64;
   c.height = 64;
   const g = c.getContext('2d');
@@ -246,11 +246,10 @@ export class OrreryCosmosEngine {
     this.callbacks = callbacks;
     this.language = language;
 
-    const doc = canvas.ownerDocument;
-    this.domainSprites = COSMOS_MINERAL_PALETTE.map((hex) => makeGlowSprite(doc, hex, 0.65));
-    this.dangerSprite = makeGlowSprite(doc, '#e56b6b', 0.78);
-    this.brassSprite = makeGlowSprite(doc, PROJECT_GOLD, 0.75);
-    this.tealSprite = makeGlowSprite(doc, '#6EC7CE', 0.78);
+    this.domainSprites = COSMOS_MINERAL_PALETTE.map((hex) => makeGlowSprite(hex, 0.65));
+    this.dangerSprite = makeGlowSprite('#e56b6b', 0.78);
+    this.brassSprite = makeGlowSprite(PROJECT_GOLD, 0.75);
+    this.tealSprite = makeGlowSprite('#6EC7CE', 0.78);
 
     this.prepareParticles();
     this.bindEvents();

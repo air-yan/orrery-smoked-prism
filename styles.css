@@ -41,7 +41,7 @@ body {
 body.op-ui-active {
   /* Typography — Respect user's custom text font (e.g., LXGW Wenkai Screen) */
   --font-interface-theme: 'Google Sans Flex', 'Google Sans', 'Inter', 'Segoe UI Variable', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei UI', system-ui, sans-serif;
-  --font-monospace-theme: 'JetBrains Mono', 'Cascadia Code', 'Google Sans Code', 'Fira Code', Consolas, ui-monospace, monospace;
+  --font-monospace-theme: 'JetBrains Mono', 'Cascadia Code', 'Google Sans Code', 'Fira Code', Consolas, monospace;
   --line-height-normal: 1.72;
   --line-height-tight: 1.38;
 
@@ -674,16 +674,8 @@ body.theme-light.op-accent-mono {
   }
 }
 
-body.op-ui-active.op-motion-reduced *,
-body.op-ui-active.op-motion-reduced *::before,
-body.op-ui-active.op-motion-reduced *::after {
-  animation-duration: 0.01ms !important;
-  transition-duration: 0.01ms !important;
-}
-
-body.op-ui-active.op-win-blur .op-horizon-css::before {
-  animation-play-state: paused !important;
-}
+/* Reduced-motion & window-blur overrides live after component rules (see bottom of stylesheet)
+   so they win via cascade + specificity without using !important. */
 
 /* --------------------------------------------------------------------------
    8. Workspace Shell, Titlebar, Tabs & Dividers
@@ -707,24 +699,24 @@ body.op-ui-active .workspace-split.mod-root > .workspace-split {
   background-color: transparent;
 }
 
-body.op-ui-active .workspace-split.mod-root .workspace-tabs,
-body.op-ui-active .workspace-split.mod-root .workspace-tab-container,
-body.op-ui-active .workspace-split.mod-root .workspace-leaf,
-body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"],
-body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="empty"],
-body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .view-content,
-body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .markdown-source-view,
-body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .cm-editor,
-body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .cm-scroller,
-body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .markdown-reading-view,
-body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .markdown-preview-view,
-body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="empty"] .view-content,
-body.op-ui-active .workspace-split.mod-root .empty-state {
-  background-color: transparent !important;
+html body.op-ui-active .workspace-split.mod-root .workspace-tabs,
+html body.op-ui-active .workspace-split.mod-root .workspace-tab-container,
+html body.op-ui-active .workspace-split.mod-root .workspace-leaf,
+html body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"],
+html body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="empty"],
+html body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .view-content,
+html body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .markdown-source-view,
+html body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .cm-editor,
+html body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .cm-scroller,
+html body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .markdown-reading-view,
+html body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="markdown"] .markdown-preview-view,
+html body.op-ui-active .workspace-split.mod-root .workspace-leaf-content[data-type="empty"] .view-content,
+html body.op-ui-active .workspace-split.mod-root .empty-state {
+  background-color: transparent;
 }
 
 /* Keep non-markdown/non-empty root leaves (Canvas, Excalidraw, Graph, PDF) solid */
-body.op-ui-active .workspace-split.mod-root .workspace-leaf-content:not([data-type="markdown"]):not([data-type="empty"]) {
+body.op-ui-active .workspace-split.mod-root .workspace-leaf-content:not([data-type="markdown"]):not([data-type="empty"]):not([data-type="orrery-prism-dashboard"]) {
   background-color: var(--op-content);
 }
 
@@ -763,14 +755,17 @@ body.op-ui-active .workspace-tabs.mod-top .workspace-tab-header-container-inner 
 
 body.op-ui-active .workspace-tab-header {
   position: relative;
-  border-radius: var(--op-r-md) !important;
   color: var(--op-fg-muted);
   transition: background-color 140ms var(--op-ease-standard), color 140ms ease, box-shadow 160ms ease, transform 120ms var(--op-ease-spring);
 }
 
-body.op-ui-active .workspace-tab-header::before,
-body.op-ui-active .workspace-tab-header::after {
-  display: none !important;
+html body.op-ui-active .workspace-tabs .workspace-tab-header {
+  border-radius: var(--op-r-md);
+}
+
+html body.op-ui-active .workspace-tabs .workspace-tab-header::before,
+html body.op-ui-active .workspace-tabs .workspace-tab-header::after {
+  display: none;
 }
 
 body.op-ui-active .workspace-tab-header:hover:not(.is-active) {
@@ -950,10 +945,10 @@ body.op-ui-active .tree-item-self.is-clickable:hover:not(.is-active) {
   color: var(--op-fg);
 }
 
-body.op-ui-active .nav-file-title.is-active,
-body.op-ui-active .tree-item-self.is-active {
-  background-color: var(--op-selected-bg) !important;
-  color: var(--op-fg) !important;
+html body.op-ui-active .workspace .nav-file-title.is-active,
+html body.op-ui-active .workspace .tree-item-self.is-active {
+  background-color: var(--op-selected-bg);
+  color: var(--op-fg);
   font-weight: 550;
   box-shadow: var(--op-selected-shadow);
 }
@@ -1006,15 +1001,15 @@ body.op-ui-active .modal-container .modal-bg {
   z-index: 0;
 }
 
-body.op-ui-active .prompt,
-body.op-ui-active .modal {
+html body.op-ui-active .prompt,
+html body.op-ui-active .modal {
   z-index: 2;
-  border-radius: var(--op-r-xl) !important;
-  background-color: var(--op-overlay-bg) !important;
+  border-radius: var(--op-r-xl);
+  background-color: var(--op-overlay-bg);
   background-image: radial-gradient(120% 72px at 50% 0%, rgba(255, 255, 255, 0.045), transparent 72%), linear-gradient(rgba(255, 255, 255, 0.018) 0%, transparent 36%);
   backdrop-filter: blur(18px) saturate(145%);
-  border: 1px solid var(--op-border-2) !important;
-  box-shadow: var(--op-overlay-shadow) !important;
+  border: 1px solid var(--op-border-2);
+  box-shadow: var(--op-overlay-shadow);
   animation: op-modal-in 150ms var(--op-ease-out);
 }
 
@@ -1032,8 +1027,8 @@ body.op-ui-active .prompt-input-container {
   background: transparent;
 }
 
-body.op-ui-active input.prompt-input {
-  background: transparent !important;
+html body.op-ui-active .prompt input.prompt-input {
+  background: transparent;
   font-size: 14.5px;
   padding: 14px 18px;
 }
@@ -1049,8 +1044,8 @@ body.op-ui-active .suggestion-item {
   transition: background-color 120ms ease, color 120ms ease, box-shadow 140ms ease;
 }
 
-body.op-ui-active .suggestion-item.is-selected {
-  background-color: var(--op-selected-bg) !important;
+html body.op-ui-active .suggestion-item.is-selected {
+  background-color: var(--op-selected-bg);
   color: var(--op-fg);
   box-shadow: var(--op-selected-shadow);
 }
@@ -1076,23 +1071,24 @@ body.op-ui-active .prompt-instructions {
 }
 
 /* Settings Modal — Faithful Prism Two-Pane Optical Dialog */
-body.op-ui-active .modal.mod-settings {
-  background-color: var(--op-dlg-bg) !important;
-  background-image: none !important;
-  backdrop-filter: none !important;
-  color: var(--op-fg) !important;
-  opacity: 1 !important;
-  animation: none !important;
+html body.op-ui-active .modal.mod-settings {
+  background-color: var(--op-dlg-bg);
+  background-image: none;
+  backdrop-filter: none;
+  color: var(--op-fg);
+  opacity: 1;
+  animation: none;
 }
 
-body.op-ui-active.is-popout-modal > .modal {
-  border-radius: 0 !important;
-  border: none !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  background-color: var(--op-dlg-bg) !important;
-  background-image: none !important;
-  animation: none !important;
+html body.op-ui-active.is-popout-modal > .modal,
+html body.op-ui-active.is-popout-modal > .modal.mod-settings {
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  background-color: var(--op-dlg-bg);
+  background-image: none;
+  animation: none;
 }
 
 body.op-ui-active .modal.mod-settings .vertical-tab-header {
@@ -1201,16 +1197,17 @@ body.op-ui-active .modal.mod-settings textarea:focus {
 }
 
 /* Menus, Suggestion Popups & Hover Popovers */
-body.op-ui-active .menu,
-body.op-ui-active .suggestion-container,
-body.op-ui-active .popover.hover-popover,
-body.op-ui-active .notice {
-  border-radius: var(--op-r-lg) !important;
-  background-color: var(--op-menu-bg) !important;
+html body.op-ui-active .menu,
+html body.op-ui-active .suggestion-container,
+html body.op-ui-active .popover.hover-popover,
+html body.op-ui-active .notice-container .notice,
+html body.op-ui-active .notice {
+  border-radius: var(--op-r-lg);
+  background-color: var(--op-menu-bg);
   background-image: var(--op-menu-sheen);
   backdrop-filter: blur(16px) saturate(145%);
-  border: 1px solid var(--op-menu-bd) !important;
-  box-shadow: var(--op-overlay-shadow) !important;
+  border: 1px solid var(--op-menu-bd);
+  box-shadow: var(--op-overlay-shadow);
   animation: op-menu-in 140ms var(--op-ease-out);
 }
 
@@ -1341,17 +1338,17 @@ body.op-ui-active .markdown-source-view.mod-cm6 .cm-active {
 }
 
 /* Smooth Gliding Luminous Caret (matches Prism smooth-caret 55ms spring curve) */
-body.op-ui-active .markdown-source-view.mod-cm6 .cm-cursor,
-body.op-ui-active .markdown-source-view.mod-cm6 .cm-cursor-primary {
-  border-left: 2px solid var(--op-accent) !important;
+html body.op-ui-active .markdown-source-view.mod-cm6 .cm-cursor,
+html body.op-ui-active .markdown-source-view.mod-cm6 .cm-cursor-primary {
+  border-left: 2px solid var(--op-accent);
   box-shadow: 0 0 6px color-mix(in srgb, var(--op-accent) 55%, transparent);
   transition: left 55ms cubic-bezier(0.22, 1, 0.36, 1), top 65ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Optical Sonar Pulse on Jump/Backlink Flash (replaces harsh yellow box) */
-body.op-ui-active .is-flashing {
+html body.op-ui-active .workspace .is-flashing {
   border-radius: var(--op-r-sm);
-  animation: op-sonar-pulse 760ms ease-out forwards !important;
+  animation: op-sonar-pulse 760ms ease-out forwards;
 }
 
 /* Refined Optical Search Match Highlights */
@@ -1464,11 +1461,11 @@ body.op-ui-active .multi-select-pill {
 }
 
 /* Blockquotes — Optical Horizontal Veil + 1.5px Glowing Prism Rule */
-body.op-ui-active .markdown-rendered blockquote {
+html body.op-ui-active .markdown-rendered blockquote {
   position: relative;
   margin: 12px 0;
   padding: 8px 16px 8px 16px;
-  border: none !important;
+  border: none;
   border-radius: 2px var(--op-r-md) var(--op-r-md) 2px;
   background-color: transparent;
   background-image: linear-gradient(90deg, color-mix(in srgb, var(--op-accent) 4.5%, rgba(255, 255, 255, 0.028)) 0%, rgba(255, 255, 255, 0.018) 76%, transparent 98%);
@@ -1695,26 +1692,26 @@ body.op-ui-active ::-webkit-scrollbar-thumb:hover {
    -------------------------------------------------------------------------- */
 
 /* Notebook Navigator */
-body.op-ui-active .nn-split-container,
-body.op-ui-active .nn-navigation-pane {
-  background-color: var(--op-sidebar) !important;
+html body.op-ui-active .workspace .nn-split-container,
+html body.op-ui-active .workspace .nn-navigation-pane {
+  background-color: var(--op-sidebar);
 }
 
-body.op-ui-active .nn-list-pane {
-  background-color: color-mix(in srgb, var(--op-bg) 82%, var(--op-sidebar)) !important;
+html body.op-ui-active .workspace .nn-list-pane {
+  background-color: color-mix(in srgb, var(--op-bg) 82%, var(--op-sidebar));
   border-left: 1px solid var(--op-border-1);
 }
 
-body.op-ui-active .nn-file-item,
-body.op-ui-active .nn-navitem {
+html body.op-ui-active .workspace .nn-file-item,
+html body.op-ui-active .workspace .nn-navitem {
   position: relative;
-  border-radius: var(--op-r-md) !important;
+  border-radius: var(--op-r-md);
   transition: background-color 140ms ease, box-shadow 150ms ease;
 }
 
-body.op-ui-active .nn-file-item.nn-selected,
-body.op-ui-active .nn-navitem.nn-selected {
-  background-color: var(--op-selected-bg) !important;
+html body.op-ui-active .workspace .nn-file-item.nn-selected,
+html body.op-ui-active .workspace .nn-navitem.nn-selected {
+  background-color: var(--op-selected-bg);
   box-shadow: var(--op-selected-shadow);
 }
 
@@ -1746,14 +1743,14 @@ body.op-ui-active .obsidian-vertical-tabs-container .tree-item.is-tab-slot.as-ne
   position: relative;
 }
 
-body.op-ui-active .obsidian-vertical-tabs-container .tree-item:not(.is-tab-slot) > .tree-item-self > .tree-item-icon,
-body.op-ui-active .obsidian-vertical-tabs-container .tree-item.is-tab-slot.as-new-tab-button > .tree-item-self > .tree-item-icon {
+html body.op-ui-active .obsidian-vertical-tabs-container .tree-item:not(.is-tab-slot) > .tree-item-self > .tree-item-icon,
+html body.op-ui-active .obsidian-vertical-tabs-container .tree-item.is-tab-slot.as-new-tab-button > .tree-item-self > .tree-item-icon {
   position: absolute;
   left: 11px;
   top: 5px;
   height: 19px;
   width: 16px;
-  margin-inline-start: 0 !important;
+  margin-inline-start: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1784,15 +1781,15 @@ body.op-ui-active .obsidian-vertical-tabs-container .workspace-tab-header {
   margin: 2px 4px;
 }
 
-body.op-ui-active .obsidian-vertical-tabs-container .workspace-tab-header.is-active {
-  background-color: var(--op-selected-bg) !important;
-  border-color: transparent !important;
-  box-shadow: var(--op-selected-shadow) !important;
+html body.op-ui-active .workspace .obsidian-vertical-tabs-container .workspace-tab-header.is-active {
+  background-color: var(--op-selected-bg);
+  border-color: transparent;
+  box-shadow: var(--op-selected-shadow);
 }
 
-body.op-ui-active .obsidian-vertical-tabs-container .workspace-tab-header.is-active::after {
+html body.op-ui-active .workspace .obsidian-vertical-tabs-container .workspace-tab-header.is-active::after {
   content: "";
-  display: block !important;
+  display: block;
   position: absolute;
   left: 3px;
   top: 6px;
@@ -1857,7 +1854,7 @@ body.op-ui-active.op-optics-gl .op-horizon-css {
 
 body:not(.op-ui-active) .op-horizon-css,
 body:not(.op-ui-active) .op-cosmic-host {
-  display: none !important;
+  display: none;
 }
 
 body.op-ui-active:not(.op-optics-gl) .op-horizon-css::before {
@@ -2051,7 +2048,7 @@ body.op-ui-active:not(.is-popout-modal) .modal:not(.mod-settings)::before {
 }
 
 .op-hud-progress[hidden] {
-  display: none !important;
+  display: none;
 }
 
 .op-hud-track {
@@ -2074,8 +2071,8 @@ body.op-ui-active:not(.is-popout-modal) .modal:not(.mod-settings)::before {
 }
 
 /* F. Mobile Adaptation, Bottom Aurora & Scheme A Touch Prism */
-body.op-ui-active.is-mobile .op-cosmic-host {
-  display: none !important;
+html body.op-ui-active.is-mobile .op-cosmic-host {
+  display: none;
 }
 
 body.op-ui-active.is-mobile:not(.op-optics-gl) .op-horizon-css::before {
@@ -2086,17 +2083,18 @@ body.op-ui-active.is-mobile:not(.op-optics-gl) .op-horizon-css::after {
   height: calc(var(--op-horizon-h, 30%) * 0.85);
 }
 
-body.op-ui-active.is-mobile .prompt,
-body.op-ui-active.is-mobile .modal,
-body.op-ui-active.is-mobile .menu,
-body.op-ui-active.is-mobile .view-header,
-body.op-ui-active.is-mobile .suggestion-container,
-body.op-ui-active.is-mobile .popover.hover-popover,
-body.op-ui-active.is-mobile .notice,
-body.is-mobile .op-dash-toolbar,
-body.is-mobile .op-dash-card,
-body.is-mobile .op-dash-tooltip {
-  backdrop-filter: none !important;
+html body.op-ui-active.is-mobile .prompt,
+html body.op-ui-active.is-mobile .modal,
+html body.op-ui-active.is-mobile .menu,
+html body.op-ui-active.is-mobile .view-header,
+html body.op-ui-active.is-mobile .suggestion-container,
+html body.op-ui-active.is-mobile .popover.hover-popover,
+html body.op-ui-active.is-mobile .notice-container .notice,
+html body.op-ui-active.is-mobile .notice,
+html body.is-mobile .op-dash-toolbar,
+html body.is-mobile .op-dash-card,
+html body.is-mobile .op-dash-tooltip {
+  backdrop-filter: none;
 }
 
 /* Scheme A: Resting diagonal prism glass bevel on mobile (zero animation cost) */
@@ -2157,23 +2155,24 @@ body.is-mobile:not(.op-rim-off) [data-op-prism-rim="1"].op-tap-burst::after {
   transition: opacity 55ms ease-out;
 }
 
-body.op-ui-active.is-phone .modal {
+html body.op-ui-active.is-phone .modal,
+html body.op-ui-active.is-phone .modal.mod-settings {
   position: fixed;
-  border-radius: 0 !important;
-  border: none !important;
-  box-shadow: none !important;
-  animation: none !important;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  animation: none;
 }
 
-body.op-ui-active.is-mobile .prompt {
-  border-radius: var(--op-r-lg) !important;
-  animation: none !important;
+html body.op-ui-active.is-mobile .prompt {
+  border-radius: var(--op-r-lg);
+  animation: none;
 }
 
-body.op-ui-active.is-mobile .menu {
-  border-radius: var(--op-r-xl) var(--op-r-xl) 0 0 !important;
+html body.op-ui-active.is-mobile .menu {
+  border-radius: var(--op-r-xl) var(--op-r-xl) 0 0;
   padding: 8px 8px max(12px, env(safe-area-inset-bottom, 12px));
-  animation: none !important;
+  animation: none;
 }
 
 body.op-ui-active.is-mobile .menu-item,
@@ -2208,19 +2207,19 @@ body.op-ui-active.is-mobile .workspace-tab-header-container {
    G. Orrery Vault Analytics Dashboard (Smoked Glass Optical Layer)
    ============================================================================ */
 
-body.op-ui-active .workspace-leaf-content[data-type="orrery-prism-dashboard"],
-body.op-ui-active .workspace-leaf-content[data-type="orrery-prism-dashboard"] > .view-content {
-  background: transparent !important;
-  background-color: transparent !important;
+html body.op-ui-active .workspace-leaf-content[data-type="orrery-prism-dashboard"],
+html body.op-ui-active .workspace-leaf-content[data-type="orrery-prism-dashboard"] > .view-content {
+  background: transparent;
+  background-color: transparent;
 }
 
-body:not(.op-ui-active) .workspace-leaf-content[data-type="orrery-prism-dashboard"],
-body:not(.op-ui-active) .workspace-leaf-content[data-type="orrery-prism-dashboard"] > .view-content {
-  background-color: var(--op-content) !important;
+html body:not(.op-ui-active) .workspace-leaf-content[data-type="orrery-prism-dashboard"],
+html body:not(.op-ui-active) .workspace-leaf-content[data-type="orrery-prism-dashboard"] > .view-content {
+  background-color: var(--op-content);
 }
 
-.workspace-leaf-content[data-type="orrery-prism-dashboard"] > .view-content {
-  padding: 0 !important;
+html body .workspace-leaf-content[data-type="orrery-prism-dashboard"] > .view-content {
+  padding: 0;
   overflow-y: auto;
   overflow-x: hidden;
   position: relative;
@@ -2331,8 +2330,8 @@ body:not(.op-ui-active) .workspace-leaf-content[data-type="orrery-prism-dashboar
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  text-decoration: none !important;
-  color: var(--op-fg) !important;
+  text-decoration: none;
+  color: var(--op-fg);
   background: linear-gradient(
     135deg,
     color-mix(in srgb, var(--op-accent) 16%, var(--op-card)),
@@ -2341,6 +2340,12 @@ body:not(.op-ui-active) .workspace-leaf-content[data-type="orrery-prism-dashboar
   border: 1px solid color-mix(in srgb, var(--op-accent) 32%, var(--op-border-1));
   box-shadow: inset 0 1px 0 var(--op-specular), 0 4px 14px -8px color-mix(in srgb, var(--op-accent) 45%, transparent);
   transition: transform 140ms var(--op-ease-out), border-color 140ms ease, box-shadow 140ms ease;
+}
+
+a.op-dash-orrery-pill,
+a.op-dash-orrery-pill:hover {
+  text-decoration: none;
+  color: var(--op-fg);
 }
 
 .op-dash-orrery-pill:hover {
@@ -3949,8 +3954,9 @@ body.is-mobile .op-set-fold-summary {
   min-height: 44px;
 }
 
-.op-is-hidden {
-  display: none !important;
+body .op-is-hidden,
+body.op-ui-active .op-cosmic-host.op-is-hidden {
+  display: none;
 }
 
 .op-dash-brand-svg {
@@ -4267,7 +4273,7 @@ body.is-mobile .op-dash-orrery-pill:hover {
   --oc-hairline: rgba(242, 232, 210, 0.08);
   --oc-hairline-strong: rgba(242, 232, 210, 0.15);
   --oc-sans: var(--font-interface, 'Geist Sans', 'PingFang SC', 'Microsoft YaHei UI', system-ui, sans-serif);
-  --oc-mono: var(--font-monospace, 'Geist Mono', ui-monospace, Consolas, monospace);
+  --oc-mono: var(--font-monospace, 'Geist Mono', Consolas, monospace);
   --oc-editorial: 'Noto Serif SC', 'Source Han Serif SC', Georgia, serif;
   --oc-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -4307,6 +4313,18 @@ body.is-mobile .op-dash-orrery-pill:hover {
 
 .op-cosmos-canvas:active {
   cursor: grabbing;
+}
+
+.op-cosmos-canvas[data-cursor="grab"] {
+  cursor: grab;
+}
+
+.op-cosmos-canvas[data-cursor="grabbing"] {
+  cursor: grabbing;
+}
+
+.op-cosmos-canvas[data-cursor="pointer"] {
+  cursor: pointer;
 }
 
 .op-cosmos-canvas.is-flying {
@@ -5608,7 +5626,7 @@ details.op-orbit-fold.is-highlighted {
 }
 
 .op-orbit-slot-badge {
-  font-family: var(--font-monospace, ui-monospace, monospace);
+  font-family: var(--font-monospace, monospace);
   font-size: 10.5px;
   color: var(--op-fg-muted, var(--text-muted));
   padding: 2px 7px;
@@ -5792,7 +5810,7 @@ details.op-orbit-fold.is-highlighted {
 }
 
 .op-orbit-ring-code {
-  font-family: var(--font-monospace, ui-monospace, monospace);
+  font-family: var(--font-monospace, monospace);
   font-size: 11px;
   color: var(--op-fg-muted, var(--text-muted));
   white-space: nowrap;
@@ -6987,4 +7005,17 @@ button.op-dash-receipt-chip:hover {
 button.op-dash-receipt-chip:focus-visible {
   outline: 2px solid var(--op-accent, var(--interactive-accent));
   outline-offset: 2px;
+}
+
+/* Global motion-reduction & window-blur pause overrides placed at stylesheet tail
+   so cascade order + specificity win cleanly without !important. */
+html body.op-ui-active.op-win-blur:not(.op-optics-gl) .op-horizon-css::before {
+  animation-play-state: paused;
+}
+
+html body.op-ui-active.op-motion-reduced.op-motion-reduced.op-motion-reduced.op-motion-reduced *,
+html body.op-ui-active.op-motion-reduced.op-motion-reduced.op-motion-reduced.op-motion-reduced *::before,
+html body.op-ui-active.op-motion-reduced.op-motion-reduced.op-motion-reduced.op-motion-reduced *::after {
+  animation-duration: 0.01ms;
+  transition-duration: 0.01ms;
 }

@@ -191,7 +191,6 @@ export class OrrerySectorVoyageEngine {
   private setCursor(mode: VoyageCursor): void {
     if (this.canvas.dataset.cursor === mode) return;
     this.canvas.dataset.cursor = mode;
-    this.canvas.style.cursor = mode;
   }
 
   setLanguage(language: CosmosLanguage): void {
@@ -375,7 +374,6 @@ export class OrrerySectorVoyageEngine {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     delete this.canvas.dataset.cursor;
-    this.canvas.style.cursor = '';
   }
 
   destroy(): void {

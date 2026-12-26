@@ -28,7 +28,10 @@ jobs:
 
       - name: Validate release metadata and assets
         run: |
+          npm run lint
+          npm test
           npm run build
+          npm run scorecard
           node -e '
             const fs = require("node:fs");
             const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));

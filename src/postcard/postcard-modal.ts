@@ -420,10 +420,12 @@ export class OrreryPostcardModal extends Modal {
         const doc = this.contentEl.ownerDocument;
         const win = doc.defaultView ?? window;
         const url = win.URL.createObjectURL(blob);
-        const anchor = doc.createElement('a');
-        anchor.download = filename;
-        anchor.href = url;
-        doc.body.appendChild(anchor);
+        const anchor = doc.body.createEl('a', {
+          attr: {
+            download: filename,
+            href: url
+          }
+        });
         anchor.click();
         anchor.remove();
         win.setTimeout(() => win.URL.revokeObjectURL(url), 1500);
