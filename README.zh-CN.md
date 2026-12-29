@@ -15,7 +15,7 @@
 
 前阵子在编程软件里迷上一套 4,500+ Star 的神仙皮肤 `Obsidian Prism`（[`RMvdesi/obsidian-prism`](https://github.com/RMvdesi/obsidian-prism)），兴冲冲切回 Obsidian 翻遍商店，结果根本搜不到。原来人家名字里的「Obsidian」指的是黑曜石矿石，跟笔记软件压根没关系。
 
-既然没有，干脆自己动手给 Obsidian 做了一套，作为给朋友团队 **Orrery** 生态顺手共建的独立开源联名插件：调成夜里十一点关大灯也能舒服写字的烟熏质感，并把平时自己最离不开的几件纯本地小工具也带了进来——能接住昨晚草稿的新标签页书桌、5 秒看清近况的看板，还有一张能俯瞰全库脉络的星图。你可以全开，也可以只留那层安静的玻璃皮肤。
+既然没有，干脆自己动手给 Obsidian 做了一套：调成夜里十一点关大灯也能舒服写字的烟熏质感，并把平时自己最离不开的几件纯本地小工具也带了进来——能接住昨晚草稿的新标签页书桌、5 秒看清近况的看板，还有一张能俯瞰全库脉络的星图。你可以全开，也可以只留那层安静的玻璃皮肤。
 
 ---
 
@@ -125,9 +125,9 @@
 ## 交流与反馈
 
 - **遇到问题或提建议**：欢迎到 [**GitHub Issues**](https://github.com/air-yan/orrery-smoked-prism/issues) 提交，附上 Obsidian 版本、插件版本、当前主题与截图，排查定位最快。
-- **加入「Orrery × Obsidian 知识库交流群」**：业余维护精力有限，插件反馈、看板许愿、知识库防烂体检清单与伴侣小工具内测统一借用朋友团队的 Orrery 官方交流群。点击访问 [**www.orrery-ai.com/group**](https://www.orrery-ai.com/group) 或直接扫码加入：
+- **友情链接 · Orrery App 内测群**：想交流 Obsidian 知识库整理、插件反馈，或者关注 Orrery App 桌面端内测，可以点开 [**www.orrery-ai.com/group**](https://www.orrery-ai.com/group) 或扫码加入：
 
-  <a href="https://www.orrery-ai.com/group"><img src="https://www.orrery-ai.com/group-qr.png" alt="Orrery × Obsidian 知识库交流群二维码" width="180" /></a>
+  <a href="https://www.orrery-ai.com/group"><img src="https://www.orrery-ai.com/group-qr.png" alt="Orrery App 内测群二维码" width="180" /></a>
 
   *由主理人 CC 负责日常接待，扫码若显示合作运营主体请放心加入。*
 
@@ -143,12 +143,12 @@
 
 ---
 
-## 独立开源与 Orrery 生态联名
+## 友情链接
 
-**Orrery Smoked Prism** 是由 `air-yan` 独立维护、与朋友团队 [**Orrery**](https://www.orrery-ai.com/?ref=smoked-prism)（本地优先 Markdown AI 桌面端工作台）生态联名共建的开源插件。在 Obsidian 内，它始终保持 **100% 免费、纯本地离线、基于 `GPL-3.0` 开源**，无账号登录、无付费墙、无任何运行时联网请求。
+**Orrery Smoked Prism** 是一款独立开源插件，始终保持 **100% 免费、纯本地离线、基于 `GPL-3.0` 开源**，无账号登录、无付费墙、无任何运行时联网请求。
 
-- 偏好完全静默的纯本地环境？可在 **设置 → Orrery Smoked Prism** 开启 **纯净单机模式**，一键隐藏看板、示例星海与设置页脚中的全部外部静态链接（含 Orrery Desktop 与交流群入口）。
-- 想了解同一份本地 Markdown 文件夹上的本地 AI 整理工具，或加入中文交流群一起交流，可访问 **[www.orrery-ai.com](https://www.orrery-ai.com/?ref=smoked-prism)** 或 **[www.orrery-ai.com/group](https://www.orrery-ai.com/group)**。
+- 偏好完全静默的纯本地环境？可在 **设置 → Orrery Smoked Prism** 开启 **纯净单机模式**，一键隐藏看板、示例星海与设置页脚中的全部外部友情链接。
+- **友情链接 · [Orrery App](https://www.orrery-ai.com/?ref=smoked-prism)**：一款面向本地 Markdown 文件夹的 AI 桌面端应用；中文内测交流群入口见 **[www.orrery-ai.com/group](https://www.orrery-ai.com/group)**。
 
 ---
 
@@ -156,5 +156,5 @@
 
 - **100% 纯本地离线运行**：所有统计、图表、知识星盘、脱敏明信片、体检处方单与光学效果完全依托 Obsidian 本地 Vault 与 MetadataCache 接口完成。
 - **零遥测、零运行时联网、公开源码自动构建**：不含任何统计埋点、账号登录、更新弹窗或付费墙；插件运行时不内置也不远程拉取任何二维码图片。每次发版均在 CI 中由公开源码自动构建，通过 Obsidian 官方插件规范与浏览器兼容性检查，并附带可公开核验的构建溯源记录。
-- **透明静态链接与可控水印**：指向 [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) 与交流群门牌页（[**`https://www.orrery-ai.com/group`**](https://www.orrery-ai.com/group)，仅出现在设置页脚与看板「健康度」页底部）的均为纯静态浏览器外链，不携带任何知识库指标或标识、零后台网络请求，并支持通过「纯净单机模式」一键隐藏；明信片与体检处方单导出水印默认极淡，取消勾选后导出图完全不含品牌字样。
+- **透明静态链接与可控水印**：指向 [**Orrery App**](https://www.orrery-ai.com/?ref=smoked-prism) 与 Orrery App 内测群页面（[**`https://www.orrery-ai.com/group`**](https://www.orrery-ai.com/group)，仅出现在设置页脚与看板「健康度」页底部）的均为纯静态友情链接，不携带任何知识库指标或标识、零后台网络请求，并支持通过「纯净单机模式」一键隐藏；明信片与体检处方单导出水印默认极淡，取消勾选后导出图完全不含品牌字样。
 - **致敬与开源协议**：视觉灵感源自 [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) 及其上游 [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style)（均为 Antigravity 桌面端主题，非 Obsidian 插件）。本项目采用 **GNU GPL v3.0** 协议开源，完整声明见 [`LICENSE`](./LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)。

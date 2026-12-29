@@ -2035,7 +2035,7 @@ const OrrerySvgCharts = {
 const DASH_COPY = {
   zh: {
     title: 'Orrery Dashboard',
-    subtitle: '纯本地知识轨道与洞察 · 开源联名插件',
+    subtitle: '纯本地知识轨道与洞察 · 100% 本地运行',
     subtitleStandalone: '纯本地知识轨道与洞察 · 零联网离线运行',
     openAstrolabe: '知识星盘',
     openPostcard: '明信片',
@@ -2114,9 +2114,9 @@ const DASH_COPY = {
     dow: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
     timelineTitle: '最近创作与更新（点击打开）',
     timelineEmpty: '当前筛选下暂无笔记记录',
-    healthCommunityDesc: '想交流知识库整理、反馈问题，或体验伴侣小工具内测与体检清单？',
-    healthCommunityGroupLink: 'Orrery × Obsidian 知识库交流群（浏览器查看群码）↗',
-    footerLeft: 'Orrery Smoked Prism · 独立维护开源联名插件 · 100% 本地运行',
+    healthCommunityDesc: '想交流知识库整理或反馈问题？欢迎前往友情链接交流：',
+    healthCommunityGroupLink: '友情链接 · Orrery App 内测群（浏览器查看群码）↗',
+    footerLeft: 'Orrery Smoked Prism · 100% 免费纯本地离线',
     footerLeftStandalone: 'Orrery Smoked Prism · 纯本地离线运行 · 零遥测零联网',
     months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
   },
@@ -2201,10 +2201,10 @@ const DASH_COPY = {
     dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     timelineTitle: 'Recent activity timeline (click to open)',
     timelineEmpty: 'No notes match the current filter.',
-    healthCommunityDesc: 'Questions, bug reports, or vault tidy-up ideas? Report issues on GitHub or open the Chinese community group page.',
+    healthCommunityDesc: 'Questions, bug reports, or vault tidy-up ideas? Report issues on GitHub or visit the friend link for the Chinese Orrery App beta group.',
     healthCommunityIssuesLink: 'GitHub issues ↗',
-    healthCommunityGroupLink: 'Chinese community group (browser) ↗',
-    footerLeft: 'Orrery Smoked Prism · Independent open-source plugin · 100% local',
+    healthCommunityGroupLink: 'Friend link · Orrery App beta group (Chinese) ↗',
+    footerLeft: 'Orrery Smoked Prism · 100% free & local',
     footerLeftStandalone: 'Orrery Smoked Prism · 100% local & offline · Zero telemetry',
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   }
@@ -2317,12 +2317,12 @@ const SETTINGS_COPY = {
     webglName: '实验性 WebGL2 着色器',
     webglDesc: '改用显卡实时绘制极光，不支持时自动回退。',
     pureStandaloneName: '纯净单机模式',
-    pureStandaloneDesc: '隐藏仪表盘、示例星海与设置页脚中的全部静态外部链接（含交流群与 Orrery Desktop 链接）。',
+    pureStandaloneDesc: '隐藏仪表盘、示例星海与设置页脚中的全部外部友情链接（含 Orrery App 内测群与官网链接）。',
     cosmosGroupTitle: '知识星盘与轨道',
-    footerLeft: '独立开源联名插件 · 100% 免费纯本地离线',
+    footerLeft: '100% 免费纯本地离线运行',
     footerLeftStandalone: '100% 免费纯本地离线运行 · 零遥测零联网',
-    footerGroupLink: 'Orrery × Obsidian 交流群 ↗',
-    footerGroupTitle: '在浏览器打开交流群二维码页',
+    footerGroupLink: '友情链接 · Orrery App 内测群 ↗',
+    footerGroupTitle: '在浏览器打开 Orrery App 内测群二维码页',
     footerLink: 'Orrery Desktop ↗'
   },
   en: {
@@ -2431,13 +2431,13 @@ const SETTINGS_COPY = {
     webglName: 'Experimental WebGL2 shader',
     webglDesc: 'Hardware WebGL2 aurora with automatic CSS fallback.',
     pureStandaloneName: 'Pure standalone mode',
-    pureStandaloneDesc: 'Hide all static external links (community group and Orrery Desktop) across the dashboard, example galaxy, and settings footer.',
+    pureStandaloneDesc: 'Hide all external friend links (Orrery App beta group and Orrery website) across the dashboard, example galaxy, and settings footer.',
     cosmosGroupTitle: 'Knowledge Astrolabe & orbits',
-    footerLeft: 'Independent open-source plugin · 100% free & local',
+    footerLeft: '100% free & local',
     footerLeftStandalone: '100% free, local & offline · Zero telemetry',
     footerIssuesLink: 'GitHub issues ↗',
-    footerGroupLink: 'Chinese community group ↗',
-    footerGroupTitle: 'Chinese community group — opens browser to view QR code',
+    footerGroupLink: 'Orrery App beta group (Chinese) ↗',
+    footerGroupTitle: 'Friend link: Chinese Orrery App beta group — opens browser to view QR code',
     footerLink: 'Orrery Desktop ↗'
   }
 };
