@@ -40,7 +40,9 @@ module.exports = (function () {
     ORRERY_GROUP_URL,
     GITHUB_ISSUES_URL,
     DASHBOARD_RIM_SELECTOR,
+    normalizeUiMode,
     isThirdPartyThemeName,
+    isRgbTripletValue,
     shouldEnableOpticalUi,
     resolveToggleOpticalUiAction,
     resolveOpticalUiStatusKind,
@@ -74,7 +76,7 @@ module.exports = (function () {
 const ORRERY_DASHBOARD_VIEW_TYPE = 'orrery-prism-dashboard';
 
 const DEFAULT_SETTINGS = {
-  uiMode: 'auto',          // 'auto' | 'always' | 'dashboard-only'
+  uiMode: 'auto',          // 'auto' | 'dashboard-only'
   palette: 'obsidian',     // 'obsidian' | 'warm'
   accent: 'follow',        // 'follow' | 'cobalt' | 'iris' | 'amber' | 'mono'
   corners: 'balanced',     // 'sharp' | 'balanced' | 'soft'
@@ -102,6 +104,7 @@ const DEFAULT_SETTINGS = {
 const MANAGED_BODY_CLASSES = [
   'op-ui-active',
   'op-third-party-theme',
+  'op-callout-rgb',
   'op-palette-obsidian', 'op-palette-warm',
   'op-accent-follow', 'op-accent-cobalt', 'op-accent-iris', 'op-accent-amber', 'op-accent-mono',
   'op-corners-sharp', 'op-corners-balanced', 'op-corners-soft',
@@ -2214,24 +2217,18 @@ const SETTINGS_COPY = {
     langOpts: { auto: '跟随 Obsidian', zh: '简体中文', en: 'English' },
     uiModeOpts: {
       auto: '自动避让',
-      always: '始终开启（强制叠加）',
       'dashboard-only': '仅仪表盘'
     },
     defaultThemeLabel: 'Default',
     statusTitleActive: '光学界面已生效',
-    statusTitleAlways: '光学界面已生效（始终开启）',
-    statusTitleForcedThirdParty: '光学界面已强制叠加',
     statusTitleYield: '已自动避让第三方主题',
     statusTitleDashOnly: '仅仪表盘模式',
     statusSubActive: (theme) => `当前主题：${theme} · 切第三方主题时自动退让`,
-    statusSubAlways: (theme) => `当前主题：${theme} · 切换到第三方主题时不会自动避让`,
-    statusSubForcedThirdParty: (theme) => `当前主题：${theme} · 强制叠加可能与第三方主题的 Callout 或窗口样式冲突，建议切回「自动避让」`,
-    statusSubYield: (theme) => `当前主题：${theme} · 仅保留 Orrery 仪表盘`,
-    statusSubDashOnly: '全局外观与光效已关闭，仅保留仪表盘',
+    statusSubYield: (theme) => `当前主题：${theme} · 全局光学外观已自动避让以避免冲突（仪表盘、知识星盘、明信片与起始页照常可用）；如需烟熏光学皮肤，请将 Obsidian 主题切回 Default`,
+    statusSubDashOnly: '全局外观与光效已关闭，仅保留仪表盘与视图功能',
     toggleNoticeOn: 'Orrery 光学界面已开启',
     toggleNoticeOff: '已切换为仅仪表盘模式（全局光学界面已关闭）',
-    toggleNoticeYieldRestored: (theme) => `已恢复自动避让，当前将完整保留「${theme}」主题样式`,
-    toggleNoticeThirdPartyGuard: (theme) => `当前正在使用第三方主题「${theme}」，已保持自动避让以避免样式冲突；如需强制叠加，请在插件设置中切换为「始终开启」。`,
+    toggleNoticeThirdPartyGuard: (theme) => `当前正在使用第三方主题「${theme}」，全局光学皮肤已自动避让以避免样式冲突（仪表盘与星盘照常可用）。如需启用光学皮肤，请将 Obsidian 主题切回 Default。`,
     openBtn: '打开仪表盘',
     appearanceSection: '外观与排版',
     stageBadge: '实时光学预览',
@@ -2334,24 +2331,18 @@ const SETTINGS_COPY = {
     langOpts: { auto: 'Follow Obsidian', zh: '简体中文', en: 'English' },
     uiModeOpts: {
       auto: 'Auto yield',
-      always: 'Always on (force over themes)',
       'dashboard-only': 'Dashboard only'
     },
     defaultThemeLabel: 'Default',
     statusTitleActive: 'Optical UI active',
-    statusTitleAlways: 'Optical UI active (always on)',
-    statusTitleForcedThirdParty: 'Optical UI forced over theme',
-    statusTitleYield: 'Yielding to active theme',
+    statusTitleYield: 'Yielding to third-party theme',
     statusTitleDashOnly: 'Dashboard only mode',
     statusSubActive: (theme) => `Theme: ${theme} · Yields cleanly to third-party themes`,
-    statusSubAlways: (theme) => `Theme: ${theme} · Will not auto-yield to third-party themes`,
-    statusSubForcedThirdParty: (theme) => `Theme: ${theme} · Forcing optical UI over a third-party theme may conflict with custom callouts or window controls (Auto yield recommended)`,
-    statusSubYield: (theme) => `Theme: ${theme} · Keeping Orrery dashboard active`,
-    statusSubDashOnly: 'Global UI and optics off; dashboard stays available',
+    statusSubYield: (theme) => `Theme: ${theme} · Global optical appearance automatically yielded to avoid conflicts (Dashboard, Astrolabe, Postcard & Start page stay active). Switch Obsidian back to Default theme for the smoked optical skin.`,
+    statusSubDashOnly: 'Global UI and optics off; dashboard and views stay available',
     toggleNoticeOn: 'Orrery optical UI enabled',
     toggleNoticeOff: 'Switched to dashboard only (global optical UI off)',
-    toggleNoticeYieldRestored: (theme) => `Restored auto yield for third-party theme "${theme}"`,
-    toggleNoticeThirdPartyGuard: (theme) => `Third-party theme "${theme}" is active; keeping optical UI in Auto yield to avoid style conflicts. Choose "Always on" in settings to force it.`,
+    toggleNoticeThirdPartyGuard: (theme) => `Third-party theme "${theme}" is active, so optical UI stays yielded to avoid conflicts. Switch Obsidian's theme back to Default to enable the smoked optical skin.`,
     openBtn: 'Open dashboard',
     appearanceSection: 'Appearance & typography',
     stageBadge: 'Live optical preview',
@@ -3235,14 +3226,14 @@ class SmokedPrismSettingTab extends PluginSettingTab {
   updateUiStatus() {
     if (!this._statusTitleEl || !this._statusTitleEl.isConnected) return;
     const s = SETTINGS_COPY[opDetectLang(this.plugin.pluginSettings.language)];
-    const mode = this.plugin.pluginSettings.uiMode || 'auto';
+    const mode = normalizeUiMode(this.plugin.pluginSettings.uiMode);
     const rawTheme = this.plugin._getObsidianThemeName();
     const themeLabel = rawTheme || s.defaultThemeLabel;
     const active = Boolean(this.plugin._uiActive);
     const kind = resolveOpticalUiStatusKind({ uiActive: active, uiMode: mode, themeName: rawTheme });
 
     if (this._statusDotEl) {
-      this._statusDotEl.classList.remove('is-muted', 'is-warn');
+      this._statusDotEl.classList.remove('is-muted');
     }
 
     if (kind === 'dashboard-only') {
@@ -3253,13 +3244,6 @@ class SmokedPrismSettingTab extends PluginSettingTab {
       this._statusTitleEl.setText(s.statusTitleYield);
       if (this._statusSubEl) this._statusSubEl.setText(s.statusSubYield(themeLabel));
       if (this._statusDotEl) this._statusDotEl.classList.add('is-muted');
-    } else if (kind === 'forced-third-party') {
-      this._statusTitleEl.setText(s.statusTitleForcedThirdParty);
-      if (this._statusSubEl) this._statusSubEl.setText(s.statusSubForcedThirdParty(themeLabel));
-      if (this._statusDotEl) this._statusDotEl.classList.add('is-warn');
-    } else if (kind === 'active-always') {
-      this._statusTitleEl.setText(s.statusTitleAlways);
-      if (this._statusSubEl) this._statusSubEl.setText(s.statusSubAlways(themeLabel));
     } else {
       this._statusTitleEl.setText(s.statusTitleActive);
       if (this._statusSubEl) this._statusSubEl.setText(s.statusSubActive(themeLabel));
@@ -3294,6 +3278,9 @@ class SmokedPrismSettingTab extends PluginSettingTab {
 
   getControlValue(key) {
     const ps = this.plugin.pluginSettings;
+    if (key === 'uiMode') {
+      return normalizeUiMode(ps.uiMode);
+    }
     if (key === 'emptyTabMode') {
       return normalizeEmptyTabMode(ps.emptyTabMode, ps.showDashboardEmptyAction);
     }
@@ -3305,7 +3292,9 @@ class SmokedPrismSettingTab extends PluginSettingTab {
 
   async setControlValue(key, value) {
     const ps = this.plugin.pluginSettings;
-    if (key === 'emptyTabMode') {
+    if (key === 'uiMode') {
+      ps.uiMode = normalizeUiMode(value);
+    } else if (key === 'emptyTabMode') {
       ps.emptyTabMode = normalizeEmptyTabMode(value);
       ps.showDashboardEmptyAction = ps.emptyTabMode !== 'off';
     } else {
@@ -3338,14 +3327,13 @@ class SmokedPrismSettingTab extends PluginSettingTab {
     });
     for (const [val, label] of [
       ['auto', s.uiModeOpts.auto],
-      ['always', s.uiModeOpts.always],
       ['dashboard-only', s.uiModeOpts['dashboard-only']]
     ]) {
       modeSelect.createEl('option', { text: label, attr: { value: val } });
     }
-    modeSelect.value = ps.uiMode || 'auto';
+    modeSelect.value = normalizeUiMode(ps.uiMode);
     modeSelect.addEventListener('change', () => {
-      ps.uiMode = modeSelect.value;
+      ps.uiMode = normalizeUiMode(modeSelect.value);
       void this.plugin.saveSettings().then(() => {
         this.updateUiStatus();
       });
@@ -4011,6 +3999,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   async onload() {
     const saved = await this.loadData();
     this.pluginSettings = Object.assign({}, DEFAULT_SETTINGS, saved);
+    this.pluginSettings.uiMode = normalizeUiMode(this.pluginSettings.uiMode);
     this.pluginSettings.emptyTabMode = normalizeEmptyTabMode(
       saved && saved.emptyTabMode,
       saved && saved.showDashboardEmptyAction
@@ -4104,8 +4093,6 @@ class SmokedPrismPlugin extends ObsidianPlugin {
         await this.saveSettings();
         if (resolution.noticeKind === 'off') {
           new Notice(s.toggleNoticeOff);
-        } else if (resolution.noticeKind === 'yield-restored') {
-          new Notice(s.toggleNoticeYieldRestored(themeLabel));
         } else if (resolution.noticeKind === 'third-party-guard') {
           new Notice(s.toggleNoticeThirdPartyGuard(themeLabel));
         } else {
@@ -4133,7 +4120,10 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     this._startAt = performance.now();
     this._windowDocs = new Set();
     this._boundWindows = new WeakSet();
-    this._bodyObservers = [];
+    this._bodyObservers = new Map();
+    this._windowAbortControllers = new Map();
+    this._lastPointerDoc = null;
+    this._focusTimer = 0;
     this._tapBurstTimers = new WeakMap();
     this._tapBurstTimeoutIds = new Set();
 
@@ -4232,6 +4222,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
 
       this._lastX = evt.clientX;
       this._lastY = evt.clientY;
+      this._lastPointerDoc = evtDoc;
 
       const now = performance.now();
       const activeView = this._getActiveRootView();
@@ -4271,31 +4262,19 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       this._clearAllRims();
     };
 
-    this._onFocusChange = () => {
-      const doc = activeDocument;
-      this._focused = Boolean(doc && !doc.hidden && doc.hasFocus());
-      this._forEachDoc((winDoc) => {
-        if (winDoc.body) winDoc.body.classList.toggle('op-win-blur', !this._focused);
-      });
-      if (!this._focused) {
-        if (this._cosmicRafId) {
-          window.cancelAnimationFrame(this._cosmicRafId);
-          this._cosmicRafId = 0;
-        }
+    this._onFocusChange = (evt) => {
+      if (this._focusTimer) {
+        window.clearTimeout(this._focusTimer);
+        this._focusTimer = 0;
+      }
+      if (evt && evt.type === 'blur') {
+        this._focusTimer = window.setTimeout(() => {
+          this._focusTimer = 0;
+          this._syncFocusState();
+        }, 80);
         return;
       }
-      if (this._uiActive && this.pluginSettings.enableWebGL && !this._glDisabledForSession) {
-        if (this._renderer && this._renderer.gl && this._renderer.gl.isContextLost() && !this._glContextLost) {
-          this._unmountCosmicHorizon();
-          if (this._glLostCount < 2) {
-            this._mountCosmicHorizon();
-          }
-        } else if (!this._renderer && !this._glContextLost && this._glLostCount < 2) {
-          this._mountCosmicHorizon();
-        } else if (this._isWebGLActive()) {
-          this._kickCosmicLoop();
-        }
-      }
+      this._syncFocusState();
     };
 
     this._onSidebarPointerDown = (evt) => {
@@ -4360,6 +4339,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     };
 
     this._bindWindowEvents(window);
+    this._bindExistingPopoutWindows();
 
     this.registerEvent(
       this.app.workspace.on('window-open', (winObj, windowEl) => {
@@ -4375,7 +4355,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     this.registerEvent(
       this.app.workspace.on('window-close', (winObj, windowEl) => {
         const doc = (windowEl && windowEl.document) || (windowEl && windowEl.ownerDocument) || (winObj && winObj.doc);
-        if (doc) this._windowDocs.delete(doc);
+        if (doc) this._unbindWindowDoc(doc);
       })
     );
 
@@ -4416,6 +4396,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     this.app.workspace.onLayoutReady(() => {
       const doc = this._getMainDoc();
       if (doc) this._windowDocs.add(doc);
+      this._bindExistingPopoutWindows();
       this._applySettingsToBody();
       this._syncUiActiveState();
       this._triggerCosmicSurge();
@@ -4441,15 +4422,106 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     return leaf && leaf.view ? leaf.view : null;
   }
 
+  _isDocClosed(doc) {
+    return !doc || !doc.defaultView || Boolean(doc.defaultView.closed);
+  }
+
   _forEachDoc(fn) {
     const activeDoc = typeof activeDocument !== 'undefined' ? activeDocument : null;
-    if (activeDoc) this._windowDocs.add(activeDoc);
+    if (activeDoc && !this._isDocClosed(activeDoc)) this._windowDocs.add(activeDoc);
     for (const doc of Array.from(this._windowDocs)) {
-      if (!doc || (doc.defaultView && doc.defaultView.closed)) {
-        this._windowDocs.delete(doc);
+      if (this._isDocClosed(doc)) {
+        this._unbindWindowDoc(doc);
         continue;
       }
       fn(doc);
+    }
+  }
+
+  _hasAnyFocusedDoc() {
+    const activeDoc = typeof activeDocument !== 'undefined' ? activeDocument : null;
+    if (activeDoc && !this._isDocClosed(activeDoc) && !activeDoc.hidden && activeDoc.hasFocus()) {
+      return true;
+    }
+    const mainDoc = this._getMainDoc();
+    if (mainDoc && !this._isDocClosed(mainDoc) && !mainDoc.hidden && mainDoc.hasFocus()) {
+      return true;
+    }
+    for (const doc of this._windowDocs) {
+      if (!this._isDocClosed(doc) && !doc.hidden && doc.hasFocus()) {
+        return true;
+      }
+    }
+    const setting = this.app && this.app.setting;
+    const settingWin = setting && (setting.win || (setting.popout && setting.popout.win));
+    const settingDoc = settingWin && !settingWin.closed ? settingWin.document : null;
+    if (settingDoc && !this._isDocClosed(settingDoc) && !settingDoc.hidden && settingDoc.hasFocus()) {
+      return true;
+    }
+    return false;
+  }
+
+  _syncFocusState() {
+    this._focused = this._hasAnyFocusedDoc();
+    this._forEachDoc((winDoc) => {
+      if (winDoc.body) winDoc.body.classList.toggle('op-win-blur', !this._focused);
+    });
+    if (!this._focused) {
+      if (this._cosmicRafId) {
+        window.cancelAnimationFrame(this._cosmicRafId);
+        this._cosmicRafId = 0;
+      }
+      return;
+    }
+    if (this._uiActive && this.pluginSettings.enableWebGL && !this._glDisabledForSession) {
+      if (this._renderer && this._renderer.gl && this._renderer.gl.isContextLost() && !this._glContextLost) {
+        this._unmountCosmicHorizon();
+        if (this._glLostCount < 2) {
+          this._mountCosmicHorizon();
+        }
+      } else if (!this._renderer && !this._glContextLost && this._glLostCount < 2) {
+        this._mountCosmicHorizon();
+      } else if (this._isWebGLActive()) {
+        this._kickCosmicLoop();
+      }
+    }
+  }
+
+  _bindExistingPopoutWindows() {
+    const floating = this.app && this.app.workspace && this.app.workspace.floatingSplit;
+    const children = floating && Array.isArray(floating.children) ? floating.children : [];
+    for (const child of children) {
+      const win = (child && child.win) || (child && child.doc && child.doc.defaultView);
+      if (win && !win.closed) {
+        this._bindWindowEvents(win);
+      }
+    }
+  }
+
+  _unbindWindowDoc(doc) {
+    if (!doc) return;
+    this._windowDocs.delete(doc);
+    if (this._lastPointerDoc === doc) {
+      this._lastPointerDoc = null;
+    }
+    const obs = this._bodyObservers.get(doc);
+    if (obs) {
+      obs.disconnect();
+      this._bodyObservers.delete(doc);
+    }
+    const controller = this._windowAbortControllers.get(doc);
+    if (controller) {
+      controller.abort();
+      this._windowAbortControllers.delete(doc);
+    }
+    for (const el of Array.from(this._activeTargets)) {
+      if (!el.isConnected || el.ownerDocument === doc) {
+        if (el.isConnected) {
+          el.style.removeProperty('--op-px');
+          el.style.removeProperty('--op-py');
+        }
+        this._activeTargets.delete(el);
+      }
     }
   }
 
@@ -4459,21 +4531,39 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     const doc = win.document;
     if (!doc) return;
     this._windowDocs.add(doc);
+
+    const isMainWin = win === window;
+    let controller = null;
+    if (!isMainWin && typeof AbortController !== 'undefined') {
+      controller = new AbortController();
+      this._windowAbortControllers.set(doc, controller);
+      win.addEventListener('pagehide', () => this._unbindWindowDoc(doc), { once: true, signal: controller.signal });
+    }
+    const bindListener = (target, type, handler, options) => {
+      if (isMainWin) {
+        this.registerDomEvent(target, type, handler, options);
+        return;
+      }
+      const opts = controller ? Object.assign({}, options, { signal: controller.signal }) : options;
+      target.addEventListener(type, handler, opts);
+    };
+
     if (Platform.isMobile) {
-      this.registerDomEvent(doc, 'pointerdown', this._onTouchPrismTap, { passive: true });
+      bindListener(doc, 'pointerdown', this._onTouchPrismTap, { passive: true });
       return;
     }
 
-    this.registerDomEvent(doc, 'pointermove', this._onPointerMove, { passive: true });
-    this.registerDomEvent(doc, 'pointerleave', this._onPointerLeave, { passive: true });
-    this.registerDomEvent(win, 'blur', this._onPointerLeave, { passive: true });
-    this.registerDomEvent(win, 'focus', this._onFocusChange, { passive: true });
-    this.registerDomEvent(win, 'blur', this._onFocusChange, { passive: true });
-    this.registerDomEvent(doc, 'visibilitychange', this._onFocusChange, { passive: true });
-    this.registerDomEvent(doc, 'scroll', this._onScroll, { passive: true, capture: true });
-    this.registerDomEvent(doc, 'pointerdown', this._onSidebarPointerDown, { passive: true, capture: true });
+    bindListener(doc, 'pointermove', this._onPointerMove, { passive: true });
+    bindListener(doc, 'pointerleave', this._onPointerLeave, { passive: true });
+    bindListener(win, 'blur', this._onPointerLeave, { passive: true });
+    bindListener(win, 'focus', this._onFocusChange, { passive: true });
+    bindListener(win, 'blur', this._onFocusChange, { passive: true });
+    bindListener(doc, 'visibilitychange', this._onFocusChange, { passive: true });
+    bindListener(doc, 'scroll', this._onScroll, { passive: true, capture: true });
+    bindListener(doc, 'pointerdown', this._onSidebarPointerDown, { passive: true, capture: true });
 
-    if (doc.body && typeof MutationObserver !== 'undefined') {
+    const mainDoc = this._getMainDoc();
+    if (isMainWin && doc === mainDoc && doc.body && typeof MutationObserver !== 'undefined' && !this._bodyObservers.has(doc)) {
       const obs = new MutationObserver(() => {
         if (!this._isWebGLActive()) return;
         const nextKey = this._getBodyVisualKey();
@@ -4484,11 +4574,12 @@ class SmokedPrismPlugin extends ObsidianPlugin {
         this._kickCosmicLoop();
       });
       obs.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
-      this._bodyObservers.push(obs);
+      this._bodyObservers.set(doc, obs);
     }
   }
 
   async saveSettings() {
+    this.pluginSettings.uiMode = normalizeUiMode(this.pluginSettings.uiMode);
     this.pluginSettings.cosmos = normalizeCosmosOrbitSettings(this.pluginSettings.cosmos);
     await this.saveData(this.pluginSettings);
     this._applySettingsToBody();
@@ -4684,7 +4775,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   }
 
   _shouldEnableOpticalUI() {
-    const mode = (this.pluginSettings && this.pluginSettings.uiMode) || 'auto';
+    const mode = normalizeUiMode(this.pluginSettings && this.pluginSettings.uiMode);
     return shouldEnableOpticalUi(mode, this._getObsidianThemeName());
   }
 
@@ -4702,15 +4793,25 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     this._smoothMouseX = 0.5;
   }
 
+  _isLegacyCalloutRgb() {
+    const doc = this._getMainDoc();
+    const view = doc && doc.defaultView;
+    if (!doc || !doc.body || !view || typeof view.getComputedStyle !== 'function') return false;
+    const raw = view.getComputedStyle(doc.body).getPropertyValue('--callout-default');
+    return isRgbTripletValue(raw);
+  }
+
   _syncUiActiveState() {
     const themeName = this._getObsidianThemeName();
     const isThirdParty = isThirdPartyThemeName(themeName);
     const nextActive = this._shouldEnableOpticalUI();
+    const legacyCalloutRgb = nextActive && !isThirdParty ? this._isLegacyCalloutRgb() : false;
     this._uiActive = nextActive;
     this._forEachDoc((doc) => {
       if (doc.body) {
         doc.body.classList.toggle('op-ui-active', nextActive);
         doc.body.classList.toggle('op-third-party-theme', isThirdParty);
+        doc.body.classList.toggle('op-callout-rgb', legacyCalloutRgb);
       }
     });
 
@@ -5238,7 +5339,12 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     const nextActive = new Set();
 
     const selector = getRimSelectorForTheme(this._uiActive, this._getObsidianThemeName());
-    const candidates = activeDocument.querySelectorAll(selector);
+    const targetDoc =
+      this._lastPointerDoc && !this._isDocClosed(this._lastPointerDoc)
+        ? this._lastPointerDoc
+        : activeDocument;
+    if (!targetDoc || this._isDocClosed(targetDoc)) return;
+    const candidates = targetDoc.querySelectorAll(selector);
     for (let i = 0; i < candidates.length; i++) {
       const el = candidates[i];
       if (!el.isConnected) continue;
@@ -5317,10 +5423,21 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   }
 
   onunload() {
-    for (const obs of this._bodyObservers) {
+    for (const obs of this._bodyObservers.values()) {
       obs.disconnect();
     }
-    this._bodyObservers = [];
+    this._bodyObservers.clear();
+
+    for (const controller of this._windowAbortControllers.values()) {
+      controller.abort();
+    }
+    this._windowAbortControllers.clear();
+    this._lastPointerDoc = null;
+
+    if (this._focusTimer) {
+      window.clearTimeout(this._focusTimer);
+      this._focusTimer = 0;
+    }
 
     if (this._surgeTimer) {
       window.clearTimeout(this._surgeTimer);

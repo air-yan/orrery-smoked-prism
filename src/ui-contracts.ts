@@ -6,7 +6,7 @@ export const DASHBOARD_RIM_SELECTOR = '.op-dash-card,.op-stage-prism-card,.op-st
 
 const RIM_SELECTORS_CORE = [
   '.prompt',
-  '.modal:not(.mod-settings)',
+  '.modal-container .modal:not(.mod-settings)',
   '.menu',
   '.popover.hover-popover',
   '.metadata-container',
@@ -24,24 +24,25 @@ export const RIM_SELECTORS_DEFAULT = [
 
 export const RIM_SELECTORS_THIRD_PARTY = RIM_SELECTORS_CORE.join(',');
 
-export type OpticalUiMode = 'auto' | 'always' | 'dashboard-only';
+export type OpticalUiMode = 'auto' | 'dashboard-only';
 
 export type OpticalUiStatusKind =
   | 'dashboard-only'
   | 'yielding'
-  | 'forced-third-party'
-  | 'active-always'
   | 'active-auto';
 
 export type ToggleOpticalUiNoticeKind =
   | 'on'
   | 'off'
-  | 'yield-restored'
   | 'third-party-guard';
 
 export interface ToggleOpticalUiResolution {
-  nextUiMode: 'auto' | 'dashboard-only';
+  nextUiMode: OpticalUiMode;
   noticeKind: ToggleOpticalUiNoticeKind;
+}
+
+export function normalizeUiMode(uiMode?: string | null): OpticalUiMode {
+  return uiMode === 'dashboard-only' ? 'dashboard-only' : 'auto';
 }
 
 export function isThirdPartyThemeName(themeName?: string | null): boolean {
@@ -49,13 +50,17 @@ export function isThirdPartyThemeName(themeName?: string | null): boolean {
   return Boolean(trimmed && !/orrery/i.test(trimmed));
 }
 
+export function isRgbTripletValue(value?: string | null): boolean {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  return /^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(trimmed);
+}
+
 export function shouldEnableOpticalUi(
   uiMode?: string,
   themeName?: string | null
 ): boolean {
-  const mode = uiMode || 'auto';
+  const mode = normalizeUiMode(uiMode);
   if (mode === 'dashboard-only') return false;
-  if (mode === 'always') return true;
   return !isThirdPartyThemeName(themeName);
 }
 
@@ -64,15 +69,11 @@ export function resolveToggleOpticalUiAction(state: {
   uiMode?: string;
   themeName?: string | null;
 }): ToggleOpticalUiResolution {
-  const thirdParty = isThirdPartyThemeName(state.themeName);
-  if (state.uiActive) {
-    if (thirdParty && state.uiMode === 'always') {
-      return { nextUiMode: 'auto', noticeKind: 'yield-restored' };
-    }
-    return { nextUiMode: 'dashboard-only', noticeKind: 'off' };
-  }
-  if (thirdParty) {
+  if (isThirdPartyThemeName(state.themeName)) {
     return { nextUiMode: 'auto', noticeKind: 'third-party-guard' };
+  }
+  if (state.uiActive) {
+    return { nextUiMode: 'dashboard-only', noticeKind: 'off' };
   }
   return { nextUiMode: 'auto', noticeKind: 'on' };
 }
@@ -82,13 +83,9 @@ export function resolveOpticalUiStatusKind(state: {
   uiMode?: string;
   themeName?: string | null;
 }): OpticalUiStatusKind {
-  const mode = state.uiMode || 'auto';
+  const mode = normalizeUiMode(state.uiMode);
   if (mode === 'dashboard-only') return 'dashboard-only';
-  if (!state.uiActive) return 'yielding';
-  const thirdParty = isThirdPartyThemeName(state.themeName);
-  if (mode === 'always') {
-    return thirdParty ? 'forced-third-party' : 'active-always';
-  }
+  if (!state.uiActive || isThirdPartyThemeName(state.themeName)) return 'yielding';
   return 'active-auto';
 }
 

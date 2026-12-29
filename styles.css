@@ -65,7 +65,6 @@ body.op-ui-active {
   --popover-radius: var(--op-r-lg);
   --notice-background: var(--op-menu-bg);
   --notice-color: var(--op-fg);
-  --callout-radius: 3px;
   --checkbox-radius: 4px;
   --checkbox-size: 15px;
   --tag-radius: var(--op-r-pill);
@@ -220,8 +219,6 @@ body.op-ui-active.theme-dark {
   --interactive-accent: var(--op-accent);
   --interactive-accent-hover: var(--op-accent-hover);
 
-  --titlebar-background: var(--op-sidebar);
-  --titlebar-background-focused: var(--op-sidebar);
   --ribbon-background: var(--op-tonal-0);
   --ribbon-background-collapsed: var(--op-sidebar);
   --status-bar-background: var(--op-bg);
@@ -270,6 +267,11 @@ body.op-ui-active.theme-dark {
   --scrollbar-thumb-bg: var(--op-scroll);
   --scrollbar-active-thumb-bg: var(--op-scroll-hover);
   --scrollbar-bg: transparent;
+}
+
+body.op-ui-active.theme-dark:not(.op-third-party-theme) {
+  --titlebar-background: var(--op-sidebar);
+  --titlebar-background-focused: var(--op-sidebar);
 }
 
 /* --------------------------------------------------------------------------
@@ -435,8 +437,6 @@ body.op-ui-active.theme-light {
   --interactive-accent: var(--op-accent);
   --interactive-accent-hover: var(--op-accent-hover);
 
-  --titlebar-background: var(--op-sidebar);
-  --titlebar-background-focused: var(--op-sidebar);
   --ribbon-background: var(--op-tonal-0);
   --ribbon-background-collapsed: var(--op-sidebar);
   --status-bar-background: var(--op-bg);
@@ -485,6 +485,11 @@ body.op-ui-active.theme-light {
   --scrollbar-bg: transparent;
 }
 
+body.op-ui-active.theme-light:not(.op-third-party-theme) {
+  --titlebar-background: var(--op-sidebar);
+  --titlebar-background-focused: var(--op-sidebar);
+}
+
 /* --------------------------------------------------------------------------
    5. Light Palette — Warm Alabaster
    -------------------------------------------------------------------------- */
@@ -507,7 +512,7 @@ body.theme-light.op-palette-warm {
 
   --op-accent: #C25934;
   --op-accent-hover: #B54D28;
-  --op-link: #B54D28;
+  --op-link: #9A3412;
   --op-prism-cobalt: #9A3412;
   --op-prism-iris: #C25934;
   --op-prism-coral: #D97757;
@@ -598,11 +603,11 @@ body.theme-light.op-accent-iris {
 }
 
 body.theme-light.op-accent-amber {
-  --op-accent: #D97706;
-  --op-accent-hover: #B45309;
-  --op-link: #B45309;
+  --op-accent: #B45309;
+  --op-accent-hover: #92400E;
+  --op-link: #92400E;
   --op-bar: linear-gradient(180deg, #F59E0B 0%, #B45309 100%);
-  --op-bar-glow: 0 0 7px rgba(217, 119, 6, 0.34);
+  --op-bar-glow: 0 0 7px rgba(180, 83, 9, 0.34);
   --op-spectrum: #92400E, #B45309 36%, #D97706 70%, #F59E0B 92%, transparent;
 }
 
@@ -1210,8 +1215,8 @@ body.op-ui-active .modal.mod-settings textarea:focus {
 html body.op-ui-active .menu,
 html body.op-ui-active .suggestion-container,
 html body.op-ui-active .popover.hover-popover,
-html body.op-ui-active .notice-container .notice,
-html body.op-ui-active .notice {
+html body.op-ui-active .notice-container .notice:not(.mod-native),
+html body.op-ui-active .notice:not(.mod-native) {
   border-radius: var(--op-r-lg);
   background-color: var(--op-menu-bg);
   background-image: var(--op-menu-sheen);
@@ -1221,26 +1226,32 @@ html body.op-ui-active .notice {
   animation: op-menu-in 140ms var(--op-ease-out);
 }
 
-html body.op-ui-active .notice-container .notice,
-html body.op-ui-active .notice {
-  position: relative;
+html body.op-ui-active .notice-container .notice:not(.mod-native),
+html body.op-ui-active .notice:not(.mod-native) {
   color: var(--op-fg);
 }
 
-html body.op-ui-active .notice-container .notice .notice-message,
-html body.op-ui-active .notice .notice-message {
+html body.op-ui-active .notice-container .notice:not(.mod-native) .notice-message,
+html body.op-ui-active .notice:not(.mod-native) .notice-message {
   color: var(--op-fg);
 }
 
-html body.op-ui-active .notice-container .notice a,
-html body.op-ui-active .notice-container .notice .notice-cta,
-html body.op-ui-active .notice a,
-html body.op-ui-active .notice .notice-cta {
+html body.op-ui-active .notice-container .notice:not(.mod-native) a,
+html body.op-ui-active .notice-container .notice:not(.mod-native) .notice-cta,
+html body.op-ui-active .notice:not(.mod-native) a,
+html body.op-ui-active .notice:not(.mod-native) .notice-cta {
   color: var(--op-link);
 }
 
-html body.op-ui-active .notice-container .notice code,
-html body.op-ui-active .notice code {
+html body.op-ui-active .notice-container .notice:not(.mod-native) a:hover,
+html body.op-ui-active .notice-container .notice:not(.mod-native) .notice-cta:hover,
+html body.op-ui-active .notice:not(.mod-native) a:hover,
+html body.op-ui-active .notice:not(.mod-native) .notice-cta:hover {
+  color: var(--op-accent-hover);
+}
+
+html body.op-ui-active .notice-container .notice:not(.mod-native) code,
+html body.op-ui-active .notice:not(.mod-native) code {
   color: var(--op-fg);
   background-color: var(--op-k1);
   border: 1px solid var(--op-border-1);
@@ -1248,12 +1259,12 @@ html body.op-ui-active .notice code {
   padding: 1px 4px;
 }
 
-html body.op-ui-active.theme-light .notice progress[value]::-webkit-progress-bar {
+html body.op-ui-active.theme-light .notice:not(.mod-native) progress[value]::-webkit-progress-bar {
   background-color: var(--op-k1);
   box-shadow: inset 0 0 0 1px var(--op-border-1);
 }
 
-html body.op-ui-active .notice progress[value]::-webkit-progress-value {
+html body.op-ui-active .notice:not(.mod-native) progress[value]::-webkit-progress-value {
   background-color: var(--op-accent);
 }
 
@@ -1526,17 +1537,26 @@ body.op-ui-active .markdown-rendered blockquote::before {
 }
 
 /* Callouts — Translated from Prism .markdown-alert Optical Veil (yields to third-party custom callouts) */
+body.op-ui-active:not(.op-third-party-theme):not(.callouts-outlined):not(.callouts-padded) {
+  --callout-radius: 3px;
+}
+
 body.op-ui-active:not(.op-third-party-theme):not(.callouts-outlined):not(.callouts-padded) .callout {
+  --op-callout-tint: var(--callout-color);
   position: relative;
   margin: 12px 0;
   padding: 10px 16px 10px 16px;
-  border: 1px solid color-mix(in srgb, rgb(var(--callout-color)) 14%, var(--op-border-1));
+  border: 1px solid color-mix(in srgb, var(--op-callout-tint) 14%, var(--op-border-1));
   border-left: none;
   border-radius: 3px var(--op-r-md) var(--op-r-md) 3px;
   background-color: transparent;
-  background-image: linear-gradient(90deg, rgba(var(--callout-color), 0.09) 0%, rgba(var(--callout-color), 0.03) 68%, transparent 100%);
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--op-callout-tint) 9%, transparent) 0%, color-mix(in srgb, var(--op-callout-tint) 3%, transparent) 68%, transparent 100%);
   box-shadow: inset 0 1px 0 var(--op-specular);
   transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+body.op-ui-active.op-callout-rgb:not(.op-third-party-theme):not(.callouts-outlined):not(.callouts-padded) .callout {
+  --op-callout-tint: rgb(var(--callout-color));
 }
 
 body.op-ui-active:not(.op-third-party-theme):not(.callouts-outlined):not(.callouts-padded) .callout::before {
@@ -1547,8 +1567,8 @@ body.op-ui-active:not(.op-third-party-theme):not(.callouts-outlined):not(.callou
   bottom: 2px;
   width: 2px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(var(--callout-color), 0.92) 0%, rgba(var(--callout-color), 0.45) 100%);
-  box-shadow: 0 0 6px rgba(var(--callout-color), 0.34);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--op-callout-tint) 92%, transparent) 0%, color-mix(in srgb, var(--op-callout-tint) 45%, transparent) 100%);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--op-callout-tint) 34%, transparent);
   pointer-events: none;
 }
 
@@ -2032,7 +2052,7 @@ body.op-ui-active .op-sidebar-glide-pill::after {
 
 /* C. Subtle Static Prismatic Top-Edge Refraction on Floating Overlays */
 body.op-ui-active .prompt::before,
-body.op-ui-active:not(.is-popout-modal) .modal:not(.mod-settings)::before {
+body.op-ui-active .modal-container .modal:not(.mod-settings)::before {
   content: "";
   position: absolute;
   top: 0;
@@ -2069,7 +2089,8 @@ body.op-ui-active:not(.is-popout-modal) .modal:not(.mod-settings)::before {
 
 body.op-third-party-theme .callout[data-op-prism-rim="1"]::after,
 body.callouts-outlined .callout[data-op-prism-rim="1"]::after,
-body.callouts-padded .callout[data-op-prism-rim="1"]::after {
+body.callouts-padded .callout[data-op-prism-rim="1"]::after,
+body.is-popout-modal > .modal[data-op-prism-rim="1"]::after {
   display: none;
 }
 
@@ -2131,8 +2152,8 @@ html body.op-ui-active.is-mobile .menu,
 html body.op-ui-active.is-mobile .view-header,
 html body.op-ui-active.is-mobile .suggestion-container,
 html body.op-ui-active.is-mobile .popover.hover-popover,
-html body.op-ui-active.is-mobile .notice-container .notice,
-html body.op-ui-active.is-mobile .notice,
+html body.op-ui-active.is-mobile .notice-container .notice:not(.mod-native),
+html body.op-ui-active.is-mobile .notice:not(.mod-native),
 html body.is-mobile .op-dash-toolbar,
 html body.is-mobile .op-dash-card,
 html body.is-mobile .op-dash-tooltip {
@@ -3269,11 +3290,6 @@ body.is-mobile .op-dash-community-link {
 .op-set-dot.is-muted {
   background-color: var(--op-fg-faint);
   box-shadow: none;
-}
-
-.op-set-dot.is-warn {
-  background-color: var(--op-prism-amber);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--op-prism-amber) 68%, transparent);
 }
 
 .op-set-hero-sub {

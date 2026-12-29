@@ -136,7 +136,7 @@ Works on **Windows, macOS, Linux, iOS, and Android** (`Obsidian 1.8.7+`).
 ## Built for Real-World Setups
 
 - **Scoped button styles**: Button styling targets native Obsidian settings, modals, and plugin lists only, leaving **Excalidraw** swatches/toolbars, **Calendar** grids, and third-party icon buttons completely untouched.
-- **Third-party theme safety**: Defaults to **Auto yield** so community themes like Baseline stay completely untouched. Even if you explicitly switch to **Always on**, Smoked Prism keeps popout Settings window controls (`- □ ×`) unblocked and yields custom callout geometry on third-party themes.
+- **Third-party theme safety**: Global optical appearance automatically yields whenever a community theme (such as Baseline, Minimal, or Border) is active, so custom callouts and frameless window controls (`- □ ×`) stay 100% untouched while Dashboard, Knowledge Astrolabe, Postcard, and Astral Desk remain fully available. Switch Obsidian back to the **Default** theme whenever you want the smoked optical skin.
 - **Native plugin harmony**: Includes tailored visual integration for **Notebook Navigator**, **Vertical Tabs**, **Quiet Outline**, **Dataview** tables, and **Task Progress Bar**.
 - **Built-in bold & italic colors**: Matches body text by default (`None`), with native Obsidian dropdown presets and color pickers built in, so no Style Settings plugin is required.
 - **Find any switch from Obsidian's Settings search**: Type `aurora`, `new tab`, `orbit`, or `standalone` straight into Obsidian's global Settings search bar (`Obsidian 1.13+`) to jump right to that toggle, with clean popout settings windows and crisp light-mode notices on `Obsidian 1.16+` (compatible back to `Obsidian 1.8.7+`).
