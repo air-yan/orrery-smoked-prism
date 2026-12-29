@@ -212,6 +212,8 @@ body.op-ui-active.theme-dark {
   --text-accent-hover: var(--op-accent-hover);
   --text-on-accent: var(--op-accent-fg);
   --text-selection: color-mix(in srgb, var(--op-accent) 24%, transparent);
+  --notice-background: var(--op-menu-bg);
+  --notice-color: var(--op-fg);
 
   --interactive-normal: var(--op-pill-bg);
   --interactive-hover: var(--op-k2);
@@ -425,6 +427,8 @@ body.op-ui-active.theme-light {
   --text-accent-hover: var(--op-accent-hover);
   --text-on-accent: var(--op-accent-fg);
   --text-selection: color-mix(in srgb, var(--op-accent) 18%, transparent);
+  --notice-background: var(--op-menu-bg);
+  --notice-color: var(--op-fg);
 
   --interactive-normal: var(--op-card);
   --interactive-hover: var(--op-tonal-3);
@@ -1002,8 +1006,12 @@ body.op-ui-active .modal-container .modal-bg {
 }
 
 html body.op-ui-active .prompt,
-html body.op-ui-active .modal {
+html body.op-ui-active .modal-container .modal {
   z-index: 2;
+}
+
+html body.op-ui-active .prompt,
+html body.op-ui-active .modal {
   border-radius: var(--op-r-xl);
   background-color: var(--op-overlay-bg);
   background-image: radial-gradient(120% 72px at 50% 0%, rgba(255, 255, 255, 0.045), transparent 72%), linear-gradient(rgba(255, 255, 255, 0.018) 0%, transparent 36%);
@@ -1013,7 +1021,7 @@ html body.op-ui-active .modal {
   animation: op-modal-in 150ms var(--op-ease-out);
 }
 
-body.op-ui-active .modal {
+body.op-ui-active:not(.is-popout-modal) .modal {
   position: relative;
 }
 
@@ -1082,6 +1090,8 @@ html body.op-ui-active .modal.mod-settings {
 
 html body.op-ui-active.is-popout-modal > .modal,
 html body.op-ui-active.is-popout-modal > .modal.mod-settings {
+  position: static;
+  z-index: auto;
   border-radius: 0;
   border: none;
   box-shadow: none;
@@ -1211,14 +1221,40 @@ html body.op-ui-active .notice {
   animation: op-menu-in 140ms var(--op-ease-out);
 }
 
-body.op-ui-active .notice {
+html body.op-ui-active .notice-container .notice,
+html body.op-ui-active .notice {
   position: relative;
   color: var(--op-fg);
 }
 
-body.op-ui-active.theme-light .notice progress[value]::-webkit-progress-bar {
+html body.op-ui-active .notice-container .notice .notice-message,
+html body.op-ui-active .notice .notice-message {
+  color: var(--op-fg);
+}
+
+html body.op-ui-active .notice-container .notice a,
+html body.op-ui-active .notice-container .notice .notice-cta,
+html body.op-ui-active .notice a,
+html body.op-ui-active .notice .notice-cta {
+  color: var(--op-link);
+}
+
+html body.op-ui-active .notice-container .notice code,
+html body.op-ui-active .notice code {
+  color: var(--op-fg);
+  background-color: var(--op-k1);
+  border: 1px solid var(--op-border-1);
+  border-radius: var(--op-r-sm);
+  padding: 1px 4px;
+}
+
+html body.op-ui-active.theme-light .notice progress[value]::-webkit-progress-bar {
   background-color: var(--op-k1);
   box-shadow: inset 0 0 0 1px var(--op-border-1);
+}
+
+html body.op-ui-active .notice progress[value]::-webkit-progress-value {
+  background-color: var(--op-accent);
 }
 
 body.op-ui-active .menu {
@@ -1489,8 +1525,8 @@ body.op-ui-active .markdown-rendered blockquote::before {
   pointer-events: none;
 }
 
-/* Callouts — Translated from Prism .markdown-alert Optical Veil */
-body.op-ui-active .callout {
+/* Callouts — Translated from Prism .markdown-alert Optical Veil (yields to third-party custom callouts) */
+body.op-ui-active:not(.op-third-party-theme):not(.callouts-outlined):not(.callouts-padded) .callout {
   position: relative;
   margin: 12px 0;
   padding: 10px 16px 10px 16px;
@@ -1503,7 +1539,7 @@ body.op-ui-active .callout {
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-body.op-ui-active .callout::before {
+body.op-ui-active:not(.op-third-party-theme):not(.callouts-outlined):not(.callouts-padded) .callout::before {
   content: "";
   position: absolute;
   left: 0;
@@ -1516,7 +1552,7 @@ body.op-ui-active .callout::before {
   pointer-events: none;
 }
 
-body.op-ui-active .callout-title {
+body.op-ui-active:not(.op-third-party-theme):not(.callouts-outlined):not(.callouts-padded) .callout-title {
   gap: 8px;
   font-weight: 600;
   font-size: 13.5px;
@@ -2029,6 +2065,12 @@ body.op-ui-active:not(.is-popout-modal) .modal:not(.mod-settings)::before {
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   transition: opacity 220ms ease;
+}
+
+body.op-third-party-theme .callout[data-op-prism-rim="1"]::after,
+body.callouts-outlined .callout[data-op-prism-rim="1"]::after,
+body.callouts-padded .callout[data-op-prism-rim="1"]::after {
+  display: none;
 }
 
 /* E. Optical Reading Progress HUD Pill (injected in Status Bar) */
@@ -2864,6 +2906,72 @@ body.theme-light .op-dash-card {
   color: var(--op-fg-muted);
 }
 
+/* Restrained Static Community Strip (Health Tab Bottom) */
+.op-dash-community-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 11px 15px;
+}
+
+.op-dash-community-copy {
+  font-size: 12.5px;
+  color: var(--op-fg-muted);
+  line-height: 1.45;
+}
+
+.op-dash-community-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.op-dash-community-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--op-fg);
+  text-decoration: none;
+  background-color: color-mix(in srgb, var(--op-accent) 12%, var(--op-pill-bg));
+  border: 1px solid color-mix(in srgb, var(--op-accent) 28%, var(--op-border-1));
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.op-dash-community-link:hover {
+  color: var(--op-fg);
+  background-color: color-mix(in srgb, var(--op-accent) 20%, var(--op-card));
+  border-color: color-mix(in srgb, var(--op-accent) 52%, var(--op-border-2));
+  text-decoration: none;
+}
+
+.op-dash-community-link.is-secondary {
+  color: var(--op-fg-2);
+  background-color: var(--op-pill-bg);
+  border-color: var(--op-border-1);
+}
+
+.op-dash-community-link.is-secondary:hover {
+  color: var(--op-fg);
+  border-color: var(--op-border-2);
+}
+
+.op-dash-community-link:focus-visible {
+  outline: 2px solid var(--op-accent);
+  outline-offset: 2px;
+}
+
+body.is-mobile .op-dash-community-link {
+  min-height: 44px;
+  padding: 8px 14px;
+}
+
 /* Footer Attribution */
 .op-dash-footer {
   display: flex;
@@ -3161,6 +3269,11 @@ body.theme-light .op-dash-card {
 .op-set-dot.is-muted {
   background-color: var(--op-fg-faint);
   box-shadow: none;
+}
+
+.op-set-dot.is-warn {
+  background-color: var(--op-prism-amber);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--op-prism-amber) 68%, transparent);
 }
 
 .op-set-hero-sub {
@@ -3910,6 +4023,18 @@ details.op-set-fold[open] .op-fold-chevron {
   color: var(--op-fg-faint);
 }
 
+.op-set-footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.op-set-footer-sep {
+  color: var(--op-fg-faint);
+  opacity: 0.65;
+}
+
 .op-set-footer a {
   color: var(--op-fg-muted);
   text-decoration: none;
@@ -3918,6 +4043,12 @@ details.op-set-fold[open] .op-fold-chevron {
 .op-set-footer a:hover {
   color: var(--op-accent);
   text-decoration: underline;
+}
+
+.op-set-footer a:focus-visible {
+  outline: 2px solid var(--op-accent);
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 
 .op-palette-card:focus-visible,

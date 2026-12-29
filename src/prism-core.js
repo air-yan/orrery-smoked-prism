@@ -35,6 +35,18 @@ module.exports = (function () {
     OrreryPostcardModal,
     buildPostcardSceneFromCosmos
   } = require('./postcard/index');
+  const {
+    ORRERY_URL,
+    ORRERY_GROUP_URL,
+    GITHUB_ISSUES_URL,
+    DASHBOARD_RIM_SELECTOR,
+    isThirdPartyThemeName,
+    shouldEnableOpticalUi,
+    resolveToggleOpticalUiAction,
+    resolveOpticalUiStatusKind,
+    shouldShowCommunityLinks,
+    getRimSelectorForTheme
+  } = require('./ui-contracts');
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   function svgEl(doc, tag, attrs, children) {
@@ -60,7 +72,6 @@ module.exports = (function () {
   }
 
 const ORRERY_DASHBOARD_VIEW_TYPE = 'orrery-prism-dashboard';
-const ORRERY_URL = 'https://www.orrery-ai.com/?ref=smoked-prism';
 
 const DEFAULT_SETTINGS = {
   uiMode: 'auto',          // 'auto' | 'always' | 'dashboard-only'
@@ -90,6 +101,7 @@ const DEFAULT_SETTINGS = {
 
 const MANAGED_BODY_CLASSES = [
   'op-ui-active',
+  'op-third-party-theme',
   'op-palette-obsidian', 'op-palette-warm',
   'op-accent-follow', 'op-accent-cobalt', 'op-accent-iris', 'op-accent-amber', 'op-accent-mono',
   'op-corners-sharp', 'op-corners-balanced', 'op-corners-soft',
@@ -99,21 +111,6 @@ const MANAGED_BODY_CLASSES = [
   'op-ambient-full', 'op-ambient-med', 'op-ambient-low', 'op-ambient-off',
   'op-motion-reduced', 'op-rim-off', 'op-optics-gl', 'op-win-blur', 'op-empty-active', 'op-cosmic-surge'
 ];
-
-const RIM_SELECTORS = [
-  '.prompt',
-  '.modal:not(.mod-settings)',
-  '.menu',
-  '.popover.hover-popover',
-  '.metadata-container',
-  '.callout',
-  '.search-input-container',
-  '.op-dash-card',
-  '.op-stage-prism-card',
-  '.op-start-prism-card'
-].join(',');
-
-const DASHBOARD_RIM_SELECTOR = '.op-dash-card,.op-stage-prism-card,.op-start-prism-card';
 
 const PROXIMITY_PAD = 200;
 const FRAME_INTERVAL_ACTIVE_MS = 33;
@@ -2035,7 +2032,7 @@ const OrrerySvgCharts = {
 const DASH_COPY = {
   zh: {
     title: 'Orrery Dashboard',
-    subtitle: '纯本地知识轨道与洞察 · Orrery 团队开源',
+    subtitle: '纯本地知识轨道与洞察 · 开源联名插件',
     subtitleStandalone: '纯本地知识轨道与洞察 · 零联网离线运行',
     openAstrolabe: '知识星盘',
     openPostcard: '明信片',
@@ -2114,13 +2111,15 @@ const DASH_COPY = {
     dow: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
     timelineTitle: '最近创作与更新（点击打开）',
     timelineEmpty: '当前筛选下暂无笔记记录',
-    footerLeft: 'Orrery Smoked Prism · 由 Orrery 团队开源 · 100% 本地运行',
+    healthCommunityDesc: '想交流知识库整理、反馈问题，或体验伴侣小工具内测与体检清单？',
+    healthCommunityGroupLink: 'Orrery × Obsidian 知识库交流群（浏览器查看群码）↗',
+    footerLeft: 'Orrery Smoked Prism · 独立维护开源联名插件 · 100% 本地运行',
     footerLeftStandalone: 'Orrery Smoked Prism · 纯本地离线运行 · 零遥测零联网',
     months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
   },
   en: {
     title: 'Orrery Dashboard',
-    subtitle: 'Local knowledge orbit & insights · Open source by Orrery',
+    subtitle: 'Local knowledge orbit & insights · Independent open-source plugin',
     subtitleStandalone: 'Local knowledge orbit & insights · 100% offline',
     openAstrolabe: 'Knowledge Astrolabe',
     openPostcard: 'Postcard',
@@ -2199,7 +2198,10 @@ const DASH_COPY = {
     dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     timelineTitle: 'Recent activity timeline (click to open)',
     timelineEmpty: 'No notes match the current filter.',
-    footerLeft: 'Orrery Smoked Prism · Open source by Orrery · 100% local',
+    healthCommunityDesc: 'Questions, bug reports, or vault tidy-up ideas? Report issues on GitHub or open the Chinese community group page.',
+    healthCommunityIssuesLink: 'GitHub issues ↗',
+    healthCommunityGroupLink: 'Chinese community group (browser) ↗',
+    footerLeft: 'Orrery Smoked Prism · Independent open-source plugin · 100% local',
     footerLeftStandalone: 'Orrery Smoked Prism · 100% local & offline · Zero telemetry',
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   }
@@ -2212,18 +2214,24 @@ const SETTINGS_COPY = {
     langOpts: { auto: '跟随 Obsidian', zh: '简体中文', en: 'English' },
     uiModeOpts: {
       auto: '自动避让',
-      always: '始终开启',
+      always: '始终开启（强制叠加）',
       'dashboard-only': '仅仪表盘'
     },
     defaultThemeLabel: 'Default',
     statusTitleActive: '光学界面已生效',
+    statusTitleAlways: '光学界面已生效（始终开启）',
+    statusTitleForcedThirdParty: '光学界面已强制叠加',
     statusTitleYield: '已自动避让第三方主题',
     statusTitleDashOnly: '仅仪表盘模式',
     statusSubActive: (theme) => `当前主题：${theme} · 切第三方主题时自动退让`,
+    statusSubAlways: (theme) => `当前主题：${theme} · 切换到第三方主题时不会自动避让`,
+    statusSubForcedThirdParty: (theme) => `当前主题：${theme} · 强制叠加可能与第三方主题的 Callout 或窗口样式冲突，建议切回「自动避让」`,
     statusSubYield: (theme) => `当前主题：${theme} · 仅保留 Orrery 仪表盘`,
     statusSubDashOnly: '全局外观与光效已关闭，仅保留仪表盘',
     toggleNoticeOn: 'Orrery 光学界面已开启',
     toggleNoticeOff: '已切换为仅仪表盘模式（全局光学界面已关闭）',
+    toggleNoticeYieldRestored: (theme) => `已恢复自动避让，当前将完整保留「${theme}」主题样式`,
+    toggleNoticeThirdPartyGuard: (theme) => `当前正在使用第三方主题「${theme}」，已保持自动避让以避免样式冲突；如需强制叠加，请在插件设置中切换为「始终开启」。`,
     openBtn: '打开仪表盘',
     appearanceSection: '外观与排版',
     stageBadge: '实时光学预览',
@@ -2312,11 +2320,13 @@ const SETTINGS_COPY = {
     webglName: '实验性 WebGL2 着色器',
     webglDesc: '改用显卡实时绘制极光，不支持时自动回退。',
     pureStandaloneName: '纯净单机模式',
-    pureStandaloneDesc: '隐藏仪表盘、示例星海与设置页脚中的全部 Orrery Desktop 静态介绍链接。',
+    pureStandaloneDesc: '隐藏仪表盘、示例星海与设置页脚中的全部静态外部链接（含交流群与 Orrery Desktop 链接）。',
     cosmosGroupTitle: '知识星盘与轨道',
-    footerLeft: '由 Orrery 团队开源 · 100% 免费纯本地离线',
+    footerLeft: '独立开源联名插件 · 100% 免费纯本地离线',
     footerLeftStandalone: '100% 免费纯本地离线运行 · 零遥测零联网',
-    footerLink: '了解 Orrery Desktop ↗'
+    footerGroupLink: 'Orrery × Obsidian 交流群 ↗',
+    footerGroupTitle: '在浏览器打开交流群二维码页',
+    footerLink: 'Orrery Desktop ↗'
   },
   en: {
     langName: 'Interface language',
@@ -2324,18 +2334,24 @@ const SETTINGS_COPY = {
     langOpts: { auto: 'Follow Obsidian', zh: '简体中文', en: 'English' },
     uiModeOpts: {
       auto: 'Auto yield',
-      always: 'Always on',
+      always: 'Always on (force over themes)',
       'dashboard-only': 'Dashboard only'
     },
     defaultThemeLabel: 'Default',
     statusTitleActive: 'Optical UI active',
+    statusTitleAlways: 'Optical UI active (always on)',
+    statusTitleForcedThirdParty: 'Optical UI forced over theme',
     statusTitleYield: 'Yielding to active theme',
     statusTitleDashOnly: 'Dashboard only mode',
     statusSubActive: (theme) => `Theme: ${theme} · Yields cleanly to third-party themes`,
+    statusSubAlways: (theme) => `Theme: ${theme} · Will not auto-yield to third-party themes`,
+    statusSubForcedThirdParty: (theme) => `Theme: ${theme} · Forcing optical UI over a third-party theme may conflict with custom callouts or window controls (Auto yield recommended)`,
     statusSubYield: (theme) => `Theme: ${theme} · Keeping Orrery dashboard active`,
     statusSubDashOnly: 'Global UI and optics off; dashboard stays available',
     toggleNoticeOn: 'Orrery optical UI enabled',
     toggleNoticeOff: 'Switched to dashboard only (global optical UI off)',
+    toggleNoticeYieldRestored: (theme) => `Restored auto yield for third-party theme "${theme}"`,
+    toggleNoticeThirdPartyGuard: (theme) => `Third-party theme "${theme}" is active; keeping optical UI in Auto yield to avoid style conflicts. Choose "Always on" in settings to force it.`,
     openBtn: 'Open dashboard',
     appearanceSection: 'Appearance & typography',
     stageBadge: 'Live optical preview',
@@ -2424,11 +2440,14 @@ const SETTINGS_COPY = {
     webglName: 'Experimental WebGL2 shader',
     webglDesc: 'Hardware WebGL2 aurora with automatic CSS fallback.',
     pureStandaloneName: 'Pure standalone mode',
-    pureStandaloneDesc: 'Hide all static Orrery Desktop links across the dashboard, example galaxy, and settings footer.',
+    pureStandaloneDesc: 'Hide all static external links (community group and Orrery Desktop) across the dashboard, example galaxy, and settings footer.',
     cosmosGroupTitle: 'Knowledge Astrolabe & orbits',
-    footerLeft: 'Open source by Orrery · 100% free & local',
+    footerLeft: 'Independent open-source plugin · 100% free & local',
     footerLeftStandalone: '100% free, local & offline · Zero telemetry',
-    footerLink: 'Explore Orrery Desktop ↗'
+    footerIssuesLink: 'GitHub issues ↗',
+    footerGroupLink: 'Chinese community group ↗',
+    footerGroupTitle: 'Chinese community group — opens browser to view QR code',
+    footerLink: 'Orrery Desktop ↗'
   }
 };
 
@@ -2895,6 +2914,42 @@ class OrreryDashboardView extends ItemView {
       } else {
         orphanCard.createDiv({ cls: 'op-dash-empty-msg', text: t.orphanEmpty });
       }
+
+      if (shouldShowCommunityLinks(pureStandalone)) {
+        const commBar = shell.createDiv({ cls: 'op-dash-card op-dash-community-bar' });
+        commBar.createSpan({ cls: 'op-dash-community-copy', text: t.healthCommunityDesc });
+        const commActions = commBar.createDiv({ cls: 'op-dash-community-actions' });
+        if (lang === 'en') {
+          commActions.createEl('a', {
+            cls: 'op-dash-community-link',
+            text: t.healthCommunityIssuesLink,
+            attr: {
+              href: GITHUB_ISSUES_URL,
+              target: '_blank',
+              rel: 'noopener noreferrer'
+            }
+          });
+          commActions.createEl('a', {
+            cls: 'op-dash-community-link is-secondary',
+            text: t.healthCommunityGroupLink,
+            attr: {
+              href: ORRERY_GROUP_URL,
+              target: '_blank',
+              rel: 'noopener noreferrer'
+            }
+          });
+        } else {
+          commActions.createEl('a', {
+            cls: 'op-dash-community-link',
+            text: t.healthCommunityGroupLink,
+            attr: {
+              href: ORRERY_GROUP_URL,
+              target: '_blank',
+              rel: 'noopener noreferrer'
+            }
+          });
+        }
+      }
     } else {
       const w = data.writing;
       const hmEntries = this.heatmapMode === 'notes' ? data.heatmap : data.heatmapWords;
@@ -3184,19 +3239,30 @@ class SmokedPrismSettingTab extends PluginSettingTab {
     const rawTheme = this.plugin._getObsidianThemeName();
     const themeLabel = rawTheme || s.defaultThemeLabel;
     const active = Boolean(this.plugin._uiActive);
+    const kind = resolveOpticalUiStatusKind({ uiActive: active, uiMode: mode, themeName: rawTheme });
 
-    if (mode === 'dashboard-only') {
+    if (this._statusDotEl) {
+      this._statusDotEl.classList.remove('is-muted', 'is-warn');
+    }
+
+    if (kind === 'dashboard-only') {
       this._statusTitleEl.setText(s.statusTitleDashOnly);
       if (this._statusSubEl) this._statusSubEl.setText(s.statusSubDashOnly);
       if (this._statusDotEl) this._statusDotEl.classList.add('is-muted');
-    } else if (!active) {
+    } else if (kind === 'yielding') {
       this._statusTitleEl.setText(s.statusTitleYield);
       if (this._statusSubEl) this._statusSubEl.setText(s.statusSubYield(themeLabel));
       if (this._statusDotEl) this._statusDotEl.classList.add('is-muted');
+    } else if (kind === 'forced-third-party') {
+      this._statusTitleEl.setText(s.statusTitleForcedThirdParty);
+      if (this._statusSubEl) this._statusSubEl.setText(s.statusSubForcedThirdParty(themeLabel));
+      if (this._statusDotEl) this._statusDotEl.classList.add('is-warn');
+    } else if (kind === 'active-always') {
+      this._statusTitleEl.setText(s.statusTitleAlways);
+      if (this._statusSubEl) this._statusSubEl.setText(s.statusSubAlways(themeLabel));
     } else {
       this._statusTitleEl.setText(s.statusTitleActive);
       if (this._statusSubEl) this._statusSubEl.setText(s.statusSubActive(themeLabel));
-      if (this._statusDotEl) this._statusDotEl.classList.remove('is-muted');
     }
   }
 
@@ -3492,15 +3558,34 @@ class SmokedPrismSettingTab extends PluginSettingTab {
 
   _renderFooter(root, s, ps) {
     const pureStandalone = Boolean(ps.pureStandaloneMode);
+    const lang = opDetectLang(ps.language);
     const footer = root.createDiv({ cls: 'op-set-footer' });
     footer.createSpan({ text: pureStandalone ? s.footerLeftStandalone : s.footerLeft });
-    if (!pureStandalone) {
-      const linkEl = footer.createEl('a', {
+    if (shouldShowCommunityLinks(pureStandalone)) {
+      const links = footer.createDiv({ cls: 'op-set-footer-links' });
+      if (lang === 'en' && s.footerIssuesLink) {
+        const issuesEl = links.createEl('a', {
+          text: s.footerIssuesLink,
+          href: GITHUB_ISSUES_URL
+        });
+        issuesEl.setAttr('target', '_blank');
+        issuesEl.setAttr('rel', 'noopener noreferrer');
+        links.createSpan({ cls: 'op-set-footer-sep', text: '·', attr: { 'aria-hidden': 'true' } });
+      }
+      const groupEl = links.createEl('a', {
+        text: s.footerGroupLink,
+        href: ORRERY_GROUP_URL
+      });
+      groupEl.setAttr('target', '_blank');
+      groupEl.setAttr('rel', 'noopener noreferrer');
+      if (s.footerGroupTitle) groupEl.setAttr('title', s.footerGroupTitle);
+      links.createSpan({ cls: 'op-set-footer-sep', text: '·', attr: { 'aria-hidden': 'true' } });
+      const linkEl = links.createEl('a', {
         text: s.footerLink,
         href: ORRERY_URL
       });
       linkEl.setAttr('target', '_blank');
-      linkEl.setAttr('rel', 'noopener');
+      linkEl.setAttr('rel', 'noopener noreferrer');
     }
   }
 
@@ -4008,14 +4093,22 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       name: 'Toggle optical UI',
       callback: async () => {
         const s = SETTINGS_COPY[opDetectLang(this.pluginSettings.language)];
-        if (this._uiActive) {
-          this.pluginSettings.uiMode = 'dashboard-only';
-          await this.saveSettings();
+        const theme = this._getObsidianThemeName();
+        const themeLabel = theme || s.defaultThemeLabel;
+        const resolution = resolveToggleOpticalUiAction({
+          uiActive: this._uiActive,
+          uiMode: this.pluginSettings.uiMode,
+          themeName: theme
+        });
+        this.pluginSettings.uiMode = resolution.nextUiMode;
+        await this.saveSettings();
+        if (resolution.noticeKind === 'off') {
           new Notice(s.toggleNoticeOff);
+        } else if (resolution.noticeKind === 'yield-restored') {
+          new Notice(s.toggleNoticeYieldRestored(themeLabel));
+        } else if (resolution.noticeKind === 'third-party-guard') {
+          new Notice(s.toggleNoticeThirdPartyGuard(themeLabel));
         } else {
-          const theme = this._getObsidianThemeName();
-          this.pluginSettings.uiMode = (!theme || /orrery/i.test(theme)) ? 'auto' : 'always';
-          await this.saveSettings();
           new Notice(s.toggleNoticeOn);
         }
         if (this._settingTab) this._settingTab.updateUiStatus();
@@ -4089,7 +4182,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
       if (!this.pluginSettings.enableRimLight || this.pluginSettings.reducedMotion) return;
       const raw = evt.target && evt.target.closest ? evt.target : null;
       if (!raw) return;
-      const selector = this._uiActive ? RIM_SELECTORS : DASHBOARD_RIM_SELECTOR;
+      const selector = getRimSelectorForTheme(this._uiActive, this._getObsidianThemeName());
       const el = raw.closest(selector);
       if (!el || !el.isConnected) return;
       const rect = el.getBoundingClientRect();
@@ -4270,7 +4363,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
 
     this.registerEvent(
       this.app.workspace.on('window-open', (winObj, windowEl) => {
-        const doc = (windowEl && windowEl.ownerDocument) || (winObj && winObj.doc) || activeDocument;
+        const doc = (windowEl && windowEl.document) || (windowEl && windowEl.ownerDocument) || (winObj && winObj.doc) || activeDocument;
         const win = (doc && doc.defaultView) || (winObj && winObj.win) || activeWindow;
         if (doc) this._windowDocs.add(doc);
         if (win) this._bindWindowEvents(win);
@@ -4281,7 +4374,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
 
     this.registerEvent(
       this.app.workspace.on('window-close', (winObj, windowEl) => {
-        const doc = (windowEl && windowEl.ownerDocument) || (winObj && winObj.doc);
+        const doc = (windowEl && windowEl.document) || (windowEl && windowEl.ownerDocument) || (winObj && winObj.doc);
         if (doc) this._windowDocs.delete(doc);
       })
     );
@@ -4592,10 +4685,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
 
   _shouldEnableOpticalUI() {
     const mode = (this.pluginSettings && this.pluginSettings.uiMode) || 'auto';
-    if (mode === 'dashboard-only') return false;
-    if (mode === 'always') return true;
-    const theme = this._getObsidianThemeName();
-    return !theme || /orrery/i.test(theme);
+    return shouldEnableOpticalUi(mode, this._getObsidianThemeName());
   }
 
   _removeCssHorizon() {
@@ -4613,11 +4703,36 @@ class SmokedPrismPlugin extends ObsidianPlugin {
   }
 
   _syncUiActiveState() {
+    const themeName = this._getObsidianThemeName();
+    const isThirdParty = isThirdPartyThemeName(themeName);
     const nextActive = this._shouldEnableOpticalUI();
     this._uiActive = nextActive;
     this._forEachDoc((doc) => {
-      if (doc.body) doc.body.classList.toggle('op-ui-active', nextActive);
+      if (doc.body) {
+        doc.body.classList.toggle('op-ui-active', nextActive);
+        doc.body.classList.toggle('op-third-party-theme', isThirdParty);
+      }
     });
+
+    if (isThirdParty) {
+      for (const el of Array.from(this._activeTargets)) {
+        if (!el.isConnected || el.matches('.callout')) {
+          if (el.isConnected) {
+            el.removeAttribute('data-op-prism-rim');
+            el.style.removeProperty('--op-px');
+            el.style.removeProperty('--op-py');
+          }
+          this._activeTargets.delete(el);
+        }
+      }
+      this._forEachDoc((doc) => {
+        for (const el of doc.querySelectorAll('.callout[data-op-prism-rim="1"]')) {
+          el.removeAttribute('data-op-prism-rim');
+          el.style.removeProperty('--op-px');
+          el.style.removeProperty('--op-py');
+        }
+      });
+    }
 
     if (!nextActive) {
       this._unmountCosmicHorizon();
@@ -5122,7 +5237,7 @@ class SmokedPrismPlugin extends ObsidianPlugin {
     const y = this._lastY;
     const nextActive = new Set();
 
-    const selector = this._uiActive ? RIM_SELECTORS : DASHBOARD_RIM_SELECTOR;
+    const selector = getRimSelectorForTheme(this._uiActive, this._getObsidianThemeName());
     const candidates = activeDocument.querySelectorAll(selector);
     for (let i = 0; i < candidates.length; i++) {
       const el = candidates[i];

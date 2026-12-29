@@ -15,7 +15,7 @@
 
 I fell in love with a 4,500+ star skin called *Obsidian Prism* ([`RMvdesi/obsidian-prism`](https://github.com/RMvdesi/obsidian-prism)) and rushed back to Obsidian to install it. Turns out "Obsidian" meant the volcanic rock, not Obsidian the note app.
 
-So I built one for Obsidian myself, tuned it for 11 PM writing without glaring at your eyes, and tucked in the quiet local tools our team at **Orrery Desktop** missed most inside a Markdown vault — a calm desk when you open a new tab, a 5-second momentum check, and a star map of how your notes connect. Use all of it, or keep just the glass.
+So I built one for Obsidian myself as an independently maintained open-source co-built plugin for the **Orrery** ecosystem, tuned for 11 PM writing without glaring at your eyes, and brought in the quiet local tools I use most inside a Markdown vault — a calm desk when you open a new tab, a 5-second momentum check, and a star map of how your notes connect. Use all of it, or keep just the glass.
 
 ---
 
@@ -122,27 +122,39 @@ Works on **Windows, macOS, Linux, iOS, and Android** (`Obsidian 1.8.7+`).
 
 ---
 
+## Feedback & Community
+
+- **Bug reports & feature requests (English & Chinese)**: Open an issue on [**GitHub Issues**](https://github.com/air-yan/orrery-smoked-prism/issues) with your Obsidian version, plugin version, active theme, and a screenshot if applicable.
+- **Chinese WeChat community group (`Orrery × Obsidian 知识库交流群`)**: For Chinese-speaking Obsidian users, plugin discussions, vault tidy-up checklists, and early companion-plugin beta sharing are hosted in the partner **Orrery** team's official WeChat group (moderated daily by **CC**; English-speaking users should use GitHub Issues above). Open [**www.orrery-ai.com/group**](https://www.orrery-ai.com/group) or scan below:
+
+  <a href="https://www.orrery-ai.com/group"><img src="https://www.orrery-ai.com/group-qr.png" alt="Orrery × Obsidian Chinese WeChat Community Group QR Code" width="180" /></a>
+
+  *Chinese-speaking WeChat group hosted by CC (partner operating entity may appear on the WeChat verification screen — safe to join).*
+
+---
+
 ## Built for Real-World Setups
 
 - **Scoped button styles**: Button styling targets native Obsidian settings, modals, and plugin lists only, leaving **Excalidraw** swatches/toolbars, **Calendar** grids, and third-party icon buttons completely untouched.
+- **Third-party theme safety**: Defaults to **Auto yield** so community themes like Baseline stay completely untouched. Even if you explicitly switch to **Always on**, Smoked Prism keeps popout Settings window controls (`- □ ×`) unblocked and yields custom callout geometry on third-party themes.
 - **Native plugin harmony**: Includes tailored visual integration for **Notebook Navigator**, **Vertical Tabs**, **Quiet Outline**, **Dataview** tables, and **Task Progress Bar**.
 - **Built-in bold & italic colors**: Matches body text by default (`None`), with native Obsidian dropdown presets and color pickers built in, so no Style Settings plugin is required.
 - **Find any switch from Obsidian's Settings search**: Type `aurora`, `new tab`, `orbit`, or `standalone` straight into Obsidian's global Settings search bar (`Obsidian 1.13+`) to jump right to that toggle, with clean popout settings windows and crisp light-mode notices on `Obsidian 1.16+` (compatible back to `Obsidian 1.8.7+`).
 
 ---
 
-## Open Source from the Orrery Team
+## Independent Open Source & Orrery Ecosystem
 
-**Orrery Smoked Prism** is built and open-sourced for the Obsidian community by the team behind [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) (a local-first AI Second Brain workbench). Inside Obsidian, Smoked Prism stays **100% free, offline-first, and open source under `GPL-3.0`** with zero account walls, zero telemetry, and zero network requests.
+**Orrery Smoked Prism** is an independently maintained, open-source co-built plugin created for the Obsidian community and the [**Orrery**](https://www.orrery-ai.com/?ref=smoked-prism) ecosystem (a local-first Markdown AI desktop workbench built by friends at the Orrery team). Inside Obsidian, Smoked Prism stays **100% free, offline-first, and open source under `GPL-3.0`** with zero account walls, zero telemetry, and zero runtime network requests.
 
-- Want a completely silent setup? Turn on **Pure standalone mode** in **Settings → Orrery Smoked Prism** to hide every static link to Orrery Desktop across the dashboard, example galaxy, and settings footer.
-- Curious about full local AI inbox triage, cross-note distillation, and 3D Astrolabe exploration on the same local Markdown folder? Visit **[www.orrery-ai.com](https://www.orrery-ai.com/?ref=smoked-prism)**.
+- Want a completely silent setup? Turn on **Pure standalone mode** in **Settings → Orrery Smoked Prism** to hide every static link to Orrery Desktop and the community group across the dashboard, example galaxy, and settings footer.
+- Curious about local-first Markdown AI tools on the same local folder, or looking for the Chinese community group? Visit **[www.orrery-ai.com](https://www.orrery-ai.com/?ref=smoked-prism)** or **[www.orrery-ai.com/group](https://www.orrery-ai.com/group)**.
 
 ---
 
 ## Privacy, Disclosures & Credits
 
 - **100% local & offline**: All analytics, charts, star maps, redacted postcards, health checkup receipts, and optical effects run strictly inside Obsidian using native Vault and MetadataCache APIs.
-- **Zero telemetry, zero network requests, verifiable builds**: No tracking, no analytics beacons, no login, and no paywall. Every release is built cleanly from public source in CI against Obsidian's official plugin and browser-compatibility rules, with verifiable build provenance attached to each download.
-- **Transparent static links & optional watermark**: Static informational links to [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) carry no vault metrics or identifiers, appear only inside this plugin's Dashboard, example galaxy, and Settings views, and can be hidden in one click via **Pure standalone mode**. Postcard and health receipt exports include an optional subtle mark that disappears completely when unchecked.
+- **Zero telemetry, zero runtime network requests, verifiable builds**: No tracking, no analytics beacons, no login, no update popups, no bundled or remote QR images inside the plugin runtime, and no paywall. Every release is built cleanly from public source in CI against Obsidian's official plugin and browser-compatibility rules, with verifiable build provenance attached to each download.
+- **Transparent static links & optional watermark**: Static informational links to [**Orrery Desktop**](https://www.orrery-ai.com/?ref=smoked-prism) and the community group page ([**`https://www.orrery-ai.com/group`**](https://www.orrery-ai.com/group), appearing only in the Settings footer and below the Dashboard Health tab) are plain browser links carrying no vault metrics or identifiers, make zero background requests, and can be hidden in one click via **Pure standalone mode**. Postcard and health receipt exports include an optional subtle mark that disappears completely when unchecked.
 - **Tribute & license**: Visual styling is inspired by [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) and its upstream [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style) (both Antigravity desktop UI themes, not Obsidian plugins). Licensed under **GNU GPL v3.0**; see [`LICENSE`](./LICENSE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
