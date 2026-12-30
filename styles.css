@@ -3206,14 +3206,24 @@ body.op-motion-reduced .op-comm-card .op-comm-qr-wrap button.op-comm-qr-btn:acti
 }
 
 body.is-mobile .op-comm-card .op-comm-actions button.op-comm-zoom-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 8px 4px;
 }
 
-body.is-mobile .op-comm-modal-link {
+body.is-mobile .op-comm-card .op-comm-qr-wrap button.op-comm-qr-btn {
+  min-width: 44px;
   min-height: 44px;
+}
+
+body.is-mobile .op-comm-modal-link {
   display: inline-flex;
   align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
 }
 
 /* Footer Attribution */
@@ -3286,8 +3296,19 @@ body.is-mobile .op-comm-modal-link {
 }
 
 body.is-mobile .op-dash-footer .op-dash-footer-links button.op-dash-footer-btn {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 8px 4px;
+}
+
+body.is-mobile .op-dash-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
 }
 
 /* Floating Tooltip on SVG Hover */
@@ -4381,6 +4402,14 @@ body.is-mobile .op-set-root button.op-swatch-pill,
 body.is-mobile .op-set-root button.op-seg-btn,
 body.is-mobile .op-set-fold-summary {
   min-height: 44px;
+}
+
+body.is-mobile .op-set-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
 }
 
 body .op-is-hidden,

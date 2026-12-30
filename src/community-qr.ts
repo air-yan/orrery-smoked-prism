@@ -246,7 +246,7 @@ export function renderCommunityFriendCard(
     attr: {
       type: 'button',
       'aria-label': copy.zoomAriaLabel,
-      title: copy.zoomAriaLabel
+      'data-tooltip-position': 'top'
     }
   });
   qrBtn.createEl('img', {

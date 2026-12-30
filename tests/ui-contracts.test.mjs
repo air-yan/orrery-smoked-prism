@@ -317,6 +317,12 @@ describe('bilingual community entry, offline QR, and standalone mode contracts',
     assert.equal(img.attrs.src, qrMod.ORRERY_GROUP_QR_DATA_URI);
     assert.equal(Number(img.attrs.width) >= 56 && Number(img.attrs.width) <= 60, true);
     assert.equal(Number(img.attrs.height) >= 56 && Number(img.attrs.height) <= 60, true);
+    const qrBtn = nodes.find((n) => n.tag === 'button' && n.classes.has('op-comm-qr-btn'));
+    assert.ok(qrBtn, 'QR thumbnail button must exist');
+    assert.equal(qrBtn.attrs.type, 'button');
+    assert.equal(qrBtn.attrs['aria-label'], qrMod.COMMUNITY_QR_COPY.zh.zoomAriaLabel);
+    assert.equal(qrBtn.attrs['data-tooltip-position'], 'top');
+    assert.equal('title' in qrBtn.attrs, false, 'Avoid native title attr alongside aria-label to prevent double tooltips');
     assert.ok(nodes.some((n) => n.text === '友情链接 · Orrery × Obsidian 交流群'));
     assert.ok(nodes.some((n) => n.text === '点右侧二维码放大 ↘'));
   });
@@ -602,7 +608,8 @@ describe('CSS contrast, popout modal chrome, callout guard, and runtime safety i
       /\bWebSocket\b/,
       /\binnerHTML\b/,
       /\bouterHTML\b/,
-      /\binsertAdjacentHTML\b/
+      /\binsertAdjacentHTML\b/,
+      /\(\?<[=!]/
     ];
     for (const file of collect(path.join(ROOT, 'src'))) {
       const content = fs.readFileSync(file, 'utf8');
@@ -631,6 +638,16 @@ describe('CSS contrast, popout modal chrome, callout guard, and runtime safety i
     assert.match(cleanCss, /\.op-comm-modal-plate\s*\{[\s\S]*?background-color:\s*#FFFFFF;/i);
     assert.match(cleanCss, /\.modal\.op-community-qr-modal\s*\{[\s\S]*?max-width:\s*436px;/);
     assert.match(cleanCss, /\.op-dash-footer\s+\.op-dash-footer-links\s+button\.op-dash-footer-btn\s*\{/);
+    for (const mobilePattern of [
+      /body\.is-mobile\s+\.op-comm-card\s+\.op-comm-actions\s+button\.op-comm-zoom-link\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;/,
+      /body\.is-mobile\s+\.op-comm-card\s+\.op-comm-qr-wrap\s+button\.op-comm-qr-btn\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;/,
+      /body\.is-mobile\s+\.op-comm-modal-link\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;/,
+      /body\.is-mobile\s+\.op-dash-footer\s+\.op-dash-footer-links\s+button\.op-dash-footer-btn\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;/,
+      /body\.is-mobile\s+\.op-dash-footer\s+a\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;/,
+      /body\.is-mobile\s+\.op-set-footer\s+a\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;/
+    ]) {
+      assert.match(cleanCss, mobilePattern, `Expected >=44x44 mobile touch target rule matching ${mobilePattern}`);
+    }
     assert.equal(/:has\s*\(/i.test(cleanCss), false, 'styles.css must not use :has()');
   });
 });
