@@ -125,9 +125,9 @@
 ## 交流与反馈
 
 - **遇到问题或提建议**：欢迎到 [**GitHub Issues**](https://github.com/air-yan/orrery-smoked-prism/issues) 提交，附上 Obsidian 版本、插件版本、当前主题与截图，排查定位最快。
-- **友情链接 · Orrery × Obsidian 交流群**：想交流 Obsidian 知识库整理、反馈插件问题，或关注 Orrery App 内测进展，可以点开 [**www.orrery-ai.com/group**](https://www.orrery-ai.com/group) 或扫码加入：
+- **友情链接 · Orrery × Obsidian 交流群**：想交流 Obsidian 知识库整理、反馈插件问题，或关注 Orrery App 内测进展，手机微信扫码即可直接加入：
 
-  <a href="https://www.orrery-ai.com/group"><img src="https://www.orrery-ai.com/group-qr.png" alt="Orrery × Obsidian 交流群二维码" width="180" /></a>
+  <img src="./assets/orrery-group-qr.png" alt="Orrery × Obsidian 交流群二维码" width="180" />
 
   *手机微信扫码直接进群，无需先加好友。*
 
@@ -148,13 +148,13 @@
 **Orrery Smoked Prism** 是一款独立开源插件，始终保持 **100% 免费、纯本地离线、基于 `GPL-3.0` 开源**，无账号登录、无付费墙、无任何运行时联网请求。
 
 - 偏好完全静默的纯本地环境？可在 **设置 → Orrery Smoked Prism** 开启 **纯净单机模式**，一键隐藏看板、示例星海与设置页脚中的全部外部友情链接。
-- **友情链接 · [Orrery App](https://www.orrery-ai.com/?ref=smoked-prism)**：一款面向本地 Markdown 文件夹的 AI 桌面端应用；Orrery × Obsidian 交流群入口见 **[www.orrery-ai.com/group](https://www.orrery-ai.com/group)**。
+- **友情链接 · [Orrery App](https://www.orrery-ai.com/?ref=smoked-prism)**：一款面向本地 Markdown 文件夹的 AI 桌面端应用；中文用户也可扫描上方 [交流与反馈](#交流与反馈) 中的二维码加入 Orrery × Obsidian 微信交流群。
 
 ---
 
 ## 隐私、透明披露与致谢
 
 - **100% 纯本地离线运行**：所有统计、图表、知识星盘、脱敏明信片、体检处方单与光学效果完全依托 Obsidian 本地 Vault 与 MetadataCache 接口完成。
-- **零遥测、零运行时联网、公开源码自动构建**：不含任何统计埋点、账号登录、启动/更新弹窗或付费墙，零远程图片拉取。插件仅在本地包内离线嵌入 **1 张静态微信群二维码图片**，用于可选的友情链接卡片与点击放大弹窗（零网络请求；开启 **纯净单机模式** 后完全隐藏）。每次发版均在 CI 中由公开源码自动构建，通过 Obsidian 官方插件规范与浏览器兼容性检查，并附带可公开核验的构建溯源记录。
-- **透明友情链接与可控水印**：仅在设置页脚与看板「健康度」页底部出现的可选友情链接卡片（含离线二维码放大弹窗），以及指向 [**Orrery App**](https://www.orrery-ai.com/?ref=smoked-prism) 与 [**`https://www.orrery-ai.com/group`**](https://www.orrery-ai.com/group) 的浏览器链接，均不携带任何知识库指标或标识、零后台网络请求，并支持通过「纯净单机模式」一键完全隐藏；明信片与体检处方单导出水印默认极淡，取消勾选后导出图完全不含品牌字样。
+- **零遥测、零运行时联网、公开源码自动构建**：不含任何统计埋点、账号登录、启动/更新弹窗或付费墙，零远程图片拉取。插件仅在本地包内离线嵌入 **1 张静态微信群二维码图片**，用于中文界面下的可选交流群入口与点击放大弹窗（零网络请求；英文界面不展示任何微信二维码或微信入口，开启 **纯净单机模式** 后 100% 隐藏）。每次发版均在 CI 中由公开源码自动构建，通过 Obsidian 官方插件规范与浏览器兼容性检查，并附带可公开核验的构建溯源记录。
+- **透明友情链接与可控水印**：中文界面下仅在设置页脚提供可选友情链接卡片、在看板页脚提供轻量的「微信交流群」点击入口（均打开离线二维码放大弹窗）；英文界面不展示任何微信二维码或微信入口，仅保留指向 [**GitHub Issues**](https://github.com/air-yan/orrery-smoked-prism/issues) 与 [**Orrery App**](https://www.orrery-ai.com/?ref=smoked-prism) 的普通浏览器链接。所有链接均不携带任何知识库指标或标识、零后台网络请求，并支持通过「纯净单机模式」一键 100% 隐藏；明信片与体检处方单导出水印默认极淡，取消勾选后导出图完全不含品牌字样。
 - **致敬与开源协议**：视觉灵感源自 [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) 及其上游 [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style)（均为 Antigravity 桌面端主题，非 Obsidian 插件）。本项目采用 **GNU GPL v3.0** 协议开源，完整声明见 [`LICENSE`](./LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)。

@@ -46,9 +46,11 @@ module.exports = (function () {
     resolveToggleOpticalUiAction,
     resolveOpticalUiStatusKind,
     shouldShowCommunityLinks,
+    shouldShowWeChatCommunity,
     getRimSelectorForTheme
   } = require('./ui-contracts');
   const {
+    OrreryCommunityQrModal,
     renderCommunityFriendCard
   } = require('./community-qr');
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -2118,6 +2120,7 @@ const DASH_COPY = {
     timelineEmpty: '当前筛选下暂无笔记记录',
     footerLeft: 'Orrery Smoked Prism · 100% 免费纯本地离线',
     footerLeftStandalone: 'Orrery Smoked Prism · 纯本地离线运行 · 零遥测零联网',
+    footerWeChatGroup: '微信交流群',
     months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
   },
   en: {
@@ -2203,6 +2206,7 @@ const DASH_COPY = {
     timelineEmpty: 'No notes match the current filter.',
     footerLeft: 'Orrery Smoked Prism · 100% free & local',
     footerLeftStandalone: 'Orrery Smoked Prism · 100% local & offline · Zero telemetry',
+    footerIssuesLink: 'GitHub issues ↗',
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   }
 };
@@ -2318,7 +2322,8 @@ const SETTINGS_COPY = {
     cosmosGroupTitle: '知识星盘与轨道',
     footerLeft: '100% 免费纯本地离线运行',
     footerLeftStandalone: '100% 免费纯本地离线运行 · 零遥测零联网',
-    footerLink: 'Orrery Desktop ↗'
+    footerIssuesLink: 'GitHub Issues ↗',
+    footerLink: 'Orrery App ↗'
   },
   en: {
     langName: 'Interface language',
@@ -2426,12 +2431,12 @@ const SETTINGS_COPY = {
     webglName: 'Experimental WebGL2 shader',
     webglDesc: 'Hardware WebGL2 aurora with automatic CSS fallback.',
     pureStandaloneName: 'Pure standalone mode',
-    pureStandaloneDesc: 'Hide all external friend links (Orrery × Obsidian group and Orrery website) across the dashboard, example galaxy, and settings footer.',
+    pureStandaloneDesc: 'Hide all external links (GitHub issues and Orrery website) across the dashboard, example galaxy, and settings footer.',
     cosmosGroupTitle: 'Knowledge Astrolabe & orbits',
     footerLeft: '100% free & local',
     footerLeftStandalone: '100% free, local & offline · Zero telemetry',
     footerIssuesLink: 'GitHub issues ↗',
-    footerLink: 'Orrery Desktop ↗'
+    footerLink: 'Orrery App ↗'
   }
 };
 
@@ -2898,14 +2903,6 @@ class OrreryDashboardView extends ItemView {
       } else {
         orphanCard.createDiv({ cls: 'op-dash-empty-msg', text: t.orphanEmpty });
       }
-
-      if (shouldShowCommunityLinks(pureStandalone)) {
-        renderCommunityFriendCard(shell, {
-          app: this.app,
-          lang,
-          variant: 'dashboard'
-        });
-      }
     } else {
       const w = data.writing;
       const hmEntries = this.heatmapMode === 'notes' ? data.heatmap : data.heatmapWords;
@@ -2964,10 +2961,27 @@ class OrreryDashboardView extends ItemView {
 
     const footer = shell.createEl('footer', { cls: 'op-dash-footer' });
     footer.createSpan({ text: pureStandalone ? t.footerLeftStandalone : t.footerLeft });
-    if (!pureStandalone) {
-      footer.createEl('a', {
+    if (shouldShowCommunityLinks(pureStandalone)) {
+      const footerLinks = footer.createDiv({ cls: 'op-dash-footer-links' });
+      if (shouldShowWeChatCommunity(pureStandalone, lang)) {
+        const groupBtn = footerLinks.createEl('button', {
+          cls: 'op-dash-footer-btn',
+          text: t.footerWeChatGroup,
+          attr: { type: 'button' }
+        });
+        groupBtn.addEventListener('click', () => {
+          new OrreryCommunityQrModal(this.app, 'zh').open();
+        });
+      } else {
+        footerLinks.createEl('a', {
+          text: t.footerIssuesLink,
+          attr: { href: GITHUB_ISSUES_URL, target: '_blank', rel: 'noopener noreferrer' }
+        });
+      }
+      footerLinks.createSpan({ cls: 'op-dash-footer-sep', text: '·', attr: { 'aria-hidden': 'true' } });
+      footerLinks.createEl('a', {
         text: 'www.orrery-ai.com ↗',
-        attr: { href: ORRERY_URL, target: '_blank', rel: 'noopener' }
+        attr: { href: ORRERY_URL, target: '_blank', rel: 'noopener noreferrer' }
       });
     }
 
@@ -3513,26 +3527,23 @@ class SmokedPrismSettingTab extends PluginSettingTab {
     const pureStandalone = Boolean(ps.pureStandaloneMode);
     const lang = opDetectLang(ps.language);
     const stack = root.createDiv({ cls: 'op-set-footer-stack' });
-    if (shouldShowCommunityLinks(pureStandalone)) {
+    if (shouldShowWeChatCommunity(pureStandalone, lang)) {
       renderCommunityFriendCard(stack, {
         app: this.app,
-        lang,
-        variant: 'settings'
+        lang: 'zh'
       });
     }
     const footer = stack.createDiv({ cls: 'op-set-footer' });
     footer.createSpan({ text: pureStandalone ? s.footerLeftStandalone : s.footerLeft });
     if (shouldShowCommunityLinks(pureStandalone)) {
       const links = footer.createDiv({ cls: 'op-set-footer-links' });
-      if (lang === 'en' && s.footerIssuesLink) {
-        const issuesEl = links.createEl('a', {
-          text: s.footerIssuesLink,
-          href: GITHUB_ISSUES_URL
-        });
-        issuesEl.setAttr('target', '_blank');
-        issuesEl.setAttr('rel', 'noopener noreferrer');
-        links.createSpan({ cls: 'op-set-footer-sep', text: '·', attr: { 'aria-hidden': 'true' } });
-      }
+      const issuesEl = links.createEl('a', {
+        text: s.footerIssuesLink,
+        href: GITHUB_ISSUES_URL
+      });
+      issuesEl.setAttr('target', '_blank');
+      issuesEl.setAttr('rel', 'noopener noreferrer');
+      links.createSpan({ cls: 'op-set-footer-sep', text: '·', attr: { 'aria-hidden': 'true' } });
       const linkEl = links.createEl('a', {
         text: s.footerLink,
         href: ORRERY_URL

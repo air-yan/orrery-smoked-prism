@@ -41,7 +41,15 @@ before(async () => {
             namespace: 'obsidian-stub'
           }));
           build.onLoad({ filter: /.*/, namespace: 'obsidian-stub' }, () => ({
-            contents: 'export class Modal { constructor(app) { this.app = app; } open() {} close() {} setTitle() {} }',
+            contents: `export class Modal {
+              constructor(app) {
+                this.app = app;
+                this.opened = false;
+              }
+              open() { this.opened = true; this.onOpen?.(); }
+              close() { this.opened = false; this.onClose?.(); }
+              setTitle(t) { this.title = t; if (this.titleEl) this.titleEl.text = t; }
+            }`,
             loader: 'js'
           }));
         }
@@ -175,22 +183,101 @@ describe('third-party theme safety and Scheme A uiMode contracts (#6)', () => {
   });
 });
 
-describe('static community link and standalone mode contracts', () => {
-  it('uses a clean static group URL without tracking query parameters', () => {
-    const parsed = new URL(mod.ORRERY_GROUP_URL);
-    assert.equal(parsed.origin, 'https://www.orrery-ai.com');
-    assert.equal(parsed.pathname, '/group');
-    assert.equal(parsed.search, '');
-    assert.equal(parsed.hash, '');
-  });
+describe('bilingual community entry, offline QR, and standalone mode contracts', () => {
+  const createStubDom = () => {
+    const makeNode = (tag, opts = {}) => {
+      const attrs = { ...(opts.attr ?? {}) };
+      if (opts.href) attrs.href = opts.href;
+      const classes = new Set((opts.cls ?? '').split(/\s+/).filter(Boolean));
+      const listeners = {};
+      const node = {
+        tag,
+        text: opts.text ?? '',
+        attrs,
+        classes,
+        children: [],
+        listeners,
+        ownerDocument: null,
+        addClass(c) {
+          for (const part of String(c).split(/\s+/).filter(Boolean)) classes.add(part);
+        },
+        setAttribute(k, v) {
+          attrs[k] = String(v);
+        },
+        setAttr(k, v) {
+          attrs[k] = String(v);
+        },
+        empty() {
+          node.children.length = 0;
+        },
+        prepend(child) {
+          node.children.unshift(child);
+          return child;
+        },
+        appendChild(child) {
+          node.children.push(child);
+          return child;
+        },
+        createDiv(o) {
+          const child = makeNode('div', o);
+          child.ownerDocument = node.ownerDocument;
+          node.children.push(child);
+          return child;
+        },
+        createSpan(o) {
+          const child = makeNode('span', o);
+          child.ownerDocument = node.ownerDocument;
+          node.children.push(child);
+          return child;
+        },
+        createEl(t, o) {
+          const child = makeNode(t, o);
+          child.ownerDocument = node.ownerDocument;
+          node.children.push(child);
+          return child;
+        },
+        addEventListener(evt, fn) {
+          (listeners[evt] ??= []).push(fn);
+        }
+      };
+      return node;
+    };
+    const doc = {
+      createElementNS(ns, tag) {
+        const node = makeNode(tag);
+        node.ns = ns;
+        node.ownerDocument = doc;
+        return node;
+      }
+    };
+    const root = makeNode('div');
+    root.ownerDocument = doc;
+    return { doc, root, makeNode };
+  };
 
-  it('hides external community links when pureStandaloneMode is enabled', () => {
+  const flattenTree = (node) => {
+    const out = [node];
+    for (const child of node.children ?? []) {
+      out.push(...flattenTree(child));
+    }
+    return out;
+  };
+
+  it('hides external links in pure standalone mode and gates WeChat UI strictly to Chinese (zh)', () => {
     assert.equal(mod.shouldShowCommunityLinks(false), true);
     assert.equal(mod.shouldShowCommunityLinks(undefined), true);
     assert.equal(mod.shouldShowCommunityLinks(true), false);
+
+    assert.equal(mod.shouldShowWeChatCommunity(false, 'zh'), true);
+    assert.equal(mod.shouldShowWeChatCommunity(undefined, 'zh'), true);
+    assert.equal(mod.shouldShowWeChatCommunity(false, 'en'), false);
+    assert.equal(mod.shouldShowWeChatCommunity(undefined, 'en'), false);
+    assert.equal(mod.shouldShowWeChatCommunity(true, 'zh'), false);
+    assert.equal(mod.shouldShowWeChatCommunity(true, 'en'), false);
+    assert.equal('ORRERY_GROUP_URL' in mod, false, 'Undeployed ORRERY_GROUP_URL must not be exported');
   });
 
-  it('embeds the exact lossless offline PNG QR code as a local data URI with verified SHA-256 and 396x396 dimensions', () => {
+  it('embeds the exact lossless offline PNG QR code matching assets/orrery-group-qr.png SHA-256 and 396x396 dimensions', () => {
     const uri = qrMod.ORRERY_GROUP_QR_DATA_URI;
     assert.equal(typeof uri, 'string');
     assert.equal(uri.startsWith('data:image/png;base64,'), true);
@@ -202,39 +289,147 @@ describe('static community link and standalone mode contracts', () => {
     const digest = crypto.createHash('sha256').update(pngBytes).digest('hex');
     assert.equal(digest, '8a4ee15bf5acfba84a09c9c9af7b62adf20d39a2d28f5cd531d75a0990d8ef22');
     assert.equal(digest, qrMod.ORRERY_GROUP_QR_SHA256);
+
+    const assetPath = path.join(ROOT, 'assets', 'orrery-group-qr.png');
+    assert.equal(fs.existsSync(assetPath), true, 'assets/orrery-group-qr.png must exist for GitHub READMEs');
+    const assetBytes = fs.readFileSync(assetPath);
+    const assetDigest = crypto.createHash('sha256').update(assetBytes).digest('hex');
+    assert.equal(assetDigest, qrMod.ORRERY_GROUP_QR_SHA256);
+    assert.equal(assetBytes.length, pngBytes.length);
   });
 
-  it('gates both Scheme B friend-link entry points behind shouldShowCommunityLinks and uses clean Orrery × Obsidian group copy', () => {
-    const core = fs.readFileSync(path.join(ROOT, 'src', 'prism-core.js'), 'utf8');
-    const calls = core.match(/renderCommunityFriendCard\s*\(/g) ?? [];
-    assert.equal(calls.length, 2, 'Expected exactly 2 Scheme B entry points (Health tab + Settings footer)');
-    assert.match(core, /if\s*\(shouldShowCommunityLinks\(pureStandalone\)\)\s*\{\s*renderCommunityFriendCard\(shell/);
-    assert.match(core, /if\s*\(shouldShowCommunityLinks\(pureStandalone\)\)\s*\{\s*renderCommunityFriendCard\(stack/);
+  it('renders Scheme B Settings footer card ONLY for Chinese (zh) and suppresses all WeChat DOM in English (en)', () => {
+    const enDom = createStubDom();
+    const enCard = qrMod.renderCommunityFriendCard(enDom.root, { app: {}, lang: 'en' });
+    assert.equal(enCard, null);
+    assert.equal(enDom.root.children.length, 0);
 
-    assert.equal(qrMod.COMMUNITY_QR_COPY.zh.cardTitle, 'Orrery × Obsidian 交流群');
-    assert.equal(qrMod.COMMUNITY_QR_COPY.zh.compactTitle, '友情链接 · Orrery × Obsidian 交流群');
+    const zhDom = createStubDom();
+    const zhCard = qrMod.renderCommunityFriendCard(zhDom.root, { app: {}, lang: 'zh' });
+    assert.ok(zhCard);
+    assert.equal(zhCard.classes.has('op-comm-card'), true);
+    const nodes = flattenTree(zhCard);
+    const svg = nodes.find((n) => n.tag === 'svg');
+    assert.ok(svg, 'Scheme B card must include the official Orrery BrandMark SVG');
+    assert.equal(svg.attrs.viewBox, '0 0 256 256');
+    const img = nodes.find((n) => n.tag === 'img');
+    assert.ok(img, 'Scheme B card must include the offline QR thumbnail');
+    assert.equal(img.attrs.src, qrMod.ORRERY_GROUP_QR_DATA_URI);
+    assert.equal(Number(img.attrs.width) >= 56 && Number(img.attrs.width) <= 60, true);
+    assert.equal(Number(img.attrs.height) >= 56 && Number(img.attrs.height) <= 60, true);
+    assert.ok(nodes.some((n) => n.text === '友情链接 · Orrery × Obsidian 交流群'));
+    assert.ok(nodes.some((n) => n.text === '点右侧二维码放大 ↘'));
+  });
+
+  it('renders OrreryCommunityQrModal with offline QR plus GitHub Issues and Orrery website links (zero /group 404)', () => {
+    const { doc, makeNode } = createStubDom();
+    const modal = new qrMod.OrreryCommunityQrModal({}, 'zh');
+    modal.modalEl = makeNode('div');
+    modal.modalEl.ownerDocument = doc;
+    modal.titleEl = makeNode('div');
+    modal.titleEl.ownerDocument = doc;
+    modal.contentEl = makeNode('div');
+    modal.contentEl.ownerDocument = doc;
+
+    modal.open();
+
+    assert.equal(modal.modalEl.classes.has('op-community-qr-modal'), true);
+    assert.equal(modal.title, 'Orrery × Obsidian 交流群');
+    assert.equal(modal.titleEl.children[0].tag, 'svg');
+    assert.equal(modal.titleEl.children[0].attrs.viewBox, '0 0 256 256');
+
+    const contentNodes = flattenTree(modal.contentEl);
+    const img = contentNodes.find((n) => n.tag === 'img');
+    assert.ok(img);
+    assert.equal(img.attrs.src, qrMod.ORRERY_GROUP_QR_DATA_URI);
+    assert.equal(img.attrs.width, '220');
+
+    const anchors = contentNodes.filter((n) => n.tag === 'a');
+    assert.equal(anchors.length, 2);
+    assert.equal(anchors[0].attrs.href, mod.GITHUB_ISSUES_URL);
+    assert.equal(anchors[1].attrs.href, mod.ORRERY_URL);
+    for (const a of anchors) {
+      assert.equal(a.attrs.href.includes('/group'), false, 'Modal must not link to undeployed /group URL');
+      assert.equal(a.attrs.rel, 'noopener noreferrer');
+    }
+  });
+
+  it('removes Scheme B card from Dashboard Health tab, puts quiet bilingual links in Dashboard footer, and keeps card only in zh Settings footer', () => {
+    const core = fs.readFileSync(path.join(ROOT, 'src', 'prism-core.js'), 'utf8');
+    const cardCalls = core.match(/renderCommunityFriendCard\s*\(/g) ?? [];
+    assert.equal(cardCalls.length, 1, 'Scheme B QR card must be rendered ONLY in Settings footer');
+
+    const healthStart = core.indexOf("else if (this.activeTab === 'health')");
+    const writingStart = core.indexOf('const w = data.writing;', healthStart);
+    assert.ok(healthStart > 0 && writingStart > healthStart);
+    const healthSection = core.slice(healthStart, writingStart);
+    assert.equal(
+      healthSection.includes('renderCommunityFriendCard'),
+      false,
+      'Dashboard Health tab must NOT render the big QR card'
+    );
+
+    const dashFooterIdx = core.indexOf("cls: 'op-dash-footer'");
+    const bindEventsIdx = core.indexOf('this._bindEvents(root);', dashFooterIdx);
+    assert.ok(dashFooterIdx > 0 && bindEventsIdx > dashFooterIdx);
+    const dashFooterSection = core.slice(dashFooterIdx, bindEventsIdx);
+    assert.match(dashFooterSection, /if\s*\(shouldShowCommunityLinks\(pureStandalone\)\)/);
+    assert.match(dashFooterSection, /if\s*\(shouldShowWeChatCommunity\(pureStandalone,\s*lang\)\)/);
+    assert.match(dashFooterSection, /cls:\s*'op-dash-footer-btn'/);
+    assert.match(dashFooterSection, /new OrreryCommunityQrModal\(this\.app,\s*'zh'\)\.open\(\)/);
+    assert.match(dashFooterSection, /href:\s*GITHUB_ISSUES_URL/);
+    assert.match(dashFooterSection, /href:\s*ORRERY_URL/);
+
+    const settingsFooterIdx = core.indexOf('_renderFooter(root, s, ps)');
+    const settingsDefsIdx = core.indexOf('getSettingDefinitions()', settingsFooterIdx);
+    assert.ok(settingsFooterIdx > 0 && settingsDefsIdx > settingsFooterIdx);
+    const settingsFooterSection = core.slice(settingsFooterIdx, settingsDefsIdx);
+    assert.match(
+      settingsFooterSection,
+      /if\s*\(shouldShowWeChatCommunity\(pureStandalone,\s*lang\)\)\s*\{\s*renderCommunityFriendCard\(stack,\s*\{\s*app:\s*this\.app,\s*lang:\s*'zh'\s*\}\);/
+    );
+    assert.match(settingsFooterSection, /href:\s*GITHUB_ISSUES_URL/);
+    assert.match(settingsFooterSection, /href:\s*ORRERY_URL/);
+
+    assert.equal(qrMod.COMMUNITY_QR_COPY.zh.cardTitle, '友情链接 · Orrery × Obsidian 交流群');
     assert.equal(qrMod.COMMUNITY_QR_COPY.zh.modalTitle, 'Orrery × Obsidian 交流群');
     assert.equal(
       qrMod.COMMUNITY_QR_COPY.zh.modalHint,
       '手机微信扫码直接进 Orrery × Obsidian 交流群，无需先加好友。'
     );
-    assert.equal('modalSafeNote' in qrMod.COMMUNITY_QR_COPY.zh, false);
-    assert.equal('modalSafeNote' in qrMod.COMMUNITY_QR_COPY.en, false);
-
-    assert.equal(qrMod.COMMUNITY_QR_COPY.en.cardTitle, 'Orrery × Obsidian community group');
+    assert.equal(qrMod.COMMUNITY_QR_COPY.en.issuesLink, 'GitHub issues ↗');
+    assert.equal(qrMod.COMMUNITY_QR_COPY.en.websiteLink, 'Orrery website ↗');
     assert.equal(qrMod.COMMUNITY_QR_COPY.en.modalTitle, 'Orrery × Obsidian group (Chinese WeChat)');
-    assert.match(qrMod.COMMUNITY_QR_COPY.en.cardDesc, /GitHub issues/);
-    assert.match(qrMod.COMMUNITY_QR_COPY.en.modalHint, /GitHub issues/);
+  });
+
+  it('keeps runtime src/ and README*.md free of undeployed orrery-ai.com/group links and removed disclaimers', () => {
+    const collectSrc = (dir) => {
+      const out = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) out.push(...collectSrc(full));
+        else if (entry.isFile() && /\.(ts|js)$/.test(entry.name)) out.push(full);
+      }
+      return out;
+    };
 
     const readmeEn = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const readmeZh = fs.readFileSync(path.join(ROOT, 'README.zh-CN.md'), 'utf8');
-    const qrSrc = fs.readFileSync(path.join(ROOT, 'src', 'community-qr.ts'), 'utf8');
-    for (const [label, text] of [
-      ['src/community-qr.ts', qrSrc],
-      ['src/prism-core.js', core],
+    assert.equal(readmeEn.includes('./assets/orrery-group-qr.png'), true);
+    assert.equal(readmeZh.includes('./assets/orrery-group-qr.png'), true);
+
+    const targets = [
+      ...collectSrc(path.join(ROOT, 'src')).map((f) => [path.relative(ROOT, f), fs.readFileSync(f, 'utf8')]),
       ['README.md', readmeEn],
       ['README.zh-CN.md', readmeZh]
-    ]) {
+    ];
+
+    for (const [label, text] of targets) {
+      assert.equal(
+        /orrery-ai\.com\/group/i.test(text),
+        false,
+        `Undeployed orrery-ai.com/group link must not appear in ${label}`
+      );
       for (const banned of [/主理人/, /合作运营主体/, /partner operating/i, /Hosted daily/i, /hosted by CC/i, /moderated daily by/i]) {
         assert.equal(banned.test(text), false, `Removed disclaimer ${banned} must not appear in ${label}`);
       }
@@ -421,7 +616,7 @@ describe('CSS contrast, popout modal chrome, callout guard, and runtime safety i
     }
   });
 
-  it('styles Scheme B BrandMark + QR plates cleanly without dead orbit/safe rules, !important, or :has()', () => {
+  it('styles Scheme B BrandMark + QR plates and Dashboard footer cleanly without dead rules, !important, or :has()', () => {
     const cleanCss = css.replace(/\/\*[\s\S]*?\*\//g, '');
     assert.match(cleanCss, /\.op-comm-badge\s*\{[\s\S]*?color:\s*#ECEFF5;/i);
     assert.match(cleanCss, /body\.theme-light\s+\.op-comm-badge[\s\S]*?color:\s*#141821;/i);
@@ -429,9 +624,13 @@ describe('CSS contrast, popout modal chrome, callout guard, and runtime safety i
     assert.match(cleanCss, /body\.theme-light\s+\.op-comm-brand-node\s*\{[\s\S]*?fill:\s*#0EA5B7;[\s\S]*?stroke:\s*rgba\(14,\s*165,\s*183,\s*0\.25\);/i);
     assert.equal(cleanCss.includes('.op-comm-modal-safe'), false);
     assert.equal(cleanCss.includes('.op-comm-orbit-'), false);
+    assert.equal(cleanCss.includes('.op-comm-tag'), false);
+    assert.equal(cleanCss.includes('.op-dash-community-link'), false);
+    assert.equal(cleanCss.includes('.op-comm-card.is-compact'), false);
     assert.match(cleanCss, /\.op-comm-card\s+\.op-comm-qr-wrap\s+button\.op-comm-qr-btn\s*\{[\s\S]*?background-color:\s*#FFFFFF;/i);
     assert.match(cleanCss, /\.op-comm-modal-plate\s*\{[\s\S]*?background-color:\s*#FFFFFF;/i);
     assert.match(cleanCss, /\.modal\.op-community-qr-modal\s*\{[\s\S]*?max-width:\s*436px;/);
+    assert.match(cleanCss, /\.op-dash-footer\s+\.op-dash-footer-links\s+button\.op-dash-footer-btn\s*\{/);
     assert.equal(/:has\s*\(/i.test(cleanCss), false, 'styles.css must not use :has()');
   });
 });

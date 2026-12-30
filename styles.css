@@ -2927,14 +2927,14 @@ body.theme-light .op-dash-card {
   color: var(--op-fg-muted);
 }
 
-/* Scheme B Friend-Link Card (Health Tab Bottom & Compact Settings Footer) */
+/* Scheme B Friend-Link Card (Settings Footer, Chinese UI Only) */
 .op-comm-card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px 16px;
-  padding: 16px 18px;
-  border-radius: var(--op-r-lg, var(--radius-l));
+  gap: 12px 14px;
+  padding: 12px 14px;
+  border-radius: var(--op-r-md, var(--radius-m));
   border: 1px solid color-mix(in srgb, var(--op-prism-iris, #9B72CB) 28%, var(--op-border-2, var(--background-modifier-border)));
   background: linear-gradient(
     125deg,
@@ -2950,17 +2950,11 @@ body.theme-light .op-dash-card {
   border-color: color-mix(in srgb, var(--op-accent, var(--interactive-accent)) 42%, var(--op-border-2, var(--background-modifier-border)));
 }
 
-.op-comm-card.is-compact {
-  padding: 11px 14px;
-  gap: 10px 12px;
-  border-radius: var(--op-r-md, var(--radius-m));
-}
-
 .op-comm-badge {
-  width: 56px;
-  height: 56px;
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
-  border-radius: 14px;
+  border-radius: 11px;
   border: 1px solid color-mix(in srgb, var(--op-accent, var(--interactive-accent)) 22%, var(--op-border-2, var(--background-modifier-border)));
   background: linear-gradient(
     145deg,
@@ -2971,12 +2965,6 @@ body.theme-light .op-dash-card {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.op-comm-badge.is-compact {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
 }
 
 .op-comm-brand-svg {
@@ -3004,61 +2992,34 @@ body.theme-light .op-comm-brand-node {
 }
 
 .op-comm-copy {
-  flex: 1 1 210px;
+  flex: 1 1 180px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-}
-
-.op-comm-card.is-compact .op-comm-copy {
-  flex: 1 1 180px;
   gap: 2px;
-}
-
-.op-comm-tag {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--op-link, var(--text-accent));
 }
 
 .op-comm-title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.32;
   color: var(--op-fg, var(--text-normal));
 }
 
-.op-comm-card.is-compact .op-comm-title {
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .op-comm-desc {
   margin: 0;
-  font-size: 12.5px;
-  line-height: 1.48;
+  font-size: 11.5px;
+  line-height: 1.44;
   color: var(--op-fg-muted, var(--text-muted));
 }
 
-.op-comm-card.is-compact .op-comm-desc {
-  font-size: 11.5px;
-  line-height: 1.42;
-}
-
 .op-comm-actions {
-  margin-top: 4px;
+  margin-top: 2px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
-}
-
-.op-comm-card.is-compact .op-comm-actions {
-  margin-top: 2px;
 }
 
 .op-comm-card .op-comm-actions button.op-comm-zoom-link {
@@ -3071,16 +3032,12 @@ body.theme-light .op-comm-brand-node {
   border-radius: 4px;
   background-color: transparent;
   box-shadow: none;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 550;
   line-height: 1.35;
   color: var(--op-link, var(--text-accent));
   cursor: pointer;
   transition: color 140ms ease, opacity 140ms ease;
-}
-
-.op-comm-card.is-compact .op-comm-actions button.op-comm-zoom-link {
-  font-size: 11.5px;
 }
 
 .op-comm-card .op-comm-actions button.op-comm-zoom-link:hover {
@@ -3110,18 +3067,13 @@ body.theme-light .op-comm-brand-node {
   height: auto;
   min-height: 0;
   margin: 0;
-  padding: 6px;
-  border-radius: 10px;
+  padding: 5px;
+  border-radius: 9px;
   border: 1px solid rgba(15, 23, 42, 0.14);
   background-color: #FFFFFF;
   box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.42);
   cursor: pointer;
   transition: transform 150ms var(--op-ease-out), border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.op-comm-card .op-comm-qr-wrap button.op-comm-qr-btn.is-compact {
-  padding: 5px;
-  border-radius: 8px;
 }
 
 .op-comm-card .op-comm-qr-wrap button.op-comm-qr-btn:hover {
@@ -3147,41 +3099,9 @@ body.op-motion-reduced .op-comm-card .op-comm-qr-wrap button.op-comm-qr-btn:acti
 
 .op-comm-qr-img {
   display: block;
-  width: 74px;
-  height: 74px;
+  width: 58px;
+  height: 58px;
   border-radius: 3px;
-}
-
-.op-comm-qr-btn.is-compact .op-comm-qr-img {
-  width: 50px;
-  height: 50px;
-}
-
-.op-dash-community-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 550;
-  color: var(--op-fg, var(--text-normal));
-  text-decoration: none;
-  background-color: color-mix(in srgb, var(--op-accent, var(--interactive-accent)) 12%, var(--op-pill-bg, var(--background-secondary)));
-  border: 1px solid color-mix(in srgb, var(--op-accent, var(--interactive-accent)) 28%, var(--op-border-1, var(--background-modifier-border)));
-  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
-}
-
-.op-dash-community-link:hover {
-  color: var(--op-fg, var(--text-normal));
-  background-color: color-mix(in srgb, var(--op-accent, var(--interactive-accent)) 20%, var(--op-card, var(--background-primary)));
-  border-color: color-mix(in srgb, var(--op-accent, var(--interactive-accent)) 52%, var(--op-border-2, var(--background-modifier-border)));
-  text-decoration: none;
-}
-
-.op-dash-community-link:focus-visible {
-  outline: 2px solid var(--op-accent, var(--interactive-accent));
-  outline-offset: 2px;
 }
 
 /* Zoomed Community QR Modal (Scoped for Default & Third-Party Themes) */
@@ -3236,22 +3156,28 @@ body.op-motion-reduced .op-comm-card .op-comm-qr-wrap button.op-comm-qr-btn:acti
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px 14px;
+  gap: 6px 8px;
   margin-top: 2px;
 }
 
-.op-comm-modal-browser-link {
+.op-comm-modal-sep {
+  font-size: 12px;
+  color: var(--op-fg-faint, var(--text-faint));
+  opacity: 0.7;
+}
+
+.op-comm-modal-link {
   font-size: 12px;
   color: var(--op-fg-muted, var(--text-muted));
   text-decoration: none;
 }
 
-.op-comm-modal-browser-link:hover {
+.op-comm-modal-link:hover {
   color: var(--op-link, var(--text-accent));
   text-decoration: underline;
 }
 
-.op-comm-modal-browser-link:focus-visible {
+.op-comm-modal-link:focus-visible {
   outline: 2px solid var(--op-accent, var(--interactive-accent));
   outline-offset: 2px;
   border-radius: 3px;
@@ -3259,14 +3185,8 @@ body.op-motion-reduced .op-comm-card .op-comm-qr-wrap button.op-comm-qr-btn:acti
 
 @media (max-width: 480px) {
   .op-comm-card {
-    padding: 14px;
+    padding: 12px;
     align-items: flex-start;
-  }
-
-  .op-comm-badge {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
   }
 
   .op-comm-copy {
@@ -3285,17 +3205,12 @@ body.op-motion-reduced .op-comm-card .op-comm-qr-wrap button.op-comm-qr-btn:acti
   }
 }
 
-body.is-mobile .op-dash-community-link {
-  min-height: 44px;
-  padding: 8px 14px;
-}
-
 body.is-mobile .op-comm-card .op-comm-actions button.op-comm-zoom-link {
   min-height: 44px;
   padding: 8px 4px;
 }
 
-body.is-mobile .op-comm-modal-browser-link {
+body.is-mobile .op-comm-modal-link {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
@@ -3313,6 +3228,18 @@ body.is-mobile .op-comm-modal-browser-link {
   color: var(--op-fg-faint);
 }
 
+.op-dash-footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.op-dash-footer-sep {
+  color: var(--op-fg-faint);
+  opacity: 0.65;
+}
+
 .op-dash-footer a {
   color: var(--op-fg-muted);
   text-decoration: none;
@@ -3321,6 +3248,46 @@ body.is-mobile .op-comm-modal-browser-link {
 .op-dash-footer a:hover {
   color: var(--op-accent);
   text-decoration: underline;
+}
+
+.op-dash-footer a:focus-visible {
+  outline: 2px solid var(--op-accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.op-dash-footer .op-dash-footer-links button.op-dash-footer-btn {
+  appearance: none;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background-color: transparent;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: var(--op-fg-muted);
+  cursor: pointer;
+}
+
+.op-dash-footer .op-dash-footer-links button.op-dash-footer-btn:hover {
+  background-color: transparent;
+  color: var(--op-accent);
+  text-decoration: underline;
+}
+
+.op-dash-footer .op-dash-footer-links button.op-dash-footer-btn:focus-visible {
+  outline: 2px solid var(--op-accent);
+  outline-offset: 2px;
+}
+
+body.is-mobile .op-dash-footer .op-dash-footer-links button.op-dash-footer-btn {
+  min-height: 44px;
+  padding: 8px 4px;
 }
 
 /* Floating Tooltip on SVG Hover */

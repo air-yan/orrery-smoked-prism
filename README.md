@@ -125,9 +125,9 @@ Works on **Windows, macOS, Linux, iOS, and Android** (`Obsidian 1.8.7+`).
 ## Feedback & Community
 
 - **Bug reports & feature requests (English & Chinese)**: Open an issue on [**GitHub Issues**](https://github.com/air-yan/orrery-smoked-prism/issues) with your Obsidian version, plugin version, active theme, and a screenshot if applicable.
-- **Friend link — Orrery × Obsidian community group (Chinese WeChat)**: For Chinese-speaking users looking to discuss Obsidian workflows, plugin ideas, or Orrery App beta updates (English-speaking users should use GitHub Issues above). Open [**www.orrery-ai.com/group**](https://www.orrery-ai.com/group) or scan below:
+- **Friend link — Orrery × Obsidian community group (Chinese WeChat)**: For Chinese-speaking users looking to discuss Obsidian workflows, plugin ideas, or Orrery App beta updates (English-speaking users should use GitHub Issues above). Scan with WeChat to join directly:
 
-  <a href="https://www.orrery-ai.com/group"><img src="https://www.orrery-ai.com/group-qr.png" alt="Orrery × Obsidian Chinese WeChat Group QR Code" width="180" /></a>
+  <img src="./assets/orrery-group-qr.png" alt="Orrery × Obsidian Chinese WeChat Group QR Code" width="180" />
 
   *Chinese-speaking WeChat group. English-speaking users: please open a GitHub Issue above.*
 
@@ -147,14 +147,14 @@ Works on **Windows, macOS, Linux, iOS, and Android** (`Obsidian 1.8.7+`).
 
 **Orrery Smoked Prism** is an independent, **100% free, offline-first, `GPL-3.0` open-source** plugin with zero account walls, zero telemetry, and zero runtime network requests.
 
-- Prefer a completely silent setup? Turn on **Pure standalone mode** in **Settings → Orrery Smoked Prism** to hide every external friend link across the dashboard, example galaxy, and settings footer.
-- **Friend link — [Orrery App](https://www.orrery-ai.com/?ref=smoked-prism)**: a local-first Markdown AI desktop app built by friends. Join the Orrery × Obsidian Chinese WeChat group at **[www.orrery-ai.com/group](https://www.orrery-ai.com/group)**.
+- Prefer a completely silent setup? Turn on **Pure standalone mode** in **Settings → Orrery Smoked Prism** to hide every external link across the dashboard, example galaxy, and settings footer.
+- **Friend link — [Orrery App](https://www.orrery-ai.com/?ref=smoked-prism)**: a local-first Markdown AI desktop app built by friends. Chinese-speaking users can also scan the WeChat group QR code in [Feedback & Community](#feedback--community) above.
 
 ---
 
 ## Privacy, Disclosures & Credits
 
 - **100% local & offline**: All analytics, charts, star maps, redacted postcards, health checkup receipts, and optical effects run strictly inside Obsidian using native Vault and MetadataCache APIs.
-- **Zero telemetry, zero runtime network requests, verifiable builds**: No tracking, no analytics beacons, no login, no startup or update popups, no remote image loading, and no paywall. The plugin bundles **1 offline static QR image** inside `main.js` for the optional friend-link card (zero network requests; completely hidden when **Pure standalone mode** is enabled). Every release is built cleanly from public source in CI against Obsidian's official plugin and browser-compatibility rules, with verifiable build provenance attached to each download.
-- **Transparent friend links & optional watermark**: The optional friend-link card and zoomed QR modal for the Chinese Orrery × Obsidian WeChat group (appearing only in the Settings footer and below the Dashboard Health tab) plus plain browser links to [**Orrery App**](https://www.orrery-ai.com/?ref=smoked-prism) and [**`https://www.orrery-ai.com/group`**](https://www.orrery-ai.com/group) carry no vault metrics or identifiers, make zero background requests, and can be hidden completely in one click via **Pure standalone mode**. Postcard and health receipt exports include an optional subtle mark that disappears completely when unchecked.
+- **Zero telemetry, zero runtime network requests, verifiable builds**: No tracking, no analytics beacons, no login, no startup or update popups, no remote image loading, and no paywall. The plugin bundles **1 offline static QR image** inside `main.js` for the Chinese UI's optional WeChat group entry (zero network requests; never displayed in the English UI, and 100% hidden when **Pure standalone mode** is enabled). Every release is built cleanly from public source in CI against Obsidian's official plugin and browser-compatibility rules, with verifiable build provenance attached to each download.
+- **Transparent friend links & optional watermark**: In the Chinese UI, an optional friend-link card in the Settings footer and a quiet `微信交流群` button in the Dashboard footer open the offline zoomed QR modal; in the English UI, no WeChat QR or WeChat button is shown — only plain browser links to [**GitHub Issues**](https://github.com/air-yan/orrery-smoked-prism/issues) and [**Orrery App**](https://www.orrery-ai.com/?ref=smoked-prism). All links carry no vault metrics or identifiers, make zero background requests, and are 100% hidden in one click via **Pure standalone mode**. Postcard and health receipt exports include an optional subtle mark that disappears completely when unchecked.
 - **Tribute & license**: Visual styling is inspired by [**`RMvdesi/obsidian-prism`**](https://github.com/RMvdesi/obsidian-prism) and its upstream [**`0DNANCY/agy-claude-style`**](https://github.com/0DNANCY/agy-claude-style) (both Antigravity desktop UI themes, not Obsidian plugins). Licensed under **GNU GPL v3.0**; see [`LICENSE`](./LICENSE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).

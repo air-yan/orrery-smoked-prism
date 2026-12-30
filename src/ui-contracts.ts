@@ -1,5 +1,4 @@
 export const ORRERY_URL = 'https://www.orrery-ai.com/?ref=smoked-prism';
-export const ORRERY_GROUP_URL = 'https://www.orrery-ai.com/group';
 export const GITHUB_ISSUES_URL = 'https://github.com/air-yan/orrery-smoked-prism/issues';
 
 export const DASHBOARD_RIM_SELECTOR = '.op-dash-card,.op-stage-prism-card,.op-start-prism-card';
@@ -91,6 +90,13 @@ export function resolveOpticalUiStatusKind(state: {
 
 export function shouldShowCommunityLinks(pureStandaloneMode?: boolean): boolean {
   return !pureStandaloneMode;
+}
+
+export function shouldShowWeChatCommunity(
+  pureStandaloneMode?: boolean,
+  lang?: string | null
+): boolean {
+  return shouldShowCommunityLinks(pureStandaloneMode) && lang === 'zh';
 }
 
 export function getRimSelectorForTheme(
