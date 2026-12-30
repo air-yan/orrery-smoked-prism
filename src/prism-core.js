@@ -37,7 +37,6 @@ module.exports = (function () {
   } = require('./postcard/index');
   const {
     ORRERY_URL,
-    ORRERY_GROUP_URL,
     GITHUB_ISSUES_URL,
     DASHBOARD_RIM_SELECTOR,
     normalizeUiMode,
@@ -49,6 +48,9 @@ module.exports = (function () {
     shouldShowCommunityLinks,
     getRimSelectorForTheme
   } = require('./ui-contracts');
+  const {
+    renderCommunityFriendCard
+  } = require('./community-qr');
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   function svgEl(doc, tag, attrs, children) {
@@ -2114,8 +2116,6 @@ const DASH_COPY = {
     dow: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
     timelineTitle: '最近创作与更新（点击打开）',
     timelineEmpty: '当前筛选下暂无笔记记录',
-    healthCommunityDesc: '想交流知识库整理或反馈问题？欢迎前往友情链接交流：',
-    healthCommunityGroupLink: '友情链接 · Orrery App 内测群（浏览器查看群码）↗',
     footerLeft: 'Orrery Smoked Prism · 100% 免费纯本地离线',
     footerLeftStandalone: 'Orrery Smoked Prism · 纯本地离线运行 · 零遥测零联网',
     months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
@@ -2201,9 +2201,6 @@ const DASH_COPY = {
     dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     timelineTitle: 'Recent activity timeline (click to open)',
     timelineEmpty: 'No notes match the current filter.',
-    healthCommunityDesc: 'Questions, bug reports, or vault tidy-up ideas? Report issues on GitHub or visit the friend link for the Chinese Orrery App beta group.',
-    healthCommunityIssuesLink: 'GitHub issues ↗',
-    healthCommunityGroupLink: 'Friend link · Orrery App beta group (Chinese) ↗',
     footerLeft: 'Orrery Smoked Prism · 100% free & local',
     footerLeftStandalone: 'Orrery Smoked Prism · 100% local & offline · Zero telemetry',
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -2317,12 +2314,10 @@ const SETTINGS_COPY = {
     webglName: '实验性 WebGL2 着色器',
     webglDesc: '改用显卡实时绘制极光，不支持时自动回退。',
     pureStandaloneName: '纯净单机模式',
-    pureStandaloneDesc: '隐藏仪表盘、示例星海与设置页脚中的全部外部友情链接（含 Orrery App 内测群与官网链接）。',
+    pureStandaloneDesc: '隐藏仪表盘、示例星海与设置页脚中的全部外部友情链接（含 Orrery × Obsidian 交流群与官网链接）。',
     cosmosGroupTitle: '知识星盘与轨道',
     footerLeft: '100% 免费纯本地离线运行',
     footerLeftStandalone: '100% 免费纯本地离线运行 · 零遥测零联网',
-    footerGroupLink: '友情链接 · Orrery App 内测群 ↗',
-    footerGroupTitle: '在浏览器打开 Orrery App 内测群二维码页',
     footerLink: 'Orrery Desktop ↗'
   },
   en: {
@@ -2431,13 +2426,11 @@ const SETTINGS_COPY = {
     webglName: 'Experimental WebGL2 shader',
     webglDesc: 'Hardware WebGL2 aurora with automatic CSS fallback.',
     pureStandaloneName: 'Pure standalone mode',
-    pureStandaloneDesc: 'Hide all external friend links (Orrery App beta group and Orrery website) across the dashboard, example galaxy, and settings footer.',
+    pureStandaloneDesc: 'Hide all external friend links (Orrery × Obsidian group and Orrery website) across the dashboard, example galaxy, and settings footer.',
     cosmosGroupTitle: 'Knowledge Astrolabe & orbits',
     footerLeft: '100% free & local',
     footerLeftStandalone: '100% free, local & offline · Zero telemetry',
     footerIssuesLink: 'GitHub issues ↗',
-    footerGroupLink: 'Orrery App beta group (Chinese) ↗',
-    footerGroupTitle: 'Friend link: Chinese Orrery App beta group — opens browser to view QR code',
     footerLink: 'Orrery Desktop ↗'
   }
 };
@@ -2907,39 +2900,11 @@ class OrreryDashboardView extends ItemView {
       }
 
       if (shouldShowCommunityLinks(pureStandalone)) {
-        const commBar = shell.createDiv({ cls: 'op-dash-card op-dash-community-bar' });
-        commBar.createSpan({ cls: 'op-dash-community-copy', text: t.healthCommunityDesc });
-        const commActions = commBar.createDiv({ cls: 'op-dash-community-actions' });
-        if (lang === 'en') {
-          commActions.createEl('a', {
-            cls: 'op-dash-community-link',
-            text: t.healthCommunityIssuesLink,
-            attr: {
-              href: GITHUB_ISSUES_URL,
-              target: '_blank',
-              rel: 'noopener noreferrer'
-            }
-          });
-          commActions.createEl('a', {
-            cls: 'op-dash-community-link is-secondary',
-            text: t.healthCommunityGroupLink,
-            attr: {
-              href: ORRERY_GROUP_URL,
-              target: '_blank',
-              rel: 'noopener noreferrer'
-            }
-          });
-        } else {
-          commActions.createEl('a', {
-            cls: 'op-dash-community-link',
-            text: t.healthCommunityGroupLink,
-            attr: {
-              href: ORRERY_GROUP_URL,
-              target: '_blank',
-              rel: 'noopener noreferrer'
-            }
-          });
-        }
+        renderCommunityFriendCard(shell, {
+          app: this.app,
+          lang,
+          variant: 'dashboard'
+        });
       }
     } else {
       const w = data.writing;
@@ -3547,7 +3512,15 @@ class SmokedPrismSettingTab extends PluginSettingTab {
   _renderFooter(root, s, ps) {
     const pureStandalone = Boolean(ps.pureStandaloneMode);
     const lang = opDetectLang(ps.language);
-    const footer = root.createDiv({ cls: 'op-set-footer' });
+    const stack = root.createDiv({ cls: 'op-set-footer-stack' });
+    if (shouldShowCommunityLinks(pureStandalone)) {
+      renderCommunityFriendCard(stack, {
+        app: this.app,
+        lang,
+        variant: 'settings'
+      });
+    }
+    const footer = stack.createDiv({ cls: 'op-set-footer' });
     footer.createSpan({ text: pureStandalone ? s.footerLeftStandalone : s.footerLeft });
     if (shouldShowCommunityLinks(pureStandalone)) {
       const links = footer.createDiv({ cls: 'op-set-footer-links' });
@@ -3560,14 +3533,6 @@ class SmokedPrismSettingTab extends PluginSettingTab {
         issuesEl.setAttr('rel', 'noopener noreferrer');
         links.createSpan({ cls: 'op-set-footer-sep', text: '·', attr: { 'aria-hidden': 'true' } });
       }
-      const groupEl = links.createEl('a', {
-        text: s.footerGroupLink,
-        href: ORRERY_GROUP_URL
-      });
-      groupEl.setAttr('target', '_blank');
-      groupEl.setAttr('rel', 'noopener noreferrer');
-      if (s.footerGroupTitle) groupEl.setAttr('title', s.footerGroupTitle);
-      links.createSpan({ cls: 'op-set-footer-sep', text: '·', attr: { 'aria-hidden': 'true' } });
       const linkEl = links.createEl('a', {
         text: s.footerLink,
         href: ORRERY_URL
